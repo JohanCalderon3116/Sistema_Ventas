@@ -164,6 +164,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
     const dataenv = {
       hora: horaFormateada,
       fecha: fechaFormateada,
+      id_fiscal: dataempresa?.id_fiscal,
       logo: dataempresa.logo,
       nombre: dataempresa.nombre,
       direccion_empresa: dataempresa.direccion_fiscal,
