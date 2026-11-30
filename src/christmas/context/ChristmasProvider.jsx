@@ -21,6 +21,7 @@ export function ChristmasProvider({ children }) {
   const userEnabled = useChristmasStore((s) => s.userEnabled);
   const previewKey = useChristmasStore((s) => s.previewKey);
   const customDate = useChristmasStore((s) => s.customDate);
+  const isAutoDevPreview = useChristmasStore((s) => s.isAutoDevPreview);
   const showDevBar = useChristmasStore((s) => s.showDevBar);
   const toggleUserEnabled = useChristmasStore((s) => s.toggleUserEnabled);
   const setUserEnabled = useChristmasStore((s) => s.setUserEnabled);
@@ -102,8 +103,9 @@ export function ChristmasProvider({ children }) {
         now: nowTick,
         previewKey,
         customDate,
+        isAutoDevPreview,
       }),
-    [nowTick, previewKey, customDate],
+    [nowTick, previewKey, customDate, isAutoDevPreview],
   );
 
   const isDark = isSoftCreateDarkTheme(theme, storeTheme);

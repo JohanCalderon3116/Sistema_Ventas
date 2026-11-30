@@ -208,7 +208,11 @@ export function bogotaMidnightToUtcMs(isoDate) {
  * while keeping real Bogota HH:MM:SS ticking smoothly every second.
  */
 export function getEffectiveBogotaNowMs(calendar, now = new Date()) {
-  if (!calendar?.isPreviewMode || !calendar?.effectiveIsoDate) {
+  if (
+    !calendar?.isPreviewMode ||
+    calendar?.isAutoDevPreview ||
+    !calendar?.effectiveIsoDate
+  ) {
     return now.getTime();
   }
   const bogotaMidnightOfEffective = bogotaMidnightToUtcMs(
@@ -423,6 +427,7 @@ export function resolveChristmasCalendar({
   now = new Date(),
   previewKey = null,
   customDate = null,
+  isAutoDevPreview = false,
 } = {}) {
   const realParts = getBogotaDateParts(now);
   const realPhase = getPhaseForIsoDate(realParts.isoDate);
@@ -435,6 +440,7 @@ export function resolveChristmasCalendar({
     return {
       isSeasonActive: false,
       isPreviewMode: true,
+      isAutoDevPreview: false,
       previewKey: "off",
       phase: null,
       phaseId: "off",
@@ -446,16 +452,17 @@ export function resolveChristmasCalendar({
     };
   }
 
-  // Explicit phase preview
+  // Explicit phase preview (or automatic pre-season DEV fallback)
   if (normalizedKey && normalizedKey !== "real" && CHRISTMAS_PHASES[normalizedKey]) {
     const phase = CHRISTMAS_PHASES[normalizedKey];
     return {
       isSeasonActive: true,
       isPreviewMode: true,
+      isAutoDevPreview: Boolean(isAutoDevPreview),
       previewKey: normalizedKey,
       phase,
       phaseId: phase.id,
-      effectiveIsoDate: phase.sampleDate,
+      effectiveIsoDate: isAutoDevPreview ? realParts.isoDate : phase.sampleDate,
       realIsoDate: realParts.isoDate,
       realBogotaTime: `${String(realParts.hour).padStart(2, "0")}:${String(realParts.minute).padStart(2, "0")}`,
       isRealSeasonActive,
@@ -469,6 +476,7 @@ export function resolveChristmasCalendar({
     return {
       isSeasonActive: Boolean(datePhase),
       isPreviewMode: true,
+      isAutoDevPreview: false,
       previewKey: datePhase ? datePhase.id : "off",
       phase: datePhase,
       phaseId: datePhase ? datePhase.id : "off",
@@ -484,6 +492,7 @@ export function resolveChristmasCalendar({
   return {
     isSeasonActive: isRealSeasonActive,
     isPreviewMode: false,
+    isAutoDevPreview: false,
     previewKey: "real",
     phase: realPhase,
     phaseId: realPhase ? realPhase.id : "off",

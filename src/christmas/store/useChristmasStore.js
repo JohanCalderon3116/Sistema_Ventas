@@ -51,39 +51,35 @@ function readInitialPreviewFromEnvironment() {
     if (urlPreview) {
       window.sessionStorage.setItem(PREVIEW_SESSION_KEY, urlPreview);
       window.sessionStorage.removeItem(CUSTOM_DATE_SESSION_KEY);
-      return { previewKey: urlPreview, customDate: null };
+      return { previewKey: urlPreview, customDate: null, isAutoDevPreview: false };
     }
 
     if (validUrlDate) {
       window.sessionStorage.removeItem(PREVIEW_SESSION_KEY);
       window.sessionStorage.setItem(CUSTOM_DATE_SESSION_KEY, validUrlDate);
-      return { previewKey: null, customDate: validUrlDate };
+      return { previewKey: null, customDate: validUrlDate, isAutoDevPreview: false };
     }
 
-    const storedPreview = normalizePreviewKey(
-      window.sessionStorage.getItem(PREVIEW_SESSION_KEY),
-    );
-    const storedDate = window.sessionStorage.getItem(CUSTOM_DATE_SESSION_KEY);
+    // Clear stale session overrides when visiting a clean URL without query params
+    // so the real America/Bogota system clock is always respected accurately.
+    window.sessionStorage.removeItem(PREVIEW_SESSION_KEY);
+    window.sessionStorage.removeItem(CUSTOM_DATE_SESSION_KEY);
 
-    if (storedPreview) {
-      return { previewKey: storedPreview, customDate: null };
-    }
-
-    if (storedDate && /^\d{4}-\d{2}-\d{2}$/.test(storedDate)) {
-      return { previewKey: null, customDate: storedDate };
-    }
-
-    // In DEV mode only: when testing before Dec 1, 2026 (e.g. Nov 30), default to "preparacion"
-    // so localhost showcases the Christmas edition immediately without showing any dev pill.
+    // In DEV mode only: when testing before Dec 1, 2026 (e.g. Nov 30), keep Christmas visuals visible
+    // while preserving the REAL PC/Bogota clock for the countdown (isAutoDevPreview: true)!
     const todayIso = getBogotaDateParts(new Date()).isoDate;
     if (!isIsoDateInChristmasSeason(todayIso)) {
-      return { previewKey: "preparacion", customDate: null };
+      return {
+        previewKey: "preparacion",
+        customDate: null,
+        isAutoDevPreview: true,
+      };
     }
   } catch {
     // Ignore storage access errors in restricted environments
   }
 
-  return { previewKey: null, customDate: null };
+  return { previewKey: null, customDate: null, isAutoDevPreview: false };
 }
 
 const initialPreview = readInitialPreviewFromEnvironment();
@@ -95,6 +91,7 @@ export const useChristmasStore = create((set) => ({
   userEnabled: true,
   previewKey: initialPreview.previewKey,
   customDate: initialPreview.customDate,
+  isAutoDevPreview: Boolean(initialPreview.isAutoDevPreview),
   // Hidden by default in both DEV and PROD; only shown in DEV with ?christmasDev=1
   showDevBar: initialDevBar,
   showcaseOpen: initialShowcase,
@@ -113,6 +110,7 @@ export const useChristmasStore = create((set) => ({
     set({
       previewKey: normalized,
       customDate: null,
+      isAutoDevPreview: false,
     });
     if (typeof window !== "undefined") {
       try {
@@ -137,6 +135,7 @@ export const useChristmasStore = create((set) => ({
     set({
       previewKey: null,
       customDate: valid,
+      isAutoDevPreview: false,
     });
     if (typeof window !== "undefined") {
       try {
@@ -173,6 +172,7 @@ export const useChristmasStore = create((set) => ({
         set((s) => ({
           previewKey: urlPreview,
           customDate: null,
+          isAutoDevPreview: false,
           showDevBar: devTriggered ? true : s.showDevBar,
           ...(showcaseTriggered ? { showcaseOpen: true } : {}),
         }));
@@ -182,6 +182,7 @@ export const useChristmasStore = create((set) => ({
         set((s) => ({
           previewKey: null,
           customDate: validUrlDate,
+          isAutoDevPreview: false,
           showDevBar: devTriggered ? true : s.showDevBar,
           ...(showcaseTriggered ? { showcaseOpen: true } : {}),
         }));
