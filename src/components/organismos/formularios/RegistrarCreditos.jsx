@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import styled, { keyframes, useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
+import { ModalChristmasCardShell } from "../../../christmas";
 import {
   InputText,
   Btn1,
@@ -70,7 +71,12 @@ export function RegistrarCreditos({
           <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
         </ConteinerLoader>
       ) : (
-        <div className="sub-contenedor">
+        <ModalChristmasCardShell
+          character="penguin"
+          speech="¡Crédito navideño!"
+          topClearance={42}
+        >
+          <div className="sub-contenedor">
           <div className="headers">
             <section>
               {accion == "Editar"
@@ -140,6 +146,7 @@ export function RegistrarCreditos({
             </section>
           </form>
         </div>
+        </ModalChristmasCardShell>
       )}
     </Container>
   );

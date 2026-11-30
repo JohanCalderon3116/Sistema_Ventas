@@ -4,6 +4,7 @@ import { Btn1 } from "../moleculas/Btn1";
 import { Toaster } from "sonner";
 import { useCerrarSesion } from "../../hooks/useCerrarSesion";
 import Swal from "sweetalert2";
+import { ChristmasSnowMelt, SectionHolidayEmblem } from "../../christmas";
 
 export const EmpresaTemplate = () => {
   const cerrarSesion = useCerrarSesion();
@@ -36,6 +37,8 @@ export const EmpresaTemplate = () => {
         </Content>
         <Sidebar>
           <SidebarSection>
+            <ChristmasSnowMelt variant="card" />
+            <SectionHolidayEmblem moduleKey="empresa" size={64} />
             <SidebarTitle>Empresa</SidebarTitle>
             <SidebarItem to="empresabasicos">Básico</SidebarItem>
             <SidebarItem to="monedaconfig">Moneda</SidebarItem>
@@ -120,6 +123,7 @@ const SidebarTitle = styled.h3`
 `;
 
 const SidebarSection = styled.div`
+  position: relative;
   margin-bottom: 20px;
   border-radius: 14px;
   background: ${({ theme }) => theme.bgcards};

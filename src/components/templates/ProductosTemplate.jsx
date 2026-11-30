@@ -11,6 +11,7 @@ import { useState } from "react";
 import Confetti from "react-confetti-boom";
 import { Toaster } from "sonner";
 import { Icon } from "@iconify/react";
+import { PageHeaderHolidayBadge } from "../../christmas";
 
 export const ProductosTemplate = () => {
   const {
@@ -43,6 +44,7 @@ export const ProductosTemplate = () => {
         state={openRegistro}
       ></RegistrarProductos>
       <section className="area1">
+        <PageHeaderHolidayBadge moduleKey="productos" label="Catálogo Navidad 2026" />
         <Title>Productos</Title>{" "}
         <Btn1
           funcion={nuevoRegistro}
@@ -78,6 +80,7 @@ const Container = styled.div`
     "main" auto;
   .area1 {
     grid-area: area1;
+    position: relative;
     display: flex;
     justify-content: end;
     align-items: center;

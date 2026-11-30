@@ -1,5 +1,6 @@
 import styled, { useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
+import { ModalChristmasCardShell } from "../../../christmas";
 import {
   InputText,
   Btn1,
@@ -34,7 +35,12 @@ export function RegistrarCaja() {
           <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
         </ConteinerLoader>
       ) : (
-        <div className="sub-contenedor">
+        <ModalChristmasCardShell
+          character="robot"
+          speech="¡Caja lista para vender!"
+          topClearance={42}
+        >
+          <div className="sub-contenedor">
           <div className="headers">
             <section>
               <h1>
@@ -80,6 +86,7 @@ export function RegistrarCaja() {
             </section>
           </form>
         </div>
+        </ModalChristmasCardShell>
       )}
     </Container>
   );

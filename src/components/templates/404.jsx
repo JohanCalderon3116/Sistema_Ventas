@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { UtilityPageHolidayCompanion } from "../../christmas";
 
 export function PageNot() {
   return (
@@ -6,6 +7,7 @@ export function PageNot() {
       <section className="home">
         <div className="home__container container">
           <div className="home__data">
+            <UtilityPageHolidayCompanion variant="notfound" />
             <span className="home__subtitle">Página en </span>
             <h1 className="home__title">Construcción</h1>
             <p className="home__description">

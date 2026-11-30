@@ -1,6 +1,7 @@
 import styled, { useTheme } from "styled-components";
 import { BeatLoader } from "react-spinners";
 import writtenNumber from "written-number";
+import { ModalChristmasCardShell } from "../../christmas";
 import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { Toaster, toast } from "sonner";
@@ -67,7 +68,12 @@ export const TicketModalCredito = () => {
   return (
     <Overlay onClick={cerrarTicketCredito}>
       <Toaster richColors position="top-center" />
-      <Ticket onClick={(e) => e.stopPropagation()}>
+      <ModalChristmasCardShell
+        character="penguin"
+        speech="¡Ticket de crédito!"
+        topClearance={46}
+      >
+        <Ticket onClick={(e) => e.stopPropagation()}>
         <CloseButton onClick={cerrarTicketCredito}>✕</CloseButton>
 
         {isLoading || !data ? (
@@ -203,6 +209,7 @@ export const TicketModalCredito = () => {
           </>
         )}
       </Ticket>
+      </ModalChristmasCardShell>
     </Overlay>
   );
 };

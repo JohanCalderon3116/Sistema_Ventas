@@ -1,10 +1,12 @@
 import styled from "styled-components";
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
+import { UtilityPageHolidayCompanion } from "../christmas";
 
 export const SinPermiso = () => {
   return (
     <Container>
+      <UtilityPageHolidayCompanion variant="restricted" />
       <IconWrapper>
         <Icon icon="lucide:shield-alert" width="44" height="44" />
       </IconWrapper>

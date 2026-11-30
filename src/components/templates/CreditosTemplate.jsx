@@ -17,6 +17,7 @@ import { useCreditosStore } from "../../store/CreditosStore";
 import { useMostrarContraseñaQueryStack } from "../../tanstack/LoginStack";
 import { BeatLoader } from "react-spinners";
 import { Icon } from "@iconify/react";
+import { PageHeaderHolidayBadge } from "../../christmas";
 
 export const CreditosTemplate = () => {
   const { setBuscador } = useCreditosStore();
@@ -59,6 +60,7 @@ export const CreditosTemplate = () => {
       <HistorialCreditoModal></HistorialCreditoModal>
       <TicketModalCredito></TicketModalCredito>
       <section className="area1">
+        <PageHeaderHolidayBadge moduleKey="creditos" label="Gestión de Créditos" />
         <Title>Créditos</Title>
         <Btn1
           funcion={nuevoRegistro}
@@ -95,6 +97,7 @@ const Container = styled.div`
     "main" auto;
   .area1 {
     grid-area: area1;
+    position: relative;
     display: flex;
     justify-content: end;
     align-items: center;

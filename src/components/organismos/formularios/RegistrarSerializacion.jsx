@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { v } from "../../../styles/variables";
 import styled from "styled-components";
+import { ModalChristmasCardShell } from "../../../christmas";
 import { useForm } from "react-hook-form";
 import {
   InputText,
@@ -38,7 +39,12 @@ export const RegistrarSerializacion = () => {
   });
   return (
     <Container>
-      <section className="sub-container">
+      <ModalChristmasCardShell
+        character="kid2"
+        speech="¡Comprobantes al día!"
+        topClearance={44}
+      >
+        <section className="sub-container">
         <div className="comprobante">
           <BtnClose color={"#09090B"} funcion={() => setStateClose(false)} />
           <span className="title">Comprobante</span>
@@ -112,6 +118,7 @@ export const RegistrarSerializacion = () => {
           </div>
         </form>
       </section>
+      </ModalChristmasCardShell>
     </Container>
   );
 };

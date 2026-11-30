@@ -9,6 +9,7 @@ import { InputText2 } from "../formularios/InputText2";
 import { useInsertarVentaDesdeAlmacenAlternoMutationStack } from "../../../tanstack/VentasStack";
 import { useCierreCajaStore } from "../../../store/CierreCajaStore";
 import { useMostrarSucursalesXEmpresaStack } from "../../../tanstack/SucursalesStack";
+import { ModalChristmasCardShell } from "../../../christmas";
 
 export const SelectAlmacen = () => {
   const { ProductosItemSelect } = useProductosStore();
@@ -41,7 +42,14 @@ export const SelectAlmacen = () => {
 
   return (
     <Overlay>
-      <Docket>
+      <ModalChristmasCardShell
+        character="elf"
+        speech="¡Stock disponible!"
+        fullWidth
+        maxWidth="390px"
+        topClearance={48}
+      >
+        <Docket>
         <BtnClose funcion={() => setStateModal(false)}></BtnClose>
         <Header>
           <Badge>
@@ -134,6 +142,7 @@ export const SelectAlmacen = () => {
           ></Btn1>
         </Footer>
       </Docket>
+      </ModalChristmasCardShell>
     </Overlay>
   );
 };

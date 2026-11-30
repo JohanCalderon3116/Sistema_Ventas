@@ -17,6 +17,7 @@ import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { BeatLoader } from "react-spinners";
 import TicketAbonoCredito from "../../../../reports/TicketAbonoCredito";
+import { ModalChristmasOverlayBanner } from "../../../../christmas";
 export const PantallaAbonoCredito = () => {
   const { setStateIngresoCredito } = useMovimientosCreditosStore();
   const creditoAntesRef = useRef(null);
@@ -87,6 +88,11 @@ export const PantallaAbonoCredito = () => {
       ) : (
         <>
           <VolverBtn funcion={() => setStateIngresoCredito(false)}></VolverBtn>
+          <ModalChristmasOverlayBanner
+            character="penguin"
+            speech="¡Abono festivo al día!"
+            compact
+          />
           <span className="title">Abonar Crédito</span>
           <section className="areatipopago">
             {dataMetodosPago

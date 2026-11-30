@@ -4,6 +4,7 @@ import { v } from "../../styles/variables";
 import Confetti from "react-confetti-boom";
 import { BuscadorList } from "../ui/lists/Buscador";
 import { Toaster } from "sonner";
+import { PageHeaderHolidayBadge } from "../../christmas";
 export const SerealizacionesTemplate = ({
   Formularioregistro,
   title,
@@ -39,6 +40,7 @@ export const SerealizacionesTemplate = ({
         ></Formularioregistro>
       )}
       <section className="area1">
+        <PageHeaderHolidayBadge moduleKey="serealizacion" label="Comprobantes" />
         <Title> {title} </Title>{" "}
         {stateBtnAdd && (
           <Btn1
@@ -80,7 +82,7 @@ const Container = styled.div`
     "main" auto;
   .area1 {
     grid-area: area1;
-
+    position: relative;
     display: flex;
     justify-content: end;
     align-items: center;

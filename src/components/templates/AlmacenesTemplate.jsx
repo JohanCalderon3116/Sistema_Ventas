@@ -8,6 +8,7 @@ import {
 } from "../../index";
 import { Toaster } from "sonner";
 import { AnimatedGrid } from "../ui/animated/AnimatedGrid";
+import { SectionHolidayEmblem } from "../../christmas";
 
 const aparecer = keyframes`
   from { opacity: 0; transform: translateY(8px); }
@@ -24,6 +25,7 @@ export const AlmacenesTemplate = () => {
       {stateAlmacen && <RegistrarAlmacen></RegistrarAlmacen>}
       <section className="area1">
         <Header>
+          <SectionHolidayEmblem moduleKey="almacenes" size={76} />
           <Title>Almacenes por sucursal</Title>
           <Subtitle>Gestiona tus almacenes por sucursal</Subtitle>
         </Header>

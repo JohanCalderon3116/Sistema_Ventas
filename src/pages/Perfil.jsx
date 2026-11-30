@@ -8,6 +8,11 @@ import { useEditarUsuarioMutationStack } from "../tanstack/UsuariosStack";
 import { BeatLoader } from "react-spinners";
 import { useGlobalStore } from "../store/GlobalStore";
 import { ImageSelectorUsuario } from "../hooks/useImageSelectorUsuario";
+import {
+  ChristmasSnowMelt,
+  ProfileAvatarHolidayFrame,
+  ProfilePeekingCharacter,
+} from "../christmas";
 
 export const Perfil = () => {
   const { datausuarios } = useUsuariosStore();
@@ -37,15 +42,20 @@ export const Perfil = () => {
         </ConteinerLoader>
       ) : (
         <ProfileCard>
+          <ChristmasSnowMelt variant="card" />
+          <ProfilePeekingCharacter />
           <Title>Mi Perfil</Title>
           <Avatar>
             <ContentRol>
               <span className="dot" />
               <span>{datausuarios?.roles?.nombre}</span>
             </ContentRol>
-            <ImageSelectorUsuario
-              fileurl={fileurl || datausuarios?.logo}
-            ></ImageSelectorUsuario>
+            <AvatarHolidayWrap>
+              <ProfileAvatarHolidayFrame />
+              <ImageSelectorUsuario
+                fileurl={fileurl || datausuarios?.logo}
+              ></ImageSelectorUsuario>
+            </AvatarHolidayWrap>
             <span className="nombre">{datausuarios?.nombres}</span>
             <span className="sub-email">{datausuarios?.correo}</span>
           </Avatar>
@@ -119,6 +129,7 @@ const Container = styled.div`
 `;
 
 const ProfileCard = styled.div`
+  position: relative;
   background: ${({ theme }) => theme.bgcards};
   border: 1px solid ${({ theme }) => theme.color2};
   border-radius: 20px;
@@ -163,6 +174,13 @@ const Avatar = styled.div`
     font-size: 13px;
     color: ${({ theme }) => theme.colorSubtitle};
   }
+`;
+
+const AvatarHolidayWrap = styled.div`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 `;
 
 const ContentRol = styled.div`

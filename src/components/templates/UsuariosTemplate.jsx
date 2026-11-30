@@ -11,6 +11,7 @@ import { useState } from "react";
 import Confetti from "react-confetti-boom";
 import { Toaster } from "sonner";
 import { Icon } from "@iconify/react";
+import { PageHeaderHolidayBadge } from "../../christmas";
 
 export const UsuariosTemplate = () => {
   const [openRegistro, setOpenRegistro] = useState(false);
@@ -42,6 +43,7 @@ export const UsuariosTemplate = () => {
         ></RegistrarUsuarios>
       )}
       <section className="area1">
+        <PageHeaderHolidayBadge moduleKey="usuarios" label="Equipo Navidad 2026" />
         <Title>Usuarios</Title>{" "}
         <Btn1
           funcion={nuevoRegistro}
@@ -78,6 +80,7 @@ const Container = styled.div`
     "main" auto;
   .area1 {
     grid-area: area1;
+    position: relative;
     display: flex;
     justify-content: end;
     align-items: center;

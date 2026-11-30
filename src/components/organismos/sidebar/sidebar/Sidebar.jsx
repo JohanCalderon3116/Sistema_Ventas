@@ -9,6 +9,11 @@ import { NavLink } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import { useCerrarSesion } from "../../../../hooks/useCerrarSesion";
+import {
+  ChristmasLogo,
+  SidebarChristmasPeek,
+  SidebarChristmasTop,
+} from "../../../../christmas";
 
 const isDarkTheme = (theme) =>
   theme?.text === "#FFFFFF" ||
@@ -59,9 +64,10 @@ export function Sidebar({ state, setState }) {
         $isopen={state.toString()}
         className={state ? "active" : ""}
       >
+        <SidebarChristmasTop expanded={Boolean(state)} />
         <LogoContent $isopen={state.toString()}>
           <LogoWrapper $isopen={state.toString()}>
-            <img src={v.logo} alt="SoftCreate POS" />
+            <ChristmasLogo variant="icon" alt="SoftCreate POS" />
           </LogoWrapper>
           <LogoTitle $isopen={state.toString()}>SoftCreate POS</LogoTitle>
         </LogoContent>
@@ -111,6 +117,7 @@ export function Sidebar({ state, setState }) {
           <ToggleTema />
         </ThemeContainer>
       </SidebarContainer>
+      <SidebarChristmasPeek expanded={Boolean(state)} />
     </Main>
   );
 }
@@ -304,8 +311,10 @@ const Divider = styled.div`
 
 const ThemeContainer = styled.div`
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 15px 0 30px;
 

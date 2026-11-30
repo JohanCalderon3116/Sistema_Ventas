@@ -10,15 +10,23 @@ import {
 import animaciovacio from "../../../assets/vacioanimation.json.json";
 import { Device } from "../../../styles/breakpoints";
 import { Icon } from "@iconify/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   useEditarCantidadDetalleVentaMutationStack,
   useEliminarCantidadDetalleVentaMutationStack,
   useMostrarDetalleVentaQueryStack,
 } from "../../../tanstack/DetallesVentaStack";
+import {
+  PosChristmasActiveAccent,
+  PosChristmasEmptyState,
+  useChristmas,
+  useChristmasStore,
+} from "../../../christmas";
 
 export const AreaDetalleventaPos = () => {
   const { dataempresa } = useEmpresaStore();
+  const { isChristmasActive } = useChristmas();
+  const setPosActiveSale = useChristmasStore((s) => s.setPosActiveSale);
   const [editIndex, setEditIndex] = useState(null);
   const [newCantidad, setNewCantidad] = useState(1);
   const { mutate: mutateEditarCantidadDetalleVenta } =
@@ -48,12 +56,19 @@ export const AreaDetalleventaPos = () => {
   };
   const { data: items } = useMostrarDetalleVentaQueryStack();
 
+  // Operational priority: tell decorative layer when POS has active line items
+  useEffect(() => {
+    setPosActiveSale(Boolean(items && items.length > 0));
+    return () => setPosActiveSale(false);
+  }, [items, setPosActiveSale]);
+
   return (
     <AreaDetalleventa className={items?.length > 0 ? "" : "animacion"}>
       {items?.length > 0 ? (
-        items.map((item, index) => {
-          return (
-            <Itemventa key={index}>
+        <>
+          {items.map((item, index) => {
+            return (
+              <Itemventa key={index}>
               <article className="contentdescripcion">
                 <span className="descripcion">{item.descripcion}</span>
                 <span className="importe">
@@ -155,13 +170,19 @@ export const AreaDetalleventaPos = () => {
                 </span>
               </article>
             </Itemventa>
-          );
-        })
+            );
+          })}
+          <PosChristmasActiveAccent itemCount={items.length} />
+        </>
       ) : (
         <EmptyCartState>
-          <div className="lottie-monochrome">
-            <Lottieanimation animacion={animaciovacio} alto="180" ancho="180" />
-          </div>
+          {isChristmasActive ? (
+            <PosChristmasEmptyState />
+          ) : (
+            <div className="lottie-monochrome">
+              <Lottieanimation animacion={animaciovacio} alto="180" ancho="180" />
+            </div>
+          )}
           <span className="empty-title">Sin productos en la venta actual</span>
           <span className="empty-sub">Escanea un código de barras o busca un producto para comenzar</span>
         </EmptyCartState>

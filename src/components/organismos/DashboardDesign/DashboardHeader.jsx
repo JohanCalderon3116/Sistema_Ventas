@@ -4,6 +4,7 @@ import { DateRangeFilter } from "./DateRangeFilter";
 import { Icon } from "@iconify/react";
 import { useUsuariosStore } from "../../../store/UsuariosStore";
 import { useEffect, useState } from "react";
+import { DashboardWorkshopAccent } from "../../../christmas";
 
 const AVATAR_DEFAULT =
   "https://i.ibb.co/KjJmzQYz/persona-de-libre-dedicacion.png";
@@ -108,6 +109,8 @@ export const DashboardHeader = () => {
 
           <UserName title={nombre}>{nombre}</UserName>
         </TextContainer>
+
+        <DashboardWorkshopAccent />
       </GreetingCard>
 
       <ActionsContainer>

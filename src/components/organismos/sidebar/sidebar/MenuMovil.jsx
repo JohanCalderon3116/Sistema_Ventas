@@ -10,6 +10,7 @@ import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import React from "react";
 import { useCerrarSesion } from "../../../../hooks/useCerrarSesion";
+import { ChristmasLogo, SidebarChristmasTop } from "../../../../christmas";
 
 const isDarkTheme = (theme) =>
   theme?.text === "#FFFFFF" ||
@@ -54,10 +55,11 @@ export const MenuMovil = ({ setState }) => {
     <Overlay $isopen={state.toString()}>
       <Backdrop $isopen={state.toString()} onClick={cerrarMenu} />
       <Drawer $isopen={state.toString()}>
+        <SidebarChristmasTop expanded />
         <DrawerHeader>
           <LogoContent>
             <LogoWrapper>
-              <img src={v.logo} alt="SoftCreate POS" />
+              <ChristmasLogo variant="icon" alt="SoftCreate POS" />
             </LogoWrapper>
             <LogoTitle>SoftCreate POS</LogoTitle>
           </LogoContent>
@@ -305,5 +307,11 @@ const Divider = styled.div`
 const ThemeContainer = styled.div`
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 10px;
   padding: 28px 0 10px;
+
+  > * {
+    margin: 0 !important;
+  }
 `;

@@ -6,6 +6,13 @@ import { useUsuariosStore } from "../../../store/UsuariosStore";
 import { useEmpresaStore } from "../../../store/EmpresaStore";
 import { useAsignacionCajaSucursalesStore } from "../../../store/AsignacionCajaSucursales";
 import { v } from "../../../styles/variables";
+import {
+  ChristmasLogo,
+  ChristmasSnowMelt,
+  HomeChristmasBanner,
+  HomeChristmasHeroStage,
+  useChristmas,
+} from "../../../christmas";
 
 export const Telarana = () => null;
 export const AranaSvg = () => null;
@@ -216,6 +223,7 @@ export const LandingPagesWelcome = () => {
   const { datausuarios } = useUsuariosStore();
   const { dataempresa } = useEmpresaStore();
   const { sucursalesItemSelectAsignadas } = useAsignacionCajaSucursalesStore();
+  const { isChristmasActive } = useChristmas();
 
   const greetingByHour = useMemo(() => {
     const hour = new Date().getHours();
@@ -321,46 +329,61 @@ export const LandingPagesWelcome = () => {
           </TopBarRight>
         </TopBar>
 
+        <HomeChristmasBanner />
+
         <HeroSection>
           <MainPosBanner>
+            <ChristmasSnowMelt variant="hero" />
             <div className="banner-top">
-              <img
-                src={v.logoFull}
+              <ChristmasLogo
+                variant="full"
+                forceTheme="light"
                 alt="Logo Sistema POS"
                 className="brand-logo brand-logo--light"
               />
-              <img
-                src={v.logoFullDark}
+              <ChristmasLogo
+                variant="full"
+                forceTheme="dark"
                 alt="Logo Sistema POS"
                 className="brand-logo brand-logo--dark"
               />
               <span className="pos-tag">Punto de Venta Integrado</span>
             </div>
 
-            <h2>Centro de Operaciones y Gestión Comercial</h2>
-            <p>
-              Inicia tu jornada desde la terminal de facturación, consulta el
-              cierre de caja en tiempo real o administra tu inventario y
-              cartera de clientes desde un solo lugar.
-            </p>
+            <HeroBannerBody $christmas={isChristmasActive}>
+              <div className="hero-copy-col">
+                <h2>Centro de Operaciones y Gestión Comercial</h2>
+                <p>
+                  Inicia tu jornada desde la terminal de facturación, consulta el
+                  cierre de caja en tiempo real o administra tu inventario y
+                  cartera de clientes desde un solo lugar.
+                </p>
 
-            <HeroActions>
-              <PrimaryActionBtn to="/pos">
-                <Icon icon="lucide:shopping-cart" />
-                <span>Abrir Terminal POS</span>
-                <Icon icon="lucide:arrow-right" className="arrow" />
-              </PrimaryActionBtn>
+                <HeroActions>
+                  <PrimaryActionBtn to="/pos">
+                    <Icon icon="lucide:shopping-cart" />
+                    <span>Abrir Terminal POS</span>
+                    <Icon icon="lucide:arrow-right" className="arrow" />
+                  </PrimaryActionBtn>
 
-              <SecondaryActionBtn to="/dashboard">
-                <Icon icon="lucide:pie-chart" />
-                <span>Ver Dashboard</span>
-              </SecondaryActionBtn>
+                  <SecondaryActionBtn to="/dashboard">
+                    <Icon icon="lucide:pie-chart" />
+                    <span>Ver Dashboard</span>
+                  </SecondaryActionBtn>
 
-              <SecondaryActionBtn to="/configuracion/movimientoscaja">
-                <Icon icon="lucide:wallet" />
-                <span>Flujo de Caja</span>
-              </SecondaryActionBtn>
-            </HeroActions>
+                  <SecondaryActionBtn to="/configuracion/movimientoscaja">
+                    <Icon icon="lucide:wallet" />
+                    <span>Flujo de Caja</span>
+                  </SecondaryActionBtn>
+                </HeroActions>
+              </div>
+
+              {isChristmasActive && (
+                <div className="hero-stage-col">
+                  <HomeChristmasHeroStage />
+                </div>
+              )}
+            </HeroBannerBody>
 
             <HighlightsStrip>
               <div className="h-item">
@@ -379,6 +402,7 @@ export const LandingPagesWelcome = () => {
           </MainPosBanner>
 
           <WorkstationCard>
+            <ChristmasSnowMelt variant="compact" />
             <div className="card-header">
               <div>
                 <span className="eyebrow">ESTACIÓN DE TRABAJO</span>
@@ -772,6 +796,7 @@ const HeroSection = styled.section`
 `;
 
 const MainPosBanner = styled.div`
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -831,6 +856,32 @@ const MainPosBanner = styled.div`
     line-height: 1.6;
     color: ${({ theme }) => theme.colorSubtitle};
     max-width: 640px;
+  }
+`;
+
+const HeroBannerBody = styled.div`
+  display: ${({ $christmas }) => ($christmas ? "grid" : "block")};
+  grid-template-columns: ${({ $christmas }) =>
+    $christmas ? "minmax(0, 1.15fr) minmax(248px, 296px)" : "1fr"};
+  gap: 20px;
+  align-items: center;
+
+  .hero-copy-col {
+    min-width: 0;
+  }
+
+  .hero-stage-col {
+    min-width: 0;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 1120px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+
+    .hero-stage-col {
+      margin-bottom: 14px;
+    }
   }
 `;
 
@@ -931,6 +982,7 @@ const HighlightsStrip = styled.div`
 `;
 
 const WorkstationCard = styled.aside`
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

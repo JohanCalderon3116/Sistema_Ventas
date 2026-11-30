@@ -10,6 +10,7 @@ import { toast, Toaster } from "sonner";
 import { useAsignacionCajaSucursalesStore } from "../../store/AsignacionCajaSucursales";
 import ticket from "../../reports/TicketPrueba";
 import { HeaderImpresoras } from "../organismos/ImpresorasDesing/HeaderImpresoras";
+import { ChristmasSnowMelt, SectionHolidayEmblem } from "../../christmas";
 
 export const ImpresorasTemplate = () => {
   const {
@@ -125,6 +126,7 @@ export const ImpresorasTemplate = () => {
       <Toaster richColors></Toaster>
       {dataPcLocal ? (
         <SubContainer>
+          <SectionHolidayEmblem moduleKey="impresoras" size={70} />
           <HeaderImpresoras></HeaderImpresoras>
           <Title>Impresoras</Title>
           <ContentSwich>
@@ -164,9 +166,11 @@ export const ImpresorasTemplate = () => {
         </SubContainer>
       ) : (
         <SubContainer>
+          <SectionHolidayEmblem moduleKey="impresoras" size={70} />
           <Title>Impresoras</Title>
           <SubTitle>Descargue e instale el servidor</SubTitle>
           <CardBox>
+            <ChristmasSnowMelt variant="card" />
             <Btn1
               titulo="Descargar"
               bgcolor="#121216"

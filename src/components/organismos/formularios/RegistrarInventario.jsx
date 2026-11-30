@@ -1,5 +1,6 @@
 import styled, { keyframes, useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
+import { ModalChristmasCardShell } from "../../../christmas";
 import {
   InputText,
   Btn1,
@@ -78,7 +79,12 @@ export function RegistrarInventario({ onClose }) {
           <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
         </ConteinerLoader>
       ) : (
-        <SubContenedor>
+        <ModalChristmasCardShell
+          character="elf"
+          speech="¡Stock navideño al día!"
+          topClearance={42}
+        >
+          <SubContenedor>
           <RadioChecks />
           <div className="headers">
             <section>
@@ -164,6 +170,7 @@ export function RegistrarInventario({ onClose }) {
             </section>
           </form>
         </SubContenedor>
+        </ModalChristmasCardShell>
       )}
     </Container>
   );

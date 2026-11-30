@@ -18,6 +18,7 @@ import { Icon } from "@iconify/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { abrirCaja } from "../../atomos/AbrirCajaImpresora";
+import { ChristmasLogo } from "../../../christmas";
 
 const AVATAR_DEFAULT =
   "https://i.ibb.co/KjJmzQYz/persona-de-libre-dedicacion.png";
@@ -234,7 +235,7 @@ export const HeaderPos = () => {
         </Contentuser>
 
         <article className="contentlogo area2">
-          <img src={v.logo} alt="SoftCreate POS" />
+          <ChristmasLogo variant="icon" alt="SoftCreate POS" />
           <span>SoftCreate POS</span>
         </article>
 

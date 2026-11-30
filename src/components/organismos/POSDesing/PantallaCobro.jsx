@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { IngresoCobro } from "./IngresoCobro";
 import { useVentasStore } from "../../../store/VentasStore";
 import { useDetalleVentasStore } from "../../../store/DetalleVentasStore";
+import { ModalChristmasCardShell } from "../../../christmas";
 
 export const PantallaCobro = () => {
   const { setStatePantallaCobro, tipocobro } = useVentasStore();
@@ -35,7 +36,13 @@ export const PantallaCobro = () => {
   return (
     <Container>
       <section className="contentingresocobro">
-        <IngresoCobro ref={ingresoCobroRef}></IngresoCobro>
+        <ModalChristmasCardShell
+          character="robot"
+          speech="¡Venta navideña lista!"
+          topClearance={54}
+        >
+          <IngresoCobro ref={ingresoCobroRef}></IngresoCobro>
+        </ModalChristmasCardShell>
         <article
           className="contentverticket"
           onClick={() =>

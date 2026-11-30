@@ -1,5 +1,6 @@
 import styled, { useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
+import { ModalChristmasCardShell } from "../../../christmas";
 import { InputText, Btn1, useSucursalesStore } from "../../../index";
 import { useForm } from "react-hook-form";
 import { BtnClose } from "../../ui/buttons/BtnClose";
@@ -30,7 +31,12 @@ export function RegistrarSucursal() {
           <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
         </ConteinerLoader>
       ) : (
-        <div className="sub-contenedor">
+        <ModalChristmasCardShell
+          character="santa"
+          speech="¡Sucursal festiva!"
+          topClearance={42}
+        >
+          <div className="sub-contenedor">
           <div className="headers">
             <section>
               <h1>
@@ -88,6 +94,7 @@ export function RegistrarSucursal() {
             </section>
           </form>
         </div>
+        </ModalChristmasCardShell>
       )}
     </Container>
   );

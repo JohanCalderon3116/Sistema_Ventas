@@ -1,4 +1,5 @@
 import styled, { useTheme } from "styled-components";
+import { ModalChristmasCardShell } from "../../../christmas";
 import {
   InputText,
   Btn1,
@@ -59,7 +60,14 @@ export function RegistrarUsuarios({ accion, dataSelect, onClose }) {
           <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
         </ConteinerLoader>
       ) : (
-        <Form onSubmit={handleSubmit(manejadorInsertar)}>
+        <ModalChristmasCardShell
+          character="santa"
+          speech="¡Bienvenido al equipo!"
+          fullWidth
+          maxWidth="96vw"
+          topClearance={48}
+        >
+          <Form onSubmit={handleSubmit(manejadorInsertar)}>
           <Header>
             <Title>
               {accion == "Editar" ? "Editar Usuarios" : "Registrar Usuario"}
@@ -195,6 +203,7 @@ export function RegistrarUsuarios({ accion, dataSelect, onClose }) {
             </section>
           </section>
         </Form>
+        </ModalChristmasCardShell>
       )}
     </Container>
   );

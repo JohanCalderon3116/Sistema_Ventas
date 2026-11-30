@@ -9,6 +9,7 @@ import {
 import { Toaster } from "sonner";
 import { RegistrarCaja } from "../organismos/formularios/RegistrarCaja";
 import { AnimatedGrid } from "../ui/animated/AnimatedGrid";
+import { SectionHolidayEmblem } from "../../christmas";
 
 const aparecer = keyframes`
   from { opacity: 0; transform: translateY(8px); }
@@ -26,6 +27,7 @@ export const SucursalesCajaTemplate = () => {
       {stateCaja && <RegistrarCaja></RegistrarCaja>}
       <section className="area1">
         <Header>
+          <SectionHolidayEmblem moduleKey="sucursales" size={76} />
           <Title>Cajas por Sucursal</Title>
           <Subtitle>Gestiona tus sucursales y cajas</Subtitle>
           <ButtonDashed

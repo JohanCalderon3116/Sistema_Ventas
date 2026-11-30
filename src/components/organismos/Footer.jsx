@@ -1,6 +1,11 @@
 import styled from "styled-components";
 import { GiPadlock } from "react-icons/gi";
-export function Footer() {
+import { CHRISTMAS_VERSION_LABEL, useChristmas } from "../../christmas";
+
+export function Footer({ isLogin = false }) {
+  const { isChristmasActive } = useChristmas();
+  const showChristmasVersion = isLogin && isChristmasActive;
+
   return (
     <Container>
       <section className="lock">
@@ -12,7 +17,13 @@ export function Footer() {
         </span>
       </section>
       <section className="derechos">
-        <span>SoftCreate POS v: 2..0.0.2.9</span>
+        {showChristmasVersion ? (
+          <span className="christmas-version" data-christmas-version="true">
+            {CHRISTMAS_VERSION_LABEL}
+          </span>
+        ) : (
+          <span>SoftCreate POS v: 2..0.0.2.9</span>
+        )}
         <div className="separador"></div>
         <span>Ing: Johan Camilo Calderón Álvarez</span>
         <div className="separador"></div>

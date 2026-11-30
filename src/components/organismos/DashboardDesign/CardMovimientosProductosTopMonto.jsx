@@ -7,9 +7,11 @@ import {
 import { BarLoader } from "react-spinners";
 import { TablaProductosTop10 } from "../tablas/TablaProductosTop10";
 import vacio from "../../../assets/vacio2.json";
+import { DashboardEmptyHolidayScene, useChristmas } from "../../../christmas";
 
 export const CardMovimientosProductosTopMonto = () => {
   const __theme = useTheme();
+  const { isChristmasActive } = useChristmas();
   const { data, isLoading, error } =
     useMostrarTop10MasVendidosXMontoQueryStack();
   if (isLoading) {
@@ -27,6 +29,8 @@ export const CardMovimientosProductosTopMonto = () => {
       </HeaderCard>
       {data && data.length > 0 ? (
         <TablaProductosTop10 data={data} />
+      ) : isChristmasActive ? (
+        <DashboardEmptyHolidayScene variant="top10" />
       ) : (
         <Lottieanimation animacion={vacio} ancho="200" alto="200" />
       )}

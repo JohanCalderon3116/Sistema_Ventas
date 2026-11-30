@@ -11,6 +11,7 @@ import { useState } from "react";
 import Confetti from "react-confetti-boom";
 import { Toaster } from "sonner";
 import { Icon } from "@iconify/react";
+import { PageHeaderHolidayBadge } from "../../christmas";
 
 const aparecer = keyframes`
   from { opacity: 0; margin-top: 8px; }
@@ -41,6 +42,7 @@ export const CategoriasTemplate = () => {
         ></RegistrarCategorias>
       )}
       <section className="area1">
+        <PageHeaderHolidayBadge moduleKey="categorias" label="Categorías Festivas" />
         <Title>Categorías</Title>{" "}
         <Btn1
           funcion={nuevoRegistro}

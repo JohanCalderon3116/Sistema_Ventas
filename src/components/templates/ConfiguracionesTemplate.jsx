@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { useEffect } from "react";
 import { usePermisosStore } from "../../index";
 import { fadeUp, reducedMotion } from "../../utils/animations";
+import { ConfigModuleHolidayIcon, useChristmas } from "../../christmas";
 
 export function ConfiguracionesTemplate() {
   const { dataPermisosConfiguraciones } = usePermisosStore();
+  const { isChristmasActive } = useChristmas();
   useEffect(() => {
     const handleMouseMove = (e) => {
       document.querySelectorAll(".card").forEach((card) => {
@@ -38,7 +40,11 @@ export function ConfiguracionesTemplate() {
             >
               <div className="card-content">
                 <div className="card-image">
-                  <img src={item.modulos.icono} alt={item.modulos.nombre} />
+                  {isChristmasActive ? (
+                    <ConfigModuleHolidayIcon moduleObj={item.modulos} size={118} />
+                  ) : (
+                    <img src={item.modulos.icono} alt={item.modulos.nombre} />
+                  )}
                 </div>
                 <div className="card-info-wrapper">
                   <div className="card-info">

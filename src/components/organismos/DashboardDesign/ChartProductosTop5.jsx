@@ -13,9 +13,11 @@ import { BarLoader } from "react-spinners";
 import { Lottieanimation } from "../../atomos/Lottieanimation";
 import animacionvacio from "../../../assets/vacioanimation.json.json";
 import { useMostrarTop5MasVendidosXCantidadQueryStack } from "../../../tanstack/VentasStack";
+import { DashboardEmptyHolidayScene, useChristmas } from "../../../christmas";
 
 export const ChartProductosTop5 = () => {
   const __theme = useTheme();
+  const { isChristmasActive } = useChristmas();
   const { data, isLoading } = useMostrarTop5MasVendidosXCantidadQueryStack();
   if (isLoading) {
     return <BarLoader color={__theme.text} />;
@@ -77,6 +79,8 @@ export const ChartProductosTop5 = () => {
             </BarChart>
           </ResponsiveContainer>
         </>
+      ) : isChristmasActive ? (
+        <DashboardEmptyHolidayScene variant="top5" />
       ) : (
         <Lottieanimation animacion={animacionvacio} alto="200" ancho="200" />
       )}

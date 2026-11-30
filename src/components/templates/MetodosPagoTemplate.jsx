@@ -10,6 +10,7 @@ import Confetti from "react-confetti-boom";
 import { Toaster } from "sonner";
 import { TablaMetodosPago } from "../organismos/tablas/TablaMetodosPago";
 import { Icon } from "@iconify/react";
+import { PageHeaderHolidayBadge } from "../../christmas";
 
 const aparecer = keyframes`
   from { opacity: 0; margin-top: 8px; }
@@ -40,6 +41,7 @@ export const MetodosPagoTemplate = () => {
         ></RegistrarMetodosPago>
       )}
       <section className="area1">
+        <PageHeaderHolidayBadge moduleKey="metodospago" label="Pagos Temporada" />
         <Title>Métodos de pago</Title>{" "}
         <Btn1
           funcion={nuevoRegistro}

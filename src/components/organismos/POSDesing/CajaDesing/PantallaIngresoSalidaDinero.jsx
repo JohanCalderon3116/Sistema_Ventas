@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import { BeatLoader } from "react-spinners";
 import { useInsertarIngresosSalidasCajasMutationStack } from "../../../../tanstack/MovimientosCajaStack";
 import TicketEntradasSalidas from "../../../../reports/TicketEntradasSalidas";
+import { ModalChristmasOverlayBanner } from "../../../../christmas";
 
 export const PantallaIngresoSalidaDinero = () => {
   const { tipoRegistro, setStateIngresoSalida } = useCierreCajaStore();
@@ -75,6 +76,14 @@ export const PantallaIngresoSalidaDinero = () => {
       ) : (
         <>
           <VolverBtn funcion={() => setStateIngresoSalida(false)}></VolverBtn>
+          <ModalChristmasOverlayBanner
+            character={tipoRegistro === "ingreso" ? "elf" : "kid2"}
+            speech={
+              tipoRegistro === "ingreso"
+                ? "¡Ingreso navideño a caja!"
+                : "¡Retiro registrado al día!"
+            }
+          />
           <span className="title">
             {tipoRegistro === "ingreso"
               ? "Ingresar dinero a caja"

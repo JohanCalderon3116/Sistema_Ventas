@@ -6,6 +6,7 @@ import { useAsignacionCajaSucursalesStore } from "../../../../store/AsignacionCa
 import { CardListCajas } from "./CardListCajas";
 import { Device } from "../../../../styles/breakpoints";
 import { useMostrarCierreCajaPorEmpresaQueryStack } from "../../../../tanstack/CierreCajaStack";
+import { ModalChristmasOverlayBanner } from "../../../../christmas";
 
 export const PantallaAperturaCaja = () => {
   const { datSucursalesAsignadas } = useAsignacionCajaSucursalesStore();
@@ -18,6 +19,11 @@ export const PantallaAperturaCaja = () => {
     <Container>
       <Toaster richColors />
       <ContainerCajas>
+        <ModalChristmasOverlayBanner
+          character="kid1"
+          speech="¡Feliz inicio de turno!"
+          compact
+        />
         <span className="title">
           Seleccione una caja para poder aperturarla.
         </span>

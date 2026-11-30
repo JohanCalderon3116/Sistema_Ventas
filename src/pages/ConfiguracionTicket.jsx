@@ -7,6 +7,7 @@ import { useUpdatEmpresaTicketMutateStack } from "../tanstack/EmpresaStack";
 import { ImageSelector } from "../hooks/useImageSelector";
 import { useGlobalStore } from "../store/GlobalStore";
 import { BeatLoader } from "react-spinners";
+import { ChristmasSnowMelt, SectionHolidayEmblem } from "../christmas";
 
 export const ConfiguracionTicket = () => {
   const theme = useTheme();
@@ -39,7 +40,9 @@ export const ConfiguracionTicket = () => {
         </ConteinerLoader>
       ) : (
         <div className="left-section">
+          <ChristmasSnowMelt variant="card" />
           <Contentguia>
+            <SectionHolidayEmblem moduleKey="ticket" size={62} />
             <span className="title">Ticket</span>
             <span className="format-title">
               puedes modificar detalles de tu ticket

@@ -15,6 +15,10 @@ import {
   useMostrarVentasMetodoPagoMovCajaQueryStack,
   useMostrarDetalleEfectivoSinVentasMovCajasQueryStack,
 } from "../../../../tanstack/MovimientosCajaStack";
+import {
+  CardSnowMeltCap,
+  ModalChristmasOverlayBanner,
+} from "../../../../christmas";
 
 const ACCENT = {
   primary: "#10B981",
@@ -72,6 +76,10 @@ export const PantallaCierreCaja = () => {
   return (
     <Container>
       <VolverBtn funcion={() => setStateCierreCaja(false)} />
+      <ModalChristmasOverlayBanner
+        character="santa"
+        speech="¡Excelente cierre de caja!"
+      />
       <Fechas>
         Corte de caja desde: {fechaInicioFormateada} Hasta: {fechaActual}
       </Fechas>
@@ -101,6 +109,7 @@ export const PantallaCierreCaja = () => {
       <Resumen>
         <Tablas>
           <Tabla>
+            <CardSnowMeltCap />
             <h4>Dinero en caja</h4>
             <ul>
               <li>
@@ -194,6 +203,7 @@ export const PantallaCierreCaja = () => {
           </Tabla>
           <DivisionY />
           <Tabla>
+            <CardSnowMeltCap />
             <h4>Ventas Totales</h4>
             <ul>
               {dataventasmetodospago?.map((item, index) => (
@@ -373,6 +383,7 @@ const Tablas = styled.div`
 `;
 
 const Tabla = styled.div`
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

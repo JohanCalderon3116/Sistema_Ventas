@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { useTerminarTurnoMutationStack } from "../../../../tanstack/MovimientosCajaStack";
+import { ModalChristmasOverlayBanner } from "../../../../christmas";
 
 const ACCENT = {
   primary: "#8B5CF6",
@@ -52,6 +53,10 @@ export const PantallaConteoCaja = () => {
     <Container>
       <Toaster richColors />
       <VolverBtn funcion={() => setStateConteoCaja(false)} />
+      <ModalChristmasOverlayBanner
+        character="snowman"
+        speech="¡Que cuadre perfecto!"
+      />
       <span className="title">Efectivo esperado en caja</span>
       <span className="amount">
         {FormatearNumeroDinero(

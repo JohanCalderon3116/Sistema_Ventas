@@ -12,6 +12,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useEffect } from "react";
 import { LimpiezaVentas } from "./hooks/LimpiezaVentas";
 import { AuthGate } from "./hooks/AuthGate";
+import { ChristmasGlobalLayer, ChristmasProvider } from "./christmas";
 
 function App() {
   const { setTheme, themeStyle } = useThemeStore();
@@ -29,14 +30,17 @@ function App() {
 
   return (
     <ThemeProvider theme={themeStyle}>
-      <AuthContextProvider>
-        <GlobalStyles></GlobalStyles>
-        <LimpiezaVentas />
-        <AuthGate>
-          <Myroutes></Myroutes>
-        </AuthGate>
-        <ReactQueryDevtools initialIsOpen={true}></ReactQueryDevtools>
-      </AuthContextProvider>
+      <ChristmasProvider>
+        <AuthContextProvider>
+          <GlobalStyles></GlobalStyles>
+          <LimpiezaVentas />
+          <ChristmasGlobalLayer />
+          <AuthGate>
+            <Myroutes></Myroutes>
+          </AuthGate>
+          <ReactQueryDevtools initialIsOpen={true}></ReactQueryDevtools>
+        </AuthContextProvider>
+      </ChristmasProvider>
     </ThemeProvider>
   );
 }

@@ -1,6 +1,7 @@
 import styled, { useTheme } from "styled-components";
 import { useState } from "react";
 import { BeatLoader } from "react-spinners";
+import { ModalChristmasCardShell } from "../../christmas";
 import { useCreditosStore } from "../../store/CreditosStore";
 import { useMovimientosCreditosStore } from "../../store/MovimientosCreditosStore";
 import { useObtenerMovimientosCreditoQueryStack } from "../../tanstack/CreditosStack";
@@ -26,7 +27,12 @@ export function HistorialCreditoModal() {
 
   return (
     <Overlay onClick={cerrarHistorial}>
-      <Panel onClick={(e) => e.stopPropagation()}>
+      <ModalChristmasCardShell
+        character="snowman"
+        speech="¡Historial al día!"
+        topClearance={46}
+      >
+        <Panel onClick={(e) => e.stopPropagation()}>
         <CloseButton onClick={cerrarHistorial}>✕</CloseButton>
         <Titulo>{creditosItemSelect?.clientes_proveedores?.nombres}</Titulo>
 
@@ -75,6 +81,7 @@ export function HistorialCreditoModal() {
           </Lista>
         )}
       </Panel>
+      </ModalChristmasCardShell>
     </Overlay>
   );
 }

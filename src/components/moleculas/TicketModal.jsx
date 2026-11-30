@@ -1,6 +1,7 @@
 import styled, { useTheme } from "styled-components";
 import { useVentasStore } from "../../store/VentasStore";
 import { useEmpresaStore } from "../../store/EmpresaStore";
+import { ModalChristmasCardShell } from "../../christmas";
 import { useMostrarVentaCompletaQueryStack } from "../../tanstack/VentasStack";
 import { BeatLoader } from "react-spinners";
 import writtenNumber from "written-number";
@@ -66,7 +67,12 @@ export const TicketModal = () => {
   return (
     <Overlay onClick={cerrarTicket}>
       <Toaster richColors position="top-center" />
-      <Ticket onClick={(e) => e.stopPropagation()}>
+      <ModalChristmasCardShell
+        character="robot"
+        speech="¡Gracias por tu compra!"
+        topClearance={46}
+      >
+        <Ticket onClick={(e) => e.stopPropagation()}>
         <CloseButton onClick={cerrarTicket}>✕</CloseButton>
 
         {isLoading || !data ? (
@@ -202,6 +208,7 @@ export const TicketModal = () => {
           </>
         )}
       </Ticket>
+      </ModalChristmasCardShell>
     </Overlay>
   );
 };

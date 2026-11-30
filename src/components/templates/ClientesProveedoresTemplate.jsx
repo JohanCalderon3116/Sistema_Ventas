@@ -12,6 +12,7 @@ import Confetti from "react-confetti-boom";
 import { useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { Icon } from "@iconify/react";
+import { PageHeaderHolidayBadge } from "../../christmas";
 
 export const ClientesProveedoresTemplate = () => {
   const { dataclipro, setBuscador, setTipo } = useClientesProveedoresStore();
@@ -43,6 +44,10 @@ export const ClientesProveedoresTemplate = () => {
         />
       )}
       <section className="area1">
+        <PageHeaderHolidayBadge
+          moduleKey={esCliente ? "clientes" : "proveedores"}
+          label={esCliente ? "Comunidad Navidad" : "Entregas Navideñas"}
+        />
         <Title>{titulo}</Title>
         <Btn1
           funcion={nuevoRegistro}

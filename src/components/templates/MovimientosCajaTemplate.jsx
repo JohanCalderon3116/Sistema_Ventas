@@ -8,6 +8,7 @@ import { DateRangeFilterMovCajas } from "../organismos/DashboardDesign/DateRange
 import { useMovCajaStore } from "../../store/MovCajaStore";
 import { useVentasStore } from "../../store/VentasStore";
 import { TicketModal } from "../moleculas/TicketModal";
+import { PageHeaderHolidayBadge } from "../../christmas";
 
 export const MovimientosCajaTemplate = () => {
   const { fechaInicio, fechaFin } = useMovCajaStore();
@@ -20,6 +21,7 @@ export const MovimientosCajaTemplate = () => {
   return (
     <Container>
       <section className="area1">
+        <PageHeaderHolidayBadge moduleKey="movimientoscaja" label="Flujo de Caja" />
         <Title>Movimientos de caja por fecha</Title>{" "}
       </section>
       <ActionsContainer>
@@ -56,6 +58,7 @@ const Container = styled.div`
     "main" auto;
   .area1 {
     grid-area: area1;
+    position: relative;
     display: flex;
     justify-content: end;
     align-items: center;

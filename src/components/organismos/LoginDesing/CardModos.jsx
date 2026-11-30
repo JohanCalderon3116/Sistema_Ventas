@@ -1,7 +1,8 @@
 import styled from "styled-components";
 import { Icon } from "@iconify/react";
+import { ProfileRoleMiniVignette } from "../../../christmas";
 
-export function CardModos({ title, subtitle, img, bgcolor, funcion }) {
+export function CardModos({ title, subtitle, img, bgcolor, funcion, christmasRole }) {
   const isIconName = typeof img === "string" && !img.startsWith("http") && !img.startsWith("/");
 
   return (
@@ -16,6 +17,7 @@ export function CardModos({ title, subtitle, img, bgcolor, funcion }) {
           </section>
         </article>
         <article className="image-container">
+          <ProfileRoleMiniVignette role={christmasRole} />
           {isIconName ? (
             <div className="icon-box">
               <Icon icon={img} className="role-icon" />
@@ -123,6 +125,7 @@ const Container = styled.section`
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     flex-shrink: 0;
   }
 

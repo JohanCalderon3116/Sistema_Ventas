@@ -9,6 +9,10 @@ import { TablaInventarios } from "../components/organismos/tablas/TablaInventari
 import { Toaster } from "sonner";
 import { useMostrarMovimientosStockQueryStack } from "../tanstack/MovimientosStock";
 import { useEffect } from "react";
+import {
+  InventoryEmptyWarehouse,
+  InventoryWarehouseAccent,
+} from "../christmas";
 
 export const Inventario = () => {
   const { setBuscador, selectProductos } = useProductosStore();
@@ -23,6 +27,7 @@ export const Inventario = () => {
   return (
     <Container>
       <div className="contenido">
+        <InventoryWarehouseAccent />
         <Toaster richColors position="top-center" />
         <CrudTemplate
           stateBtnAdd={true}
@@ -37,6 +42,7 @@ export const Inventario = () => {
           setBuscadorList={setBuscador}
           bgcolorBtnAdd="#18181B"
         />
+        {(!data || data.length === 0) && <InventoryEmptyWarehouse />}
       </div>
     </Container>
   );

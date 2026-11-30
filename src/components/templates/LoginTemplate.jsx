@@ -23,6 +23,16 @@ import {
 import { useThemeStore } from "../../store/ThemeStore";
 import { Dark, Light } from "../../styles/themes";
 import { Icon } from "@iconify/react";
+import {
+  ChristmasLoginBadge,
+  ChristmasLogo,
+  ChristmasSnow,
+  ChristmasSnowMelt,
+  LoginCardFlanks,
+  LoginChristmasStage,
+  LoginSantaPerch,
+  ProfilePanelRoleStage,
+} from "../../christmas";
 
 const PALETA = {
   dark: {
@@ -89,6 +99,8 @@ export const LoginTemplate = () => {
   return (
     <Container>
       <EscenaHalloween />
+      <ChristmasSnow zIndexOverride={1} />
+      <LoginChristmasStage />
       <Toaster richColors position="top-center"></Toaster>
 
       <BotonToggleTemaLogin
@@ -101,11 +113,19 @@ export const LoginTemplate = () => {
       </BotonToggleTemaLogin>
 
       <div className="card">
+        <ChristmasSnowMelt variant="card" />
+        <LoginSantaPerch />
+        <LoginCardFlanks />
         <ContentLogo>
           <span className="marca">
-            <img src={isDark ? v.logoFullDark : v.logoFull} alt="SoftCreate POS" />
+            <ChristmasLogo
+              variant="full"
+              forceTheme={isDark ? "dark" : "light"}
+              alt="SoftCreate POS"
+            />
           </span>
         </ContentLogo>
+        <ChristmasLoginBadge />
         <TituloWrap>
           <Title $paddingBottom="8px">Iniciar sesión</Title>
           <p className="subtitulo-login">
@@ -119,6 +139,7 @@ export const LoginTemplate = () => {
               subtitle={"Crea y gestiona tu empresa."}
               bgcolor={colores.superadmin}
               img={"lucide:shield-check"}
+              christmasRole="superadmin"
               funcion={() => {
                 setStateModo("superadmin");
                 setStateModos(!stateModos);
@@ -129,6 +150,7 @@ export const LoginTemplate = () => {
               subtitle={"Vende y haz crecer tu negocio."}
               bgcolor={colores.empleado}
               img={"lucide:briefcase"}
+              christmasRole="empleado"
               funcion={() => {
                 setStateModo("empleado");
                 setStateModos(!stateModos);
@@ -139,6 +161,7 @@ export const LoginTemplate = () => {
               subtitle={"Cuenta comunitaria."}
               bgcolor={colores.invitado}
               img={"lucide:users"}
+              christmasRole="invitado"
               funcion={() => {
                 setStateModo("invitado");
                 setStateModos(!stateModos);
@@ -150,6 +173,7 @@ export const LoginTemplate = () => {
           <PanelModo>
             <VolverBtn funcion={() => setStateModos(!stateModos)}></VolverBtn>
             <span>Modo empleado</span>
+            <ProfilePanelRoleStage role="empleado" />
             <form onSubmit={handleSubmit(manejadorEmailSesion)} action="">
               <InputText2>
                 <input
@@ -181,6 +205,7 @@ export const LoginTemplate = () => {
           <PanelModo>
             <VolverBtn funcion={() => setStateModos(!stateModos)}></VolverBtn>
             <span>Modo Super Admin</span>
+            <ProfilePanelRoleStage role="superadmin" />
             {!contraseñaOk ? (
               <>
                 <InputText2>
@@ -221,6 +246,7 @@ export const LoginTemplate = () => {
           <PanelModo>
             <VolverBtn funcion={() => setStateModos(!stateModos)}></VolverBtn>
             <span>Modo Invitado</span>
+            <ProfilePanelRoleStage role="invitado" />
             <Btn1
               border="1px"
               funcion={manejadorEmailSesionTester}
@@ -232,7 +258,7 @@ export const LoginTemplate = () => {
         )}
       </div>
       <FooterWrap>
-        <Footer></Footer>
+        <Footer isLogin></Footer>
       </FooterWrap>
     </Container>
   );
