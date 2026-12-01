@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from "react";
 import styled from "styled-components";
 import { useLocation } from "react-router-dom";
 import { useChristmas } from "../context/ChristmasContext";
-import { useChristmasStore } from "../store/useChristmasStore";
 import {
   getRouteDecorationProfile,
   TIER_BASE_FLAKES,
@@ -30,20 +29,20 @@ function buildSnowSprites(isDark, snowMood) {
 
   const crystalMain = isDark
     ? "rgba(255, 255, 255, 0.96)"
-    : "rgba(96, 130, 178, 0.88)";
+    : "rgba(78, 110, 154, 0.9)";
   const crystalCore = isDark
     ? "rgba(224, 242, 254, 0.95)"
-    : "rgba(255, 255, 255, 0.96)";
+    : "rgba(241, 247, 255, 0.96)";
   const crystalAccent = isDark
     ? "rgba(196, 181, 253, 0.88)"
-    : "rgba(124, 58, 237, 0.62)";
+    : "rgba(109, 78, 198, 0.72)";
 
   // 0: Detailed 6-arm crystalline dendrite snowflake
   sprites.push(
     createSprite(48, (ctx, r) => {
       const arm = r * 0.78;
       ctx.strokeStyle = crystalMain;
-      ctx.lineWidth = isDark ? 1.8 : 2.1;
+      ctx.lineWidth = isDark ? 1.8 : 2.2;
       ctx.lineCap = "round";
       for (let i = 0; i < 6; i++) {
         ctx.save();
@@ -88,12 +87,12 @@ function buildSnowSprites(isDark, snowMood) {
       ctx.closePath();
       ctx.fillStyle = isDark
         ? "rgba(240, 249, 255, 0.92)"
-        : "rgba(255, 255, 255, 0.94)";
+        : "rgba(219, 234, 254, 0.92)";
       ctx.fill();
       ctx.strokeStyle = isDark
         ? "rgba(186, 230, 253, 0.72)"
-        : "rgba(100, 116, 139, 0.58)";
-      ctx.lineWidth = 1.4;
+        : "rgba(78, 110, 154, 0.78)";
+      ctx.lineWidth = isDark ? 1.4 : 1.5;
       ctx.stroke();
     }),
   );
@@ -107,10 +106,10 @@ function buildSnowSprites(isDark, snowMood) {
         grad.addColorStop(0.42, "rgba(224, 242, 254, 0.52)");
         grad.addColorStop(1, "rgba(224, 242, 254, 0)");
       } else {
-        grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-        grad.addColorStop(0.45, "rgba(147, 197, 253, 0.55)");
-        grad.addColorStop(0.75, "rgba(148, 163, 184, 0.24)");
-        grad.addColorStop(1, "rgba(148, 163, 184, 0)");
+        grad.addColorStop(0, "rgba(248, 251, 255, 0.95)");
+        grad.addColorStop(0.38, "rgba(147, 184, 230, 0.72)");
+        grad.addColorStop(0.72, "rgba(96, 128, 174, 0.36)");
+        grad.addColorStop(1, "rgba(96, 128, 174, 0)");
       }
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -151,7 +150,10 @@ function buildSnowSprites(isDark, snowMood) {
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.92);
         grad.addColorStop(0, "rgba(255, 251, 235, 1)");
         grad.addColorStop(0.28, "rgba(253, 224, 71, 0.92)");
-        grad.addColorStop(0.62, "rgba(249, 115, 22, 0.45)");
+        grad.addColorStop(
+          0.62,
+          isDark ? "rgba(249, 115, 22, 0.45)" : "rgba(234, 88, 12, 0.56)",
+        );
         grad.addColorStop(1, "rgba(245, 158, 11, 0)");
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -161,7 +163,10 @@ function buildSnowSprites(isDark, snowMood) {
         // Novenas & Nochebuena warm golden starlight glow
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.85);
         grad.addColorStop(0, "rgba(254, 249, 195, 0.98)");
-        grad.addColorStop(0.42, "rgba(251, 191, 36, 0.58)");
+        grad.addColorStop(
+          0.42,
+          isDark ? "rgba(251, 191, 36, 0.58)" : "rgba(217, 119, 6, 0.58)",
+        );
         grad.addColorStop(1, "rgba(251, 191, 36, 0)");
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -179,7 +184,7 @@ function buildSnowSprites(isDark, snowMood) {
           else ctx.lineTo(x, y);
         }
         ctx.closePath();
-        ctx.fillStyle = "#FEF08A";
+        ctx.fillStyle = isDark ? "#FEF08A" : "#D97706";
         ctx.fill();
       } else if (snowMood === "sparkle" || snowMood === "starlight") {
         // Fin de Año, Año Nuevo & Reyes Magos radiant golden-violet star
@@ -233,15 +238,20 @@ function buildSnowSprites(isDark, snowMood) {
           else ctx.lineTo(x, y);
         }
         ctx.closePath();
-        ctx.fillStyle = isDark ? "rgba(52, 211, 153, 0.9)" : "rgba(16, 185, 129, 0.78)";
+        ctx.fillStyle = isDark
+          ? "rgba(52, 211, 153, 0.9)"
+          : "rgba(16, 185, 129, 0.78)";
         ctx.fill();
       } else {
         // Subtle icy-lavender crystal dot
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.75);
-        grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        grad.addColorStop(
+          0,
+          isDark ? "rgba(255, 255, 255, 0.95)" : "rgba(235, 240, 255, 0.95)",
+        );
         grad.addColorStop(
           0.5,
-          isDark ? "rgba(167, 139, 250, 0.5)" : "rgba(139, 92, 246, 0.4)",
+          isDark ? "rgba(167, 139, 250, 0.5)" : "rgba(116, 92, 214, 0.58)",
         );
         grad.addColorStop(1, "rgba(139, 92, 246, 0)");
         ctx.fillStyle = grad;
@@ -259,18 +269,24 @@ function sampleHorizontalX(width, edgeBias) {
   if (edgeBias <= 0 || Math.random() > edgeBias) {
     return Math.random() * width;
   }
-  // Bias toward outer 24% left/right edges on dense operational views so center tables/charts stay crisp
   const leftSide = Math.random() < 0.5;
   const band = width * 0.24;
   return leftSide ? Math.random() * band : width - Math.random() * band;
 }
 
-function createFlake(width, height, edgeBias, randomY = true, snowMood = "crisp") {
+function createFlake(
+  width,
+  height,
+  edgeBias,
+  randomY = true,
+  snowMood = "crisp",
+  isDark = true,
+) {
   // 3 parallax planes: 0 = far, 1 = mid, 2 = near
   const roll = Math.random();
   const depth = roll < 0.45 ? 0 : roll < 0.82 ? 1 : 2;
 
-  // On special Colombian celebration dates, boost the share of phase-signature particles (e.g. Velitas embers, Reyes/Fin de Año stars)
+  // On special Colombian celebration dates, boost the share of phase-signature particles
   const specialPhaseBoost =
     snowMood === "velitas" ||
     snowMood === "sparkle" ||
@@ -285,26 +301,46 @@ function createFlake(width, height, edgeBias, randomY = true, snowMood = "crisp"
   } else if (depth === 0) {
     spriteIndex = spriteRoll < 0.62 ? 2 : spriteRoll < 0.85 ? 3 : 4;
   } else if (depth === 1) {
-    spriteIndex = spriteRoll < 0.44 ? 0 : spriteRoll < 0.72 ? 1 : spriteRoll < 0.88 ? 2 : 4;
+    spriteIndex =
+      spriteRoll < 0.44
+        ? 0
+        : spriteRoll < 0.72
+          ? 1
+          : spriteRoll < 0.88
+            ? 2
+            : 4;
   } else {
-    spriteIndex = spriteRoll < 0.48 ? 0 : spriteRoll < 0.76 ? 2 : spriteRoll < 0.9 ? 1 : 4;
+    spriteIndex =
+      spriteRoll < 0.48
+        ? 0
+        : spriteRoll < 0.76
+          ? 2
+          : spriteRoll < 0.9
+            ? 1
+            : 4;
   }
 
   const sizeRanges = [
     [5, 9],
     [10, 16],
-    [15, 23],
+    [15, 22],
   ];
   const speedRanges = [
     [14, 26],
     [24, 42],
     [36, 58],
   ];
-  const opacityRanges = [
-    [0.32, 0.54],
-    [0.48, 0.78],
-    [0.52, 0.86],
-  ];
+  const opacityRanges = isDark
+    ? [
+        [0.34, 0.56],
+        [0.5, 0.78],
+        [0.56, 0.86],
+      ]
+    : [
+        [0.42, 0.64],
+        [0.58, 0.82],
+        [0.64, 0.88],
+      ];
 
   const [sMin, sMax] = sizeRanges[depth];
   const [vMin, vMax] = speedRanges[depth];
@@ -333,7 +369,7 @@ function createFlake(width, height, edgeBias, randomY = true, snowMood = "crisp"
  * Multi-layer Canvas 2D winter snowfall.
  * - GPU-friendly sprite batching
  * - Pauses automatically on hidden tab & respects prefers-reduced-motion
- * - Route-aware intensity (rich on Login/Home, ultra-subtle on POS/tables)
+ * - Balanced delicate visibility across the entire system in both Light and Dark themes
  * - Strictly pointer-events: none
  */
 export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
@@ -348,22 +384,24 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
     phase,
   } = useChristmas();
 
-  const posActiveSale = useChristmasStore((s) => s.posActiveSale);
-
   const routeProfile = useMemo(
     () => getRouteDecorationProfile(location.pathname),
     [location.pathname],
   );
 
-  // Operational priority on POS: suppress snowfall completely while an active sale is in progress
-  const suppressedForActivePos = routeProfile.zone === "pos" && posActiveSale;
-
   const snowMood = phase?.snowMood || "crisp";
   const effectiveZIndex =
     typeof zIndexOverride === "number" ? zIndexOverride : routeProfile.zIndex;
+  const flakeMult =
+    typeof intensityOverride === "number"
+      ? intensityOverride
+      : routeProfile.flakeMultiplier;
+  const opacityMult = routeProfile.opacityMultiplier;
+  const edgeBias = routeProfile.edgeBias;
+  const isLoginZone = routeProfile.zone === "login";
 
   useEffect(() => {
-    if (!isChristmasActive || suppressedForActivePos) return;
+    if (!isChristmasActive) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d", { alpha: true });
@@ -387,17 +425,11 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
 
     resize();
 
-    const baseFlakes = TIER_BASE_FLAKES[performanceTier] || 52;
-    const mult =
-      typeof intensityOverride === "number"
-        ? intensityOverride
-        : routeProfile.flakeMultiplier;
-    const count = Math.max(8, Math.round(baseFlakes * mult));
-    const opacityMult = routeProfile.opacityMultiplier;
-    const edgeBias = routeProfile.edgeBias;
+    const baseFlakes = TIER_BASE_FLAKES[performanceTier] || 78;
+    const count = Math.max(24, Math.round(baseFlakes * flakeMult));
 
     const flakes = Array.from({ length: count }, () =>
-      createFlake(width, height, edgeBias, true, snowMood),
+      createFlake(width, height, edgeBias, true, snowMood, isDark),
     );
 
     const renderFrame = (elapsedSec, dt) => {
@@ -421,7 +453,14 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
           f.rotation += f.rotationSpeed * dt;
 
           if (f.y > height + 30) {
-            const reset = createFlake(width, height, edgeBias, false, snowMood);
+            const reset = createFlake(
+              width,
+              height,
+              edgeBias,
+              false,
+              snowMood,
+              isDark,
+            );
             flakes[i] = reset;
             continue;
           }
@@ -435,17 +474,17 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
         const topFade = Math.min(1, Math.max(0, (f.y + 20) / 70));
         const bottomFade = Math.min(1, Math.max(0, (height - f.y + 10) / 80));
 
-        // On authenticated screens, softly attenuate flakes passing over the center reading band
-        // so numbers, charts, tables, and form inputs stay 100% crisp and unobstructed.
+        // Gentle softening over the center reading band so content stays calm and legible
         let safeZoneFactor = 1;
-        if (routeProfile.zone !== "login") {
+        if (!isLoginZone) {
           const normX = f.x / Math.max(1, width);
-          const distFromCenter = Math.abs(normX - 0.54) * 2; // 0 at center, ~1 at edges
+          const distFromCenter = Math.abs(normX - 0.54) * 2;
           const inTopSky = f.y < 105;
           if (!inTopSky && distFromCenter < 0.72) {
-            const minCenter = routeProfile.zone === "home" ? 0.24 : 0.12;
+            const minCenter = 0.62;
             safeZoneFactor =
-              minCenter + (1 - minCenter) * Math.pow(distFromCenter / 0.72, 1.8);
+              minCenter +
+              (1 - minCenter) * Math.pow(distFromCenter / 0.72, 1.5);
           }
         }
 
@@ -508,12 +547,13 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
     isDark,
     performanceTier,
     snowMood,
-    routeProfile,
-    intensityOverride,
-    suppressedForActivePos,
+    flakeMult,
+    opacityMult,
+    edgeBias,
+    isLoginZone,
   ]);
 
-  if (!isChristmasActive || suppressedForActivePos) return null;
+  if (!isChristmasActive) return null;
 
   return (
     <SnowCanvas

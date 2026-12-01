@@ -34,26 +34,28 @@ export function Reloj() {
         "julio",
         "agosto",
         "septiembre",
+        "octubre",
         "noviembre",
         "diciembre",
       ];
 
       const mes = meses[mesActual];
-      const hr = horaActual > 12 ? horaActual - 12 : horaActual;
+      const hr = horaActual % 12 || 12;
       const am = horaActual < 12 ? "AM" : "PM";
 
-      const formattedHora = horaActual < 10 ? "0" + horaActual : horaActual;
+      const formattedHora = hr < 10 ? "0" + hr : hr;
       const formattedMinutos =
         minutosActual < 10 ? "0" + minutosActual : minutosActual;
       const formattedSegundos =
         segundosActual < 10 ? "0" + segundosActual : segundosActual;
 
-      setHora(`${hr}:${formattedMinutos}:${formattedSegundos}:${am}`);
+      setHora(`${formattedHora}:${formattedMinutos}:${formattedSegundos} ${am}`);
       setFecha(
-        `${dias[fechaActual.getDay()]} ${diaActual} ${mes} del ${añoActual}`,
+        `${dias[fechaActual.getDay()]} ${diaActual} de ${mes} del ${añoActual}`,
       );
     };
 
+    mostrarReloj();
     const intervalId = setInterval(mostrarReloj, 1000);
 
     // Limpieza del intervalo cuando el componente se desmonta
@@ -62,11 +64,11 @@ export function Reloj() {
 
   return (
     <Container>
-      <div class="cont-reloj">
-        <div class="reloj" id="reloj">
+      <div className="cont-reloj">
+        <div className="reloj" id="reloj">
           {<Icon icon="icon-park:alarm-clock" />} {hora}
         </div>
-        <div class="datos">
+        <div className="datos">
           <span id="fec_Datos">{fecha}</span>
         </div>
       </div>

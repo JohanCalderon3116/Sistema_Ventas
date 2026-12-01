@@ -26,8 +26,7 @@ export function prefersReducedMotionQuery() {
 
 /**
  * Returns visual density configuration based on the current route.
- * Public/welcome screens (Login, Home) get rich festive presence;
- * operational screens (POS, tables, inventory, dashboard) stay ultra-discreet.
+ * Keeps the original delicate snowfall evenly visible across the entire system.
  */
 export function getRouteDecorationProfile(pathname = "/") {
   const path = pathname.toLowerCase();
@@ -37,8 +36,8 @@ export function getRouteDecorationProfile(pathname = "/") {
       zone: "login",
       snowLevel: "showcase",
       flakeMultiplier: 1.0,
-      opacityMultiplier: 1.0,
-      edgeBias: 0.2,
+      opacityMultiplier: 0.95,
+      edgeBias: 0.15,
       zIndex: 1,
     };
   }
@@ -47,9 +46,9 @@ export function getRouteDecorationProfile(pathname = "/") {
     return {
       zone: "home",
       snowLevel: "moderate",
-      flakeMultiplier: 0.62,
-      opacityMultiplier: 0.72,
-      edgeBias: 0.45,
+      flakeMultiplier: 0.85,
+      opacityMultiplier: 0.78,
+      edgeBias: 0.15,
       zIndex: 18,
     };
   }
@@ -57,10 +56,10 @@ export function getRouteDecorationProfile(pathname = "/") {
   if (path.startsWith("/pos")) {
     return {
       zone: "pos",
-      snowLevel: "whisper",
-      flakeMultiplier: 0.2,
-      opacityMultiplier: 0.35,
-      edgeBias: 0.88,
+      snowLevel: "moderate",
+      flakeMultiplier: 0.85,
+      opacityMultiplier: 0.75,
+      edgeBias: 0.15,
       zIndex: 18,
     };
   }
@@ -68,10 +67,10 @@ export function getRouteDecorationProfile(pathname = "/") {
   if (path.startsWith("/dashboard")) {
     return {
       zone: "dashboard",
-      snowLevel: "subtle",
-      flakeMultiplier: 0.3,
-      opacityMultiplier: 0.45,
-      edgeBias: 0.72,
+      snowLevel: "moderate",
+      flakeMultiplier: 0.85,
+      opacityMultiplier: 0.75,
+      edgeBias: 0.15,
       zIndex: 18,
     };
   }
@@ -80,9 +79,9 @@ export function getRouteDecorationProfile(pathname = "/") {
     return {
       zone: "perfil",
       snowLevel: "moderate",
-      flakeMultiplier: 0.48,
-      opacityMultiplier: 0.62,
-      edgeBias: 0.55,
+      flakeMultiplier: 0.85,
+      opacityMultiplier: 0.78,
+      edgeBias: 0.15,
       zIndex: 18,
     };
   }
@@ -90,26 +89,26 @@ export function getRouteDecorationProfile(pathname = "/") {
   if (path.startsWith("/inventario") || path.startsWith("/configuracion")) {
     return {
       zone: "operational",
-      snowLevel: "subtle",
-      flakeMultiplier: 0.28,
-      opacityMultiplier: 0.42,
-      edgeBias: 0.78,
+      snowLevel: "moderate",
+      flakeMultiplier: 0.85,
+      opacityMultiplier: 0.75,
+      edgeBias: 0.15,
       zIndex: 18,
     };
   }
 
   return {
     zone: "default",
-    snowLevel: "subtle",
-    flakeMultiplier: 0.35,
-    opacityMultiplier: 0.5,
-    edgeBias: 0.65,
+    snowLevel: "moderate",
+    flakeMultiplier: 0.85,
+    opacityMultiplier: 0.75,
+    edgeBias: 0.15,
     zIndex: 18,
   };
 }
 
 export const TIER_BASE_FLAKES = {
-  low: 28,
-  medium: 52,
-  high: 76,
+  low: 42,
+  medium: 78,
+  high: 112,
 };
