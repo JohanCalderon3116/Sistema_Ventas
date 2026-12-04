@@ -15,7 +15,7 @@ export const useMostrarCierreCajaPorEmpresaQueryStack = () => {
       mostrarCierreCajaPorEmpresa({
         _id_empresa: dataempresa?.id,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     retry: 1,
   });
 };
@@ -31,7 +31,7 @@ export const useMostrarAperturaCajaPorUsuarioQueryStack = () => {
       mostrarCierreCajaXUsuario({
         id_usuario: datausuarios?.id,
       }),
-    enabled: !!datausuarios,
+    enabled: !!datausuarios?.id,
     retry: 1,
   });
 };

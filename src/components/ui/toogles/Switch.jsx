@@ -3,7 +3,7 @@ import styled from "styled-components";
 export const Switch = ({ state, setState }) => {
   return (
     <SwitchLabel>
-      <ToggleInput type="checkbox" checked={state} onClick={setState} readOnly />
+      <ToggleInput type="checkbox" checked={Boolean(state)} onClick={setState} readOnly />
       <Slider />
     </SwitchLabel>
   );

@@ -15,7 +15,7 @@ export const CardTotales = ({ title, icon, value, porcentage, warning }) => {
       </Title>
       <SalesValue> {value} </SalesValue>
       {tienePorcentaje && (
-        <Percentage isPositive={isPositive} isNeutral={isNeutral}>
+        <Percentage $isPositive={isPositive} $isNeutral={isNeutral}>
           {" "}
           <Icon
             icon={
@@ -67,7 +67,7 @@ const SalesValue = styled.span`
 `;
 const Percentage = styled.span`
   color: ${(props) =>
-    props.isNeutral ? "#6b7280" : props.isPositive ? "#616161" : "#d32f5b"};
+    props.$isNeutral ? "#6b7280" : props.$isPositive ? "#616161" : "#d32f5b"};
   font-weight: 500;
   display: flex;
   align-items: start;

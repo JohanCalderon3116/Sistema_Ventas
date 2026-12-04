@@ -20,7 +20,7 @@ export const useMostrarAlmacenesXSucursalQueryStack = () => {
       mostrarAlmacenesXSucursal({
         id_sucursal: dataCierreCaja?.caja?.id_sucursal,
       }),
-    enabled: !!dataCierreCaja,
+    enabled: !!dataCierreCaja?.caja?.id_sucursal,
     refetchOnWindowFocus: false,
     retry: 1,
   });
@@ -37,7 +37,7 @@ export const useMostrarAlmacenesXSucursalItemSelectQueryStack = () => {
       mostrarAlmacenesXSucursal({
         id_sucursal: sucursalesItemSelect?.id,
       }),
-    enabled: !!dataSucursales,
+    enabled: !!dataSucursales && !!sucursalesItemSelect?.id,
     refetchOnWindowFocus: false,
     retry: 1,
   });
@@ -102,7 +102,7 @@ export const useMostrarAlmacenesXEmpresaQueryStack = () => {
   return useQuery({
     queryKey: ["mostrar almacenes x empresa", { id_empresa: dataempresa?.id }],
     queryFn: () => mostrarAlmacenesXEmpresa({ id_empresa: dataempresa?.id }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     retry: 1,
   });
 };

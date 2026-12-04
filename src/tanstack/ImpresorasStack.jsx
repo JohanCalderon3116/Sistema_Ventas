@@ -16,7 +16,7 @@ export const useMostrarImpresorasXCajaQueryStack = () => {
       mostrarImpresorasXCaja({
         id_caja: dataCierreCaja?.id_caja,
       }),
-    enabled: !!dataCierreCaja,
+    enabled: !!dataCierreCaja?.id_caja,
     refetchOnWindowFocus: false,
     retry: 1,
   });

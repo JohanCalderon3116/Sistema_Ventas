@@ -48,7 +48,7 @@ export const useMostrarPermisosPorUsuariosQueryStack = (
     ],
     queryFn: () =>
       mostrarPermisos({ id_usuario: selectItemAsignaciones?.id_usuario }),
-    enabled: !!selectItemAsignaciones,
+    enabled: !!selectItemAsignaciones?.id_usuario,
     retry: 1,
   });
 };

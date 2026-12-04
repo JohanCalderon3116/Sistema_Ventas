@@ -37,16 +37,19 @@ const aparecer = keyframes`
   }
 `;
 
-export function RegistrarProductos({
+export function RegistrarProductos(props) {
+  if (!props.state) {
+    return null;
+  }
+  return <RegistrarProductosContent {...props} />;
+}
+
+function RegistrarProductosContent({
   onClose,
   dataSelect,
   accion,
   setIsExploding,
-  state,
 }) {
-  if (!state) {
-    return;
-  }
   const [isCheked1, setIsCheked1] = useState(true);
   const [isCheked2, setIsCheked2] = useState(false);
   const [stockMinimo, setStockMinimo] = useState("");

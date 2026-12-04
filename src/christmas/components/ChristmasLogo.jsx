@@ -1,10 +1,11 @@
-import logoIconOriginal from "../../../public/SoftCreate POS icon.svg";
-import logoFullOriginal from "../../../public/SoftCreate POS full.svg";
-import logoFullDarkOriginal from "../../../public/SoftCreate POS full dark.svg";
-import logoIconNavidad from "../../../public/SoftCreate POS icon navidad.svg";
-import logoFullNavidad from "../../../public/SoftCreate POS full navidad.svg";
-import logoFullDarkNavidad from "../../../public/SoftCreate POS full dark navidad.svg";
 import { useChristmas } from "../context/ChristmasContext";
+
+const logoIconOriginal = "/SoftCreate POS icon.svg";
+const logoFullOriginal = "/SoftCreate POS full.svg";
+const logoFullDarkOriginal = "/SoftCreate POS full dark.svg";
+const logoIconNavidad = "/SoftCreate POS icon navidad.svg";
+const logoFullNavidad = "/SoftCreate POS full navidad.svg";
+const logoFullDarkNavidad = "/SoftCreate POS full dark navidad.svg";
 
 /**
  * Renders the real Christmas Edition logo asset when the Christmas season is active,

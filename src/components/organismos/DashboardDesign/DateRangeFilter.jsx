@@ -61,34 +61,34 @@ export const DateRangeFilter = () => {
       <ButtonGroup>
         <TimeRangeButton
           onClick={setSiempreRange}
-          isActive={activeRange === "Todo"}
+          $isActive={activeRange === "Todo"}
         >
           Todo
         </TimeRangeButton>
         <TimeRangeButton
           onClick={() => setPresetRange(7, "7 días")}
-          isActive={activeRange === "7 días"}
+          $isActive={activeRange === "7 días"}
         >
           Últimos 7 días
         </TimeRangeButton>
         <TimeRangeButton
           onClick={() => setPresetRange(30, "30 días")}
-          isActive={activeRange === "30 días"}
+          $isActive={activeRange === "30 días"}
         >
           Últimos 30 días
         </TimeRangeButton>
         <TimeRangeButton
           onClick={() => setPresetRange(365, "12 meses")}
-          isActive={activeRange === "12 meses"}
+          $isActive={activeRange === "12 meses"}
         >
           Últimos 12 meses
         </TimeRangeButton>
-        <TimeRangeButton onClick={selectToday} isActive={activeRange === "Hoy"}>
+        <TimeRangeButton onClick={selectToday} $isActive={activeRange === "Hoy"}>
           Hoy
         </TimeRangeButton>
         <TimeRangeButton
           onClick={() => setActiveRang("Por día")}
-          isActive={activeRange === "Por día"}
+          $isActive={activeRange === "Por día"}
         >
           Por día
         </TimeRangeButton>
@@ -99,7 +99,7 @@ export const DateRangeFilter = () => {
             limpiarFechas();
             setActiveRang("Rango");
           }}
-          isActive={activeRange === "Limpiar"}
+          $isActive={activeRange === "Limpiar"}
         >
           Limpiar
         </TimeRangeButton>
@@ -133,8 +133,8 @@ const ButtonGroup = styled.div``;
 
 const TimeRangeButton = styled.button`
   color: ${({ theme }) => theme.text};
-  background-color: ${({ isActive, theme }) =>
-    isActive ? theme.bg2 : "transparent"};
+  background-color: ${({ $isActive, theme }) =>
+    $isActive ? theme.bg2 : "transparent"};
   border: none;
   border-radius: 8px;
   padding: 8px 16px;

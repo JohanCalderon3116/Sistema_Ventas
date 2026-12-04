@@ -3,7 +3,7 @@ import styled from "styled-components";
 export function Checkbox1({ isChecked, onChange }) {
   return (
     <Container>
-      <input checked={isChecked} onChange={onChange} type="checkbox" readOnly={!onChange} />
+      <input checked={Boolean(isChecked)} onChange={onChange} type="checkbox" readOnly={!onChange} />
       <div className="checkmark"></div>
     </Container>
   );

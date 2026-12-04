@@ -3,17 +3,20 @@ import { Device } from "../../index";
 import { useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 
-export function ListaDesplegable({
+export function ListaDesplegable(props) {
+  if (!props.state) return null;
+  return <ListaDesplegableContent {...props} />;
+}
+
+function ListaDesplegableContent({
   data,
   setState,
   funcion,
   scroll,
   top,
-  state,
   refetch,
   funcioncrud,
 }) {
-  if (!state) return null;
   const [selectIndex, setSelectIndex] = useState(0);
   const dropdownRef = useRef(null);
 
@@ -49,7 +52,7 @@ export function ListaDesplegable({
 
   return (
     <Container
-      scroll={scroll}
+      $scroll={scroll}
       $top={top}
       ref={dropdownRef}
       tabIndex={0}
@@ -122,7 +125,7 @@ const Container = styled.div`
     }
   }
   .contentItems {
-    overflow-y: ${(props) => props.scroll || "auto"};
+    overflow-y: ${(props) => props.$scroll || "auto"};
     max-height: 260px;
     padding-right: 2px;
     display: flex;

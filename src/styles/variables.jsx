@@ -12,9 +12,6 @@ import { TbBrandSupabase } from "react-icons/tb";
 import { FaReact } from "react-icons/fa";
 import { BsArrowDown, BsArrowUpShort } from "react-icons/bs";
 import { FaBalanceScale } from "react-icons/fa";
-import logo from "../../public/SoftCreate POS icon.svg";
-import logoFull from "../../public/SoftCreate POS full.svg";
-import logoFullDark from "../../public/SoftCreate POS full dark.svg";
 import { FcGoogle } from "react-icons/fc";
 import { RiCloseLine } from "react-icons/ri";
 import { BiSave } from "react-icons/bi";
@@ -104,9 +101,9 @@ export const v = {
   flechaabajolarga: BsArrowDown,
   flechaarribalarga: BsArrowUpShort,
   balance: FaBalanceScale,
-  logo: logo,
-  logoFull: logoFull,
-  logoFullDark: logoFullDark,
+  logo: "/SoftCreate POS icon.svg",
+  logoFull: "/SoftCreate POS full.svg",
+  logoFullDark: "/SoftCreate POS full dark.svg",
   iconogoogle: FcGoogle,
   iconocerrar: RiCloseLine,
   iconoguardar: BiSave,

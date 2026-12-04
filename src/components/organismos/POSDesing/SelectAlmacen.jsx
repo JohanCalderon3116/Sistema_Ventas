@@ -93,7 +93,7 @@ export const SelectAlmacen = () => {
                   <RowMain>
                     <RowName>{item?.almacenes?.nombre}</RowName>
                     <RowStock>
-                      {item?.stock} <unit>u.</unit>
+                      {item?.stock} <span className="unit">u.</span>
                     </RowStock>
                   </RowMain>
                   <Bar>
@@ -119,7 +119,7 @@ export const SelectAlmacen = () => {
                   <InfoRow key={item.id}>
                     <span>{item?.almacenes?.nombre}</span>
                     <span>
-                      {item?.stock} <unit>u.</unit>
+                      {item?.stock} <span className="unit">u.</span>
                     </span>
                   </InfoRow>
                 ))}
@@ -312,7 +312,7 @@ const RowStock = styled.span`
   font-weight: 700;
   color: ${GREEN};
 
-  unit {
+  .unit {
     font-size: 12px;
     font-weight: 500;
     color: ${({ theme }) => theme.colorSubtitle};

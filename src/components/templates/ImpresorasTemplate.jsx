@@ -47,6 +47,7 @@ export const ImpresorasTemplate = () => {
       mostrarImpresorasXCaja({
         id_caja: datSucursalesAsignadas?.id_caja,
       }),
+    enabled: !!datSucursalesAsignadas?.id_caja,
   });
 
   const {
@@ -65,7 +66,7 @@ export const ImpresorasTemplate = () => {
     },
     onSuccess: () => {
       toast.success("Configuración de impresora actualizada");
-      queryClient.invalidateQueries(["mostrar impresora por caja"]);
+      queryClient.invalidateQueries({ queryKey: ["mostrar impresora por caja"] });
     },
   });
 

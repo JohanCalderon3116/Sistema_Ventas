@@ -20,13 +20,17 @@ import {
 import { FaArrowsAltV } from "react-icons/fa";
 import { toast } from "sonner";
 
-export function TablaClientesProveedores({
+export function TablaClientesProveedores(props) {
+  if (props.data == null) return null;
+  return <TablaClientesProveedoresContent {...props} />;
+}
+
+function TablaClientesProveedoresContent({
   data,
   SetopenRegistro,
   setdataSelect,
   setAccion,
 }) {
-  if (data == null) return;
   const theme = useTheme();
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
@@ -131,12 +135,12 @@ export function TablaClientesProveedores({
       header: "",
       enableSorting: false,
       cell: (info) => (
-        <td data-title="Acciones" className="ContentCell">
+        <div data-title="Acciones" className="ContentCell">
           <ContentAccionesTabla
             funcionEditar={() => editar(info.row.original)}
             funcionEliminar={() => eliminar(info.row.original)}
           />
-        </td>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -361,7 +365,8 @@ const Container = styled.div`
           text-align: center;
         }
       }
-      td[data-title]:before {
+      td[data-title]:before,
+      .ContentCell[data-title]:before {
         content: attr(data-title);
         float: left;
         font-size: 0.8em;
@@ -380,7 +385,7 @@ const Colorcontent = styled.div`
   min-height: ${(props) => props.$alto};
   width: ${(props) => props.$ancho};
   display: flex;
-  background-color: ${(props) => props.color};
+  background-color: ${(props) => props.$color};
   border-radius: 50%;
   text-align: center;
 `;

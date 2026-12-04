@@ -19,7 +19,7 @@ export const AreaTecladoPos = () => {
     setStatePantallaCobro({ data: detalleventa, tipocobro: p.nombre });
   };
   return (
-    <Container stateMetodosPago={stateMetodosPago}>
+    <Container $stateMetodosPago={stateMetodosPago}>
       <section className="areatipopago">
         {dataMetodosPago?.map((item, index) => {
           return (
@@ -28,7 +28,7 @@ export const AreaTecladoPos = () => {
                 imagen={item.icono != "-" ? item.icono : null}
                 funcion={() => validarPermisosCobrar(item)}
                 border="0"
-                height="70px"
+                height="52px"
                 width="100%"
                 titulo={item.nombre}
               ></Btn1>
@@ -56,30 +56,49 @@ const Container = styled.div`
   overflow: hidden; 
   @media ${Device.desktop} {
     position: relative;
-    width: 450px;
+    width: 285px;
+    flex: 0 0 285px;
     bottom: initial;
     max-height: none;
     height: 100%;
   }
+  @media (min-width: 1360px) {
+    width: 300px;
+    flex: 0 0 300px;
+  }
+  @media (min-width: 1520px) {
+    width: 320px;
+    flex: 0 0 320px;
+  }
+  @media (min-width: 1720px) {
+    width: 340px;
+    flex: 0 0 340px;
+  }
   .areatipopago {
-    display: ${({ stateMetodosPago }) => (stateMetodosPago ? "flex" : "none")};
+    display: ${({ $stateMetodosPago }) => ($stateMetodosPago ? "flex" : "none")};
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     padding: 10px;
     max-height: 45vh; 
     overflow-y: auto;
     @media ${Device.desktop} {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      align-content: flex-start;
+      gap: 8px;
       padding: 10px;
-      max-height: calc(100% - 130px); 
+      max-height: calc(100% - 96px); 
       overflow-y: auto;
     }
     .box {
-      flex: 1 1 40%;
+      flex: 1 1 calc(50% - 6px);
+      min-width: 112px;
       display: flex;
-      gap: 10px;
+      gap: 8px;
+      button {
+        padding: 8px 10px;
+        font-size: 13px;
+      }
     }
   }
   .totales {

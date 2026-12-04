@@ -20,13 +20,16 @@ import {
 import { FaArrowsAltV } from "react-icons/fa";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-export function TablaMetodosPago({
+export function TablaMetodosPago(props) {
+  if (props.data == null) return null;
+  return <TablaMetodosPagoContent {...props} />;
+}
+function TablaMetodosPagoContent({
   data,
   SetopenRegistro,
   setdataSelect,
   setAccion,
 }) {
-  if (data == null) return;
   const theme = useTheme();
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
@@ -56,7 +59,7 @@ export function TablaMetodosPago({
         toast.success(
           "El método de pago se eliminó correctamente y ya no aparecerá en tu lista 😌",
         );
-        queryClient.invalidateQueries(["mostrar metodos de pago"]);
+        queryClient.invalidateQueries({ queryKey: ["mostrar metodos de pago"] });
       }
     });
   }
@@ -77,13 +80,13 @@ export function TablaMetodosPago({
       header: "Icono",
       enableSorting: false,
       cell: (info) => (
-        <td data-title="Color" className="ContentCell">
+        <div data-title="Color" className="ContentCell">
           {info.getValue() != "-" ? (
             <ImageContent imagen={info.getValue()} />
           ) : (
             <Icono>{<v.iconoimagenvacia />}</Icono>
           )}
-        </td>
+        </div>
       ),
 
       enableColumnFilter: true,
@@ -109,12 +112,12 @@ export function TablaMetodosPago({
       header: "",
       enableSorting: false,
       cell: (info) => (
-        <td data-title="Acciones" className="ContentCell">
+        <div data-title="Acciones" className="ContentCell">
           <ContentAccionesTabla
             funcionEditar={() => editar(info.row.original)}
             funcionEliminar={() => eliminar(info.row.original)}
           />
-        </td>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -338,7 +341,8 @@ const Container = styled.div`
           text-align: center;
         }
       }
-      td[data-title]:before {
+      td[data-title]:before,
+      .ContentCell[data-title]:before {
         content: attr(data-title);
         float: left;
         font-size: 0.8em;
@@ -357,7 +361,7 @@ const Colorcontent = styled.div`
   min-height: ${(props) => props.$alto};
   width: ${(props) => props.$ancho};
   display: flex;
-  background-color: ${(props) => props.color};
+  background-color: ${(props) => props.$color};
   border-radius: 50%;
   text-align: center;
 `;

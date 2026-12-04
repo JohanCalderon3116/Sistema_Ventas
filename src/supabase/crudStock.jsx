@@ -8,6 +8,7 @@ export async function InsertarStock(p) {
   }
 }
 export async function MostrarStockAlmacenYProducto(p) {
+  if (!p?.id_almacen || !p?.id_producto) return null;
   const { data, error } = await supabase
     .from(tabla)
     .select()
@@ -20,6 +21,7 @@ export async function MostrarStockAlmacenYProducto(p) {
   return data;
 }
 export async function MostrarStockAlmacenesYProducto(p) {
+  if (!p?.id_producto) return [];
   const { data, error } = await supabase
     .from(tabla)
     .select(`*, almacenes(*)`)

@@ -10,7 +10,7 @@ import {
 import animaciovacio from "../../../assets/vacioanimation.json.json";
 import { Device } from "../../../styles/breakpoints";
 import { Icon } from "@iconify/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useEditarCantidadDetalleVentaMutationStack,
   useEliminarCantidadDetalleVentaMutationStack,
@@ -22,6 +22,7 @@ import {
   useChristmas,
   useChristmasStore,
 } from "../../../christmas";
+import { ProductVisualBadge } from "./ProductVisualBadge";
 
 export const AreaDetalleventaPos = () => {
   const { dataempresa } = useEmpresaStore();
@@ -33,6 +34,7 @@ export const AreaDetalleventaPos = () => {
     useEditarCantidadDetalleVentaMutationStack();
   const { mutate: mutateEliminarDV } =
     useEliminarCantidadDetalleVentaMutationStack();
+
   const handleEditClick = (index, cantidad) => {
     setEditIndex(index);
     setNewCantidad(cantidad);
@@ -56,123 +58,162 @@ export const AreaDetalleventaPos = () => {
   };
   const { data: items } = useMostrarDetalleVentaQueryStack();
 
+  const totalUnidades = useMemo(() => {
+    if (!Array.isArray(items)) return 0;
+    return items.reduce((acc, item) => acc + (Number(item.cantidad) || 0), 0);
+  }, [items]);
+
   // Operational priority: tell decorative layer when POS has active line items
   useEffect(() => {
     setPosActiveSale(Boolean(items && items.length > 0));
     return () => setPosActiveSale(false);
   }, [items, setPosActiveSale]);
 
+  const tieneItems = Boolean(items && items.length > 0);
+
   return (
-    <AreaDetalleventa className={items?.length > 0 ? "" : "animacion"}>
-      {items?.length > 0 ? (
+    <AreaDetalleventa className={tieneItems ? "" : "animacion"}>
+      {tieneItems ? (
         <>
-          {items.map((item, index) => {
-            return (
-              <Itemventa key={index}>
-              <article className="contentdescripcion">
-                <span className="descripcion">{item.descripcion}</span>
-                <span className="importe">
-                  <strong>Precio unit:</strong>
-                  <span className="precio-icon">•</span>
-                  {FormatearNumeroDinero(
-                    item.precio_venta,
-                    dataempresa?.currency,
-                    dataempresa?.iso,
-                  )}
-                </span>
-                <ContentTotalResponsive>
-                  <span className="importerespo">
-                    <strong>Precio unit:</strong>
-                    <span className="precio-icon">•</span>
-                    {FormatearNumeroDinero(
-                      item.precio_venta,
-                      dataempresa?.currency,
-                      dataempresa?.iso,
-                    )}
-                  </span>
-                  <article className="contentTotaldetalleventarespon">
-                    <span className="cantidad">
-                      <strong>
+          <VentaHeader>
+            <div className="left">
+              <Icon icon="lucide:shopping-bag" width="16" height="16" />
+              <span>Detalle de la venta</span>
+            </div>
+            <div className="stats">
+              <span className="pill">
+                {items.length} {items.length === 1 ? "producto" : "productos"}
+              </span>
+              <span className="pill accent">
+                {Number.isInteger(totalUnidades)
+                  ? totalUnidades
+                  : totalUnidades.toFixed(1)}{" "}
+                uds.
+              </span>
+            </div>
+          </VentaHeader>
+
+          <ItemsList>
+            {items.map((item, index) => (
+              <Itemventa key={item.id ?? index}>
+                <article className="contentdescripcion">
+                  <div className="titleRow">
+                    <div className="visualWrap">
+                      <ProductVisualBadge
+                        nombre={item.descripcion}
+                        size={40}
+                        iconSize={24}
+                      />
+                    </div>
+                    <div className="textBlock">
+                      <span className="descripcion">{item.descripcion}</span>
+                      <span className="importe">
+                        <strong>Precio unit:</strong>
+                        <span className="precio-icon">•</span>
                         {FormatearNumeroDinero(
-                          item.total,
+                          item.precio_venta,
                           dataempresa?.currency,
                           dataempresa?.iso,
                         )}
-                      </strong>
+                      </span>
+                    </div>
+                  </div>
+                  <ContentTotalResponsive>
+                    <span className="importerespo">
+                      <strong>Precio unit:</strong>
+                      <span className="precio-icon">•</span>
+                      {FormatearNumeroDinero(
+                        item.precio_venta,
+                        dataempresa?.currency,
+                        dataempresa?.iso,
+                      )}
                     </span>
-                    <span
-                      className="delete"
-                      onClick={() => mutateEliminarDV(item)}
-                    >
-                      <Icon icon="lucide:trash-2" width="18" height="18" />
-                    </span>
-                  </article>
-                </ContentTotalResponsive>
-              </article>
-              <article className="contentbtn">
-                <Btn1
-                  funcion={() =>
-                    mutateEditarCantidadDetalleVenta({
-                      id: item.id,
-                      cantidad: item.cantidad - 1,
-                    })
-                  }
-                  width="36px"
-                  height="36px"
-                  icono={<Icon icon="lucide:minus" />}
-                />
-                {editIndex === index ? (
-                  <InputText2>
-                    <input
-                      type="number"
-                      value={newCantidad}
-                      onChange={handleInputChange}
-                      onBlur={() => handleInputBlur(item)}
-                      onKeyDown={(e) => handleKeyDown(e, item)}
-                      className="form__field"
-                      min="1"
-                    />
-                  </InputText2>
-                ) : (
-                  <>
-                    <span className="cantidad">{item.cantidad}</span>
-                    <Icon
-                      icon="lucide:pencil"
-                      onClick={() => handleEditClick(index, item.cantidad)}
-                      className="edit-icon"
-                    />
-                  </>
-                )}
-                <Btn1
-                  funcion={() =>
-                    mutateEditarCantidadDetalleVenta({
-                      id: item.id,
-                      cantidad: item.cantidad + 1,
-                    })
-                  }
-                  width="36px"
-                  height="36px"
-                  icono={<Icon icon="lucide:plus" />}
-                />
-              </article>
-              <article className="contentTotaldetalleventa">
-                <span className="cantidad">
-                  <strong>
+                    <article className="contentTotaldetalleventarespon">
+                      <span className="cantidad">
+                        <strong>
+                          {FormatearNumeroDinero(
+                            item.total,
+                            dataempresa?.currency,
+                            dataempresa?.iso,
+                          )}
+                        </strong>
+                      </span>
+                      <span
+                        className="delete"
+                        onClick={() => mutateEliminarDV(item)}
+                      >
+                        <Icon icon="lucide:trash-2" width="18" height="18" />
+                      </span>
+                    </article>
+                  </ContentTotalResponsive>
+                </article>
+
+                <article className="contentbtn">
+                  <Btn1
+                    funcion={() =>
+                      mutateEditarCantidadDetalleVenta({
+                        id: item.id,
+                        cantidad: item.cantidad - 1,
+                      })
+                    }
+                    width="36px"
+                    height="36px"
+                    icono={<Icon icon="lucide:minus" />}
+                  />
+                  {editIndex === index ? (
+                    <InputText2>
+                      <input
+                        type="number"
+                        value={newCantidad}
+                        onChange={handleInputChange}
+                        onBlur={() => handleInputBlur(item)}
+                        onKeyDown={(e) => handleKeyDown(e, item)}
+                        className="form__field"
+                        min="1"
+                      />
+                    </InputText2>
+                  ) : (
+                    <>
+                      <span className="cantidad">{item.cantidad}</span>
+                      <Icon
+                        icon="lucide:pencil"
+                        onClick={() => handleEditClick(index, item.cantidad)}
+                        className="edit-icon"
+                      />
+                    </>
+                  )}
+                  <Btn1
+                    funcion={() =>
+                      mutateEditarCantidadDetalleVenta({
+                        id: item.id,
+                        cantidad: item.cantidad + 1,
+                      })
+                    }
+                    width="36px"
+                    height="36px"
+                    icono={<Icon icon="lucide:plus" />}
+                  />
+                </article>
+
+                <article className="contentTotaldetalleventa">
+                  <span className="subtotal-amount">
                     {FormatearNumeroDinero(
                       item.total,
                       dataempresa?.currency,
                       dataempresa?.iso,
                     )}
-                  </strong>
-                </span>
-                <span className="delete" onClick={() => mutateEliminarDV(item)}>
-                  <Icon icon="lucide:trash-2" width="18" height="18" />
-                </span>
-              </article>
-            </Itemventa>
-            );
-          })}
-          <PosChristmasActiveAccent itemCount={items.length} />
+                  </span>
+                  <span
+                    className="delete"
+                    onClick={() => mutateEliminarDV(item)}
+                  >
+                    <Icon icon="lucide:trash-2" width="18" height="18" />
+                  </span>
+                </article>
+              </Itemventa>
+            ))}
+            <PosChristmasActiveAccent itemCount={items.length} />
+          </ItemsList>
         </>
       ) : (
         <EmptyCartState>
@@ -184,12 +225,81 @@ export const AreaDetalleventaPos = () => {
             </div>
           )}
           <span className="empty-title">Sin productos en la venta actual</span>
-          <span className="empty-sub">Escanea un código de barras o busca un producto para comenzar</span>
+          <span className="empty-sub">
+            Escanea un código, busca arriba o selecciona un producto del catálogo
+            rápido
+          </span>
         </EmptyCartState>
       )}
     </AreaDetalleventa>
   );
 };
+
+const VentaHeader = styled.header`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.bgcards};
+  border: 1px solid ${({ theme }) => theme.color2};
+  flex-shrink: 0;
+
+  .left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.text};
+    svg {
+      color: #10b981;
+    }
+  }
+
+  .stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: ${({ theme }) => theme.bgAlpha};
+      border: 1px solid ${({ theme }) => theme.color2};
+      color: ${({ theme }) => theme.colorSubtitle};
+      &.accent {
+        color: #10b981;
+        border-color: rgba(16, 185, 129, 0.35);
+        background: rgba(16, 185, 129, 0.12);
+      }
+    }
+  }
+`;
+
+const ItemsList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: ${({ theme }) => theme.colorScroll};
+    border-radius: 10px;
+  }
+`;
 
 const EmptyCartState = styled.div`
   display: flex;
@@ -207,16 +317,16 @@ const EmptyCartState = styled.div`
   }
 
   .empty-title {
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
     color: ${({ theme }) => theme.text};
-    opacity: 0.85;
+    opacity: 0.9;
   }
 
   .empty-sub {
-    font-size: 13px;
+    font-size: 13.5px;
     color: ${({ theme }) => theme.colorSubtitle};
-    max-width: 320px;
+    max-width: 360px;
   }
 `;
 
@@ -227,12 +337,8 @@ const ContentTotalResponsive = styled.div`
   gap: 8px;
   width: 100%;
   justify-content: space-between;
-  .descripcionrespon {
-    font-weight: 700;
-    font-size: 20px;
-  }
   .importerespo {
-    font-size: 15px;
+    font-size: 14px;
     display: flex;
     align-items: center;
     width: 100%;
@@ -261,9 +367,9 @@ const ContentTotalResponsive = styled.div`
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
       color: #ef4444;
       background: rgba(239, 68, 68, 0.1);
       transition: all 0.2s ease-out;
@@ -281,23 +387,12 @@ const ContentTotalResponsive = styled.div`
 const AreaDetalleventa = styled.section`
   display: flex;
   width: 100%;
-  margin-top: 10px;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100vh - 500px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 3px;
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: ${({ theme }) => theme.colorScroll};
-    border-radius: 10px;
-  }
+  max-height: calc(100vh - 420px);
+  overflow: hidden;
+  padding: 2px 4px;
+  box-sizing: border-box;
   &.animacion {
     height: 100%;
     justify-content: center;
@@ -312,24 +407,67 @@ const AreaDetalleventa = styled.section`
 const Itemventa = styled.section`
   display: flex;
   justify-content: space-between;
+  align-items: center;
   width: 100%;
-  border-bottom: 1px dashed ${({ theme }) => theme.color2};
+  padding: 12px 14px;
+  border-radius: 13px;
+  background-color: ${({ theme }) => theme.bgcards};
+  border: 1px solid ${({ theme }) => theme.color2};
   animation: ${blur_in} 0.2s linear both;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 10px;
+  gap: 12px;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    border-color: ${({ theme }) =>
+      theme.text === "#FFFFFF"
+        ? "rgba(255, 255, 255, 0.22)"
+        : "rgba(17, 17, 17, 0.22)"};
+  }
+
   .contentdescripcion {
     display: flex;
     flex-direction: column;
     gap: 8px;
     width: 100%;
+    min-width: 0;
+    @media ${Device.laptop} {
+      flex: 1 1 auto;
+    }
+
+    .titleRow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .visualWrap {
+      display: none;
+      @media ${Device.laptop} {
+        display: flex;
+        flex-shrink: 0;
+      }
+    }
+
+    .textBlock {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
     .descripcion {
       font-weight: 700;
-      font-size: 18px;
+      font-size: 17px;
+      line-height: 1.25;
       color: ${({ theme }) => theme.text};
+      word-break: break-word;
     }
     .importe {
-      font-size: 14px;
+      font-size: 13.5px;
       display: none;
       align-items: center;
       color: ${({ theme }) => theme.colorSubtitle};
@@ -346,17 +484,28 @@ const Itemventa = styled.section`
       }
     }
   }
+
   .contentbtn {
     display: flex;
     width: 100%;
-    height: 100%;
     gap: 10px;
     align-items: center;
     justify-content: center;
+    @media ${Device.laptop} {
+      flex: 0 0 auto;
+      width: auto;
+      gap: 8px;
+    }
     .cantidad {
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 700;
       color: ${({ theme }) => theme.text};
+      min-width: 26px;
+      text-align: center;
+    }
+    .form__field {
+      width: 64px;
+      text-align: center;
     }
     .edit-icon {
       cursor: pointer;
@@ -368,38 +517,44 @@ const Itemventa = styled.section`
       }
     }
   }
+
   .contentTotaldetalleventa {
     display: none;
     @media ${Device.laptop} {
       display: flex;
       flex-direction: row;
-      justify-content: center;
+      justify-content: flex-end;
       text-align: end;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-      width: 100%;
+      gap: 12px;
+      flex: 0 0 auto;
+      min-width: 132px;
+      white-space: nowrap;
+      .subtotal-amount {
+        font-size: 17px;
+        font-weight: 800;
+        color: ${({ theme }) => theme.text};
+      }
       .delete {
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        width: 28px;
-        height: 28px;
-        border-radius: 6px;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
         color: #ef4444;
-        background: rgba(239, 68, 68, 0.1);
+        background: rgba(239, 68, 68, 0.12);
         transition: all 0.2s ease-out;
         &:hover {
-          background: rgba(239, 68, 68, 0.2);
+          background: rgba(239, 68, 68, 0.22);
           transform: scale(1.05);
         }
       }
     }
   }
+
   @media ${Device.tablet} {
-    display: flex;
-    justify-content: space-between;
     flex-direction: row;
   }
 `;

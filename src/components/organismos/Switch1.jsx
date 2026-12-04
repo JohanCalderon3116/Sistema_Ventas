@@ -5,7 +5,7 @@ export function Switch1({ state, setState }) {
     <Container>
       <label className="switch">
         <input
-          checked={state}
+          checked={Boolean(state)}
           className="toggle"
           type="checkbox"
           onClick={setState}

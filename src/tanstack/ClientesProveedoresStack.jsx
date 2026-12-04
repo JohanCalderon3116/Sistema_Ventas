@@ -28,7 +28,7 @@ export const useMostrarClientesProveedoresQueryStack = () => {
             ? "cliente"
             : "proveedor",
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     retry: 1,
   });
@@ -58,7 +58,7 @@ export const useBuscarClientesProveedoresLocationQueryStack = () => {
             : "proveedor",
         buscador: buscador,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     retry: 1,
   });
@@ -74,7 +74,7 @@ export const useBuscarClientesQueryStack = () => {
         tipo: "cliente",
         buscador: buscador,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     retry: 1,
   });
@@ -152,7 +152,7 @@ export const useMostrarClientesQueryStack = () => {
         id_empresa: dataempresa?.id,
         tipo: "cliente",
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     retry: 1,
   });
 };

@@ -17,13 +17,16 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
-export function TablaProductosTop10({
+export function TablaProductosTop10(props) {
+  if (props.data == null) return null;
+  return <TablaProductosTop10Content {...props} />;
+}
+function TablaProductosTop10Content({
   data,
   SetopenRegistro,
   setdataSelect,
   setAccion,
 }) {
-  if (data == null) return;
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
   const [columnFilters, setColumnFilters] = useState([]);

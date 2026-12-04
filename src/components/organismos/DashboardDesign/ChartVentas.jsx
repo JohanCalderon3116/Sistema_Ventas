@@ -39,7 +39,7 @@ export const ChartVentas = () => {
       <MainInfo>
         <Revenue>{FormatearNumeroDineroSinIsoYCurrency(totalVentas)}</Revenue>
         <Change>
-          <Percentage isPositive={isPositive} isNeutral={isNeutral}>
+          <Percentage $isPositive={isPositive} $isNeutral={isNeutral}>
             <Icon
               width="22"
               height="22"
@@ -194,5 +194,5 @@ const Percentage = styled.span`
   font-size: 13px;
   font-weight: 500;
   color: ${(props) =>
-    props.isNeutral ? "#71717A" : props.isPositive ? "#10b981" : "#ef4444"};
+    props.$isNeutral ? "#71717A" : props.$isPositive ? "#10b981" : "#ef4444"};
 `;

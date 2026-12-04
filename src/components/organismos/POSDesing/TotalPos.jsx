@@ -56,12 +56,13 @@ const Container = styled.div`
   text-align: center;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   border-radius: 14px;
   font-weight: 700;
-  font-size: 36px;
+  font-size: clamp(22px, 2vw, 30px);
   background-color: ${({ theme }) => theme.bgcards};
   border: 1px solid ${({ theme }) => theme.color2};
-  padding: 12px 16px;
+  padding: 10px 14px;
   color: ${({ theme }) => theme.text};
   position: relative;
   overflow: hidden;
@@ -71,11 +72,12 @@ const Container = styled.div`
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 
     .icon-box {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -90,6 +92,14 @@ const Container = styled.div`
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    min-width: 0;
+
+    > span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
 
     .contentTituloTotal {
       display: flex;

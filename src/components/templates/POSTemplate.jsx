@@ -1,6 +1,9 @@
+import { useState } from "react";
 import styled from "styled-components";
+import { Icon } from "@iconify/react";
 import { Device } from "../../styles/breakpoints";
 import {
+  AreaCatalogoPos,
   AreaDetalleventaPos,
   AreaTecladoPos,
   FooterPos,
@@ -12,6 +15,7 @@ import {
   SelectAlmacen,
   useBuscarProductosCodigoQueryStack,
   useCierreCajaStore,
+  useDetalleVentasStore,
   useMostrarSerealizacionesVentasQueryStack,
   useMovimientosCreditosStore,
   useStockStore,
@@ -25,10 +29,13 @@ import { PantallaAbonoCredito } from "../organismos/POSDesing/CajaDesing/Pantall
 import { PantallaMuestraValoresVenta } from "../organismos/POSDesing/PantallaMuestraValoresVenta";
 
 export const POSTemplate = () => {
+  const [vistaMovil, setVistaMovil] = useState("catalogo");
   const { statePantallaCobro } = useVentasStore();
   const { stateIngresoSalida, stateCierreCaja } = useCierreCajaStore();
   const { stateIngresoCredito } = useMovimientosCreditosStore();
   const { stateModal } = useStockStore();
+  const { detalleventa } = useDetalleVentasStore();
+  const cantidadItemsVenta = detalleventa?.length || 0;
   useBuscarProductosCodigoQueryStack();
   useMostrarAlmacenesXSucursalQueryStack();
   useMostrarStockAlmacenesyProductoQueryStack();
@@ -43,7 +50,33 @@ export const POSTemplate = () => {
         <HeaderPos />
         <Main>
           <Toaster richColors position="top-center" />
-          <AreaDetalleventaPos />
+          <MobileTabBar>
+            <MobileTabBtn
+              type="button"
+              $active={vistaMovil === "catalogo"}
+              onClick={() => setVistaMovil("catalogo")}
+            >
+              <Icon icon="lucide:layout-grid" width="15" height="15" />
+              <span>Catálogo rápido</span>
+            </MobileTabBtn>
+            <MobileTabBtn
+              type="button"
+              $active={vistaMovil === "venta"}
+              onClick={() => setVistaMovil("venta")}
+            >
+              <Icon icon="lucide:shopping-cart" width="15" height="15" />
+              <span>Venta actual</span>
+              {cantidadItemsVenta > 0 && (
+                <MobileTabBadge>{cantidadItemsVenta}</MobileTabBadge>
+              )}
+            </MobileTabBtn>
+          </MobileTabBar>
+          <CatalogoSlot $visibleMovil={vistaMovil === "catalogo"}>
+            <AreaCatalogoPos />
+          </CatalogoSlot>
+          <DetalleSlot $visibleMovil={vistaMovil === "venta"}>
+            <AreaDetalleventaPos />
+          </DetalleSlot>
           <AreaTecladoPos />
           {stateModal && <SelectAlmacen />}
         </Main>
@@ -100,5 +133,93 @@ const Main = styled.div`
   gap: 10px;
   @media ${Device.desktop} {
     flex-direction: row;
+    align-items: stretch;
+  }
+`;
+
+const MobileTabBar = styled.div`
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.bgcards};
+  border: 1px solid ${({ theme }) => theme.color2};
+  flex-shrink: 0;
+  @media ${Device.desktop} {
+    display: none;
+  }
+`;
+
+const MobileTabBtn = styled.button`
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  background: ${({ $active, theme }) =>
+    $active
+      ? theme.text === "#FFFFFF"
+        ? "rgba(255, 255, 255, 0.12)"
+        : "rgba(17, 17, 17, 0.08)"
+      : "transparent"};
+  color: ${({ $active, theme }) =>
+    $active ? theme.text : theme.colorSubtitle};
+  transition: all 0.15s ease;
+`;
+
+const MobileTabBadge = styled.span`
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #10b981;
+  color: #ffffff;
+`;
+
+const CatalogoSlot = styled.div`
+  display: ${({ $visibleMovil }) => ($visibleMovil ? "flex" : "none")};
+  width: 100%;
+  min-height: 0;
+  max-height: calc(100vh - 380px);
+  flex: 1;
+  @media ${Device.desktop} {
+    display: flex;
+    flex: 0 0 285px;
+    width: 285px;
+    max-height: none;
+    height: 100%;
+    min-width: 0;
+  }
+  @media (min-width: 1360px) {
+    flex: 0 0 300px;
+    width: 300px;
+  }
+  @media (min-width: 1520px) {
+    flex: 0 0 320px;
+    width: 320px;
+  }
+  @media (min-width: 1720px) {
+    flex: 0 0 340px;
+    width: 340px;
+  }
+`;
+
+const DetalleSlot = styled.div`
+  display: ${({ $visibleMovil }) => ($visibleMovil ? "flex" : "none")};
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  @media ${Device.desktop} {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
   }
 `;

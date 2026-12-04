@@ -14,8 +14,12 @@ import { FaArrowsAltV } from "react-icons/fa";
 import { Icon } from "@iconify/react";
 import { FormatearNumeroDinero } from "../../../utils/Conversiones";
 
-export function TablaMovimientosCaja({ data, onVerVenta, dataempresa }) {
-  if (data == null) return;
+export function TablaMovimientosCaja(props) {
+  if (props.data == null) return null;
+  return <TablaMovimientosCajaContent {...props} />;
+}
+
+function TablaMovimientosCajaContent({ data, onVerVenta, dataempresa }) {
   const [pagina, setPagina] = useState(1);
   const [columnFilters, setColumnFilters] = useState([]);
 
@@ -24,76 +28,76 @@ export function TablaMovimientosCaja({ data, onVerVenta, dataempresa }) {
       accessorKey: "fecha_movimiento",
       header: "Fecha",
       cell: (info) => (
-        <td data-title="Fecha" className="ContentCell">
+        <div data-title="Fecha" className="ContentCell">
           {info.getValue()}
-        </td>
+        </div>
       ),
     },
     {
       accessorKey: "tipo_movimiento",
       header: "Tipo",
       cell: (info) => (
-        <td data-title="Tipo" className="ContentCell">
+        <div data-title="Tipo" className="ContentCell">
           <span className={`badge ${info.getValue()}`}>{info.getValue()}</span>
-        </td>
+        </div>
       ),
     },
     {
       accessorKey: "monto",
       header: "Monto",
       cell: (info) => (
-        <td data-title="Monto" className="ContentCell">
+        <div data-title="Monto" className="ContentCell">
           {FormatearNumeroDinero(
             info.getValue(),
             dataempresa?.currency,
             dataempresa?.iso,
           )}
-        </td>
+        </div>
       ),
     },
     {
       accessorKey: "metodo_pago",
       header: "Método de pago",
       cell: (info) => (
-        <td data-title="Método de pago" className="ContentCell">
+        <div data-title="Método de pago" className="ContentCell">
           {info.getValue() ?? "-"}
-        </td>
+        </div>
       ),
     },
     {
       accessorKey: "descripcion",
       header: "Descripción",
       cell: (info) => (
-        <td data-title="Descripción" className="ContentCell">
+        <div data-title="Descripción" className="ContentCell">
           {info.getValue()}
-        </td>
+        </div>
       ),
     },
     {
       accessorKey: "usuario_nombre",
       header: "Usuario",
       cell: (info) => (
-        <td data-title="Usuario" className="ContentCell">
+        <div data-title="Usuario" className="ContentCell">
           {info.getValue()}
-        </td>
+        </div>
       ),
     },
     {
       accessorKey: "sucursal_nombre",
       header: "Sucursal",
       cell: (info) => (
-        <td data-title="Sucursal" className="ContentCell">
+        <div data-title="Sucursal" className="ContentCell">
           {info.getValue()}
-        </td>
+        </div>
       ),
     },
     {
       accessorKey: "caja_nombre",
       header: "Caja",
       cell: (info) => (
-        <td data-title="Caja" className="ContentCell">
+        <div data-title="Caja" className="ContentCell">
           {info.getValue()}
-        </td>
+        </div>
       ),
     },
     {
@@ -103,7 +107,7 @@ export function TablaMovimientosCaja({ data, onVerVenta, dataempresa }) {
       cell: (info) => {
         const row = info.row.original;
         return (
-          <td data-title="" className="ContentCell">
+          <div data-title="" className="ContentCell">
             {row.tipo_movimiento === "venta" && row.id_venta ? (
               <BtnVerVenta
                 type="button"
@@ -113,7 +117,7 @@ export function TablaMovimientosCaja({ data, onVerVenta, dataempresa }) {
                 <Icon icon="mdi:receipt-text-outline" width="20" height="20" />
               </BtnVerVenta>
             ) : null}
-          </td>
+          </div>
         );
       },
     },
@@ -319,7 +323,8 @@ const Container = styled.div`
           text-align: center;
         }
       }
-      td[data-title]:before {
+      td[data-title]:before,
+      .ContentCell[data-title]:before {
         content: attr(data-title);
         float: left;
         font-size: 0.8em;

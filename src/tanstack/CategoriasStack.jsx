@@ -10,7 +10,7 @@ export const useMostrarCategoriasQueryStack = () => {
   return useQuery({
     queryKey: ["mostrar categorias", dataempresa?.id],
     queryFn: () => mostrarCategorias({ id_empresa: dataempresa?.id }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     staleTime: 5 * 60 * 1000,
     retry: 1,
@@ -23,7 +23,7 @@ export const useBuscarCategoriasQueryStack = () => {
     queryKey: ["buscar categorias", buscador],
     queryFn: () =>
       buscarCategorias({ id_empresa: dataempresa?.id, descripcion: buscador }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     retry: 1,
   });

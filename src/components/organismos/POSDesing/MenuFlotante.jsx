@@ -15,10 +15,10 @@ export const MenuFlotante = () => {
   };
   return (
     <Container>
-      <MenuItems isOpen={isOpen}>
+      <MenuItems $isOpen={isOpen}>
         <MenuItem
-          isOpen={isOpen}
-          delay="0s"
+          $isOpen={isOpen}
+          $delay="0s"
           onClick={() => {
             toggleMenu();
             setStateIngresoSalida(true);
@@ -29,8 +29,8 @@ export const MenuFlotante = () => {
           <Text>Ingresar dinero</Text>
         </MenuItem>
         <MenuItem
-          isOpen={isOpen}
-          delay="0.06s"
+          $isOpen={isOpen}
+          $delay="0.06s"
           onClick={() => {
             toggleMenu();
             setStateIngresoSalida(true);
@@ -41,8 +41,8 @@ export const MenuFlotante = () => {
           <Text>Retirar dinero</Text>
         </MenuItem>
         <MenuItem
-          isOpen={isOpen}
-          delay="0.12s"
+          $isOpen={isOpen}
+          $delay="0.12s"
           onClick={() => {
             toggleMenu();
             setStateCierreCaja(true);
@@ -51,7 +51,7 @@ export const MenuFlotante = () => {
           <Icon icon="lucide:lock" />
           <Text>Cerrar caja</Text>
         </MenuItem>
-        <MenuItem isOpen={isOpen} delay="0.18s" onClick={mutateEliminarVenta}>
+        <MenuItem $isOpen={isOpen} $delay="0.18s" onClick={mutateEliminarVenta}>
           <Icon icon="lucide:trash-2" />
           <Text>Eliminar venta</Text>
         </MenuItem>
@@ -113,7 +113,7 @@ const MenuItems = styled.div`
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  ${({ isOpen }) => !isOpen && "display: none;"}
+  ${({ $isOpen }) => !$isOpen && "display: none;"}
 `;
 
 const MenuItem = styled.div`
@@ -130,8 +130,8 @@ const MenuItem = styled.div`
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   transition: all 0.2s ease-out;
   opacity: 0;
-  animation: ${({ isOpen }) => (isOpen ? slideUp : "none")} 0.25s ease forwards;
-  animation-delay: ${({ delay }) => delay};
+  animation: ${({ $isOpen }) => ($isOpen ? slideUp : "none")} 0.25s ease forwards;
+  animation-delay: ${({ $delay }) => $delay};
   svg {
     color: #8b5cf6;
     font-size: 18px;

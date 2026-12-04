@@ -17,7 +17,7 @@ export const useBuscarProductosCodigoQueryStack = () => {
     queryKey: ["buscar productos codigo", buscador],
     queryFn: () =>
       buscarProductos({ id_empresa: dataempresa?.id, buscador: texto }),
-    enabled: !!dataempresa && texto.length > 0 && !esCodigoDeBarras,
+    enabled: !!dataempresa?.id && texto.length > 0 && !esCodigoDeBarras,
     refetchOnWindowFocus: false,
     retry: 1,
   });
@@ -28,7 +28,7 @@ export const useMostrarProductosQueryStack = () => {
   return useQuery({
     queryKey: ["mostrar productos", dataempresa?.id],
     queryFn: () => mostrarProductos({ id_empresa: dataempresa?.id }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 2,
     retry: 1,
@@ -41,7 +41,7 @@ export const useBuscarProductosQueryStack = () => {
     queryKey: ["buscar productos", buscador],
     queryFn: () =>
       buscarProductos({ id_empresa: dataempresa?.id, buscador: buscador }),
-    enabled: !!dataempresa && buscador.trim().length > 0,
+    enabled: !!dataempresa?.id && buscador.trim().length > 0,
     refetchOnWindowFocus: false,
     retry: 1,
   });

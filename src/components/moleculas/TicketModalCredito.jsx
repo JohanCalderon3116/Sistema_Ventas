@@ -106,7 +106,7 @@ export const TicketModalCredito = () => {
               <span>{data.nro_comprobante}</span>
             </ComprobanteBox>
 
-            <Divider dashed />
+            <Divider $dashed />
 
             <InfoRow>
               <span>FECHA</span>
@@ -126,7 +126,7 @@ export const TicketModalCredito = () => {
               </InfoRow>
             )}
 
-            <Divider dashed />
+            <Divider $dashed />
 
             <SectionLabel>CLIENTE</SectionLabel>
             <InfoRow>
@@ -142,7 +142,7 @@ export const TicketModalCredito = () => {
               <span>{data.direccion_cliente}</span>
             </InfoRow>
 
-            <Divider dashed />
+            <Divider $dashed />
 
             <ProductosTable>
               <thead>
@@ -193,7 +193,7 @@ export const TicketModalCredito = () => {
               PESOS
             </SonTexto>
 
-            <Divider dashed />
+            <Divider $dashed />
 
             <SectionLabel>FORMA DE PAGO</SectionLabel>
             {data.formas_pago?.length > 1 && <strong>Mixto</strong>}
@@ -211,7 +211,7 @@ export const TicketModalCredito = () => {
               </InfoRow>
             )}
 
-            <Divider dashed />
+            <Divider $dashed />
 
             <PiePagina>{data.pie_pagina || "- - SoftCreate POS"}</PiePagina>
 
@@ -320,9 +320,9 @@ const ComprobanteBox = styled.div`
 `;
 
 const Divider = styled.div`
-  border-top: ${({ dashed, theme }) => {
+  border-top: ${({ $dashed, theme }) => {
     const color = theme.body === "#fff" ? "#999" : "rgba(255,255,255,0.3)";
-    return dashed ? `1px dashed ${color}` : `1px solid ${color}`;
+    return $dashed ? `1px dashed ${color}` : `1px solid ${color}`;
   }};
   margin: 10px 0;
 `;

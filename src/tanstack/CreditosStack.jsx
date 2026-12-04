@@ -27,7 +27,7 @@ export const useMostrarCreditosQueryStack = () => {
       mostrarCreditos({
         id_empresa: dataempresa?.id,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     retry: 1,
   });
 };
@@ -41,7 +41,7 @@ export const useBuscarCreditsoQueryStack = () => {
         id_empresa: dataempresa?.id,
         nombres: buscadorCreditos,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     retry: 1,
   });

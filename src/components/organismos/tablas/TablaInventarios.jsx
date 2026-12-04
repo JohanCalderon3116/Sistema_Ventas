@@ -12,8 +12,12 @@ import {
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
 
-export function TablaInventarios({ data }) {
-  if (data == null) return;
+export function TablaInventarios(props) {
+  if (props.data == null) return null;
+  return <TablaInventariosContent {...props} />;
+}
+
+function TablaInventariosContent({ data }) {
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
   const [columnFilters, setColumnFilters] = useState([]);
@@ -339,7 +343,7 @@ const Colorcontent = styled.div`
   min-height: ${(props) => props.$alto};
   width: ${(props) => props.$ancho};
   display: flex;
-  background-color: ${(props) => props.color};
+  background-color: ${(props) => props.$color};
   border-radius: 50%;
   text-align: center;
 `;

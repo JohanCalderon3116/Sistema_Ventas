@@ -22,7 +22,7 @@ export const useMostrarMovimientosStockQueryStack = () => {
         id_empresa: dataempresa?.id,
         id_producto: ProductosItemSelect?.id,
       }),
-    enabled: !!dataempresa && !!ProductosItemSelect?.id,
+    enabled: !!dataempresa?.id && !!ProductosItemSelect?.id,
     placeholderData: keepPreviousData,
     retry: 1,
   });

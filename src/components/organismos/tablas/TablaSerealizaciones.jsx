@@ -18,8 +18,12 @@ import {
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
 
-export function TablaSerializaciones({ data }) {
-  if (data == null) return;
+export function TablaSerializaciones(props) {
+  if (props.data == null) return null;
+  return <TablaSerializacionesContent {...props} />;
+}
+
+function TablaSerializacionesContent({ data }) {
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
   const [columnFilters, setColumnFilters] = useState([]);

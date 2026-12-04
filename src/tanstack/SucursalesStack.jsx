@@ -17,7 +17,7 @@ export const useMostrarSucursalesXEmpresaStack = () => {
   return useQuery({
     queryKey: ["mostrar sucursales", dataempresa?.id],
     queryFn: () => mostrarSucursales({ id_empresa: dataempresa?.id }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5,
     retry: 1,
@@ -37,7 +37,7 @@ export const useMostrarCajaPorSucursalQueryStack = () => {
       mostrarCajaXSucursal({
         id_sucursal: sucursalesItemSelect?.id,
       }),
-    enabled: !!sucursalesItemSelect,
+    enabled: !!sucursalesItemSelect?.id,
     staleTime: 1000 * 60 * 5,
     retry: 1,
   });
@@ -48,7 +48,7 @@ export const useMostrarCajasPorSucursalQueryStack = () => {
   return useQuery({
     queryKey: ["mostrar cajas por sucursal"],
     queryFn: () => mostrarCajasPorSucursal({ id_empresa: dataempresa?.id }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     retry: 1,
   });
 };

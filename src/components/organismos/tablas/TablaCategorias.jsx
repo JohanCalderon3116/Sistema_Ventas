@@ -19,13 +19,16 @@ import {
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
 import { toast } from "sonner";
-export function TablaCategorias({
+export function TablaCategorias(props) {
+  if (props.data == null) return null;
+  return <TablaCategoriasContent {...props} />;
+}
+function TablaCategoriasContent({
   data,
   SetopenRegistro,
   setdataSelect,
   setAccion,
 }) {
-  if (data == null) return;
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
   const [columnFilters, setColumnFilters] = useState([]);
@@ -74,13 +77,13 @@ export function TablaCategorias({
       header: "Icono",
       enableSorting: false,
       cell: (info) => (
-        <td data-title="Color" className="ContentCell">
+        <div data-title="Color" className="ContentCell">
           {info.getValue() != "-" ? (
             <ImageContent imagen={info.getValue()} />
           ) : (
             <Icono>{<v.iconoimagenvacia />}</Icono>
           )}
-        </td>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -105,9 +108,9 @@ export function TablaCategorias({
       header: "Color",
       enableSorting: false,
       cell: (info) => (
-        <td data-title="Color" className="ContentCell">
-          <Colorcontent color={info.getValue()} $alto="25px" $ancho="25px" />
-        </td>
+        <div data-title="Color" className="ContentCell">
+          <Colorcontent $color={info.getValue()} $alto="25px" $ancho="25px" />
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -121,12 +124,12 @@ export function TablaCategorias({
       header: "",
       enableSorting: false,
       cell: (info) => (
-        <td data-title="Acciones" className="ContentCell">
+        <div data-title="Acciones" className="ContentCell">
           <ContentAccionesTabla
             funcionEditar={() => editar(info.row.original)}
             funcionEliminar={() => eliminar(info.row.original)}
           />
-        </td>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -350,7 +353,8 @@ const Container = styled.div`
           text-align: center;
         }
       }
-      td[data-title]:before {
+      td[data-title]:before,
+      .ContentCell[data-title]:before {
         content: attr(data-title);
         float: left;
         font-size: 0.8em;
@@ -369,7 +373,7 @@ const Colorcontent = styled.div`
   min-height: ${(props) => props.$alto};
   width: ${(props) => props.$ancho};
   display: flex;
-  background-color: ${(props) => props.color};
+  background-color: ${(props) => props.$color};
   border-radius: 50%;
   text-align: center;
 `;

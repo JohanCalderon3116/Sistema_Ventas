@@ -17,7 +17,7 @@ export const useMostrarStockAlmacenesyProductoQueryStack = () => {
       mostrarStockAlmacenesYProducto({
         id_producto: ProductosItemSelect?.id,
       }),
-    enabled: !!ProductosItemSelect,
+    enabled: !!ProductosItemSelect?.id,
     retry: 1,
   });
 };
@@ -34,7 +34,7 @@ export const useMostrarStckAlmacenYProductoQueryStack = ({ dataSelect }) => {
         id_almacen: almacenSelelctItem?.id,
         id_producto: dataSelect?.id,
       }),
-    enabled: !!almacenSelelctItem && !!dataSelect?.id,
+    enabled: !!almacenSelelctItem?.id && !!dataSelect?.id,
     retry: 1,
   });
 };
@@ -55,7 +55,7 @@ export const useMostrarStockQueryStack = () => {
         id_almacen: almacenSelelctItem?.id,
         id_producto: ProductosItemSelect?.id,
       }),
-    enabled: !!almacenSelelctItem && !!ProductosItemSelect,
+    enabled: !!almacenSelelctItem?.id && !!ProductosItemSelect?.id,
     retry: 1,
   });
 };

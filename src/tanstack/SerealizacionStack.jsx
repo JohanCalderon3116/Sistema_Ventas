@@ -13,7 +13,7 @@ export const useMostrarSerealizacionesQueryStack = () => {
       mostrarSerealizaciones({
         sucursal_id: dataCierreCaja?.caja?.id_sucursal,
       }),
-    enabled: !!dataCierreCaja,
+    enabled: !!dataCierreCaja?.caja?.id_sucursal,
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
     retry: 1,
@@ -28,7 +28,7 @@ export const useMostrarSerealizacionesVentasQueryStack = () => {
       mostrarSerealizacionesVentas({
         sucursal_id: dataCierreCaja?.caja?.id_sucursal,
       }),
-    enabled: !!dataCierreCaja,
+    enabled: !!dataCierreCaja?.caja?.id_sucursal,
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
     retry: 1,

@@ -18,13 +18,16 @@ import {
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
 import { toast } from "sonner";
-export function TablaProductos({
+export function TablaProductos(props) {
+  if (props.data == null) return null;
+  return <TablaProductosContent {...props} />;
+}
+function TablaProductosContent({
   data,
   SetopenRegistro,
   setdataSelect,
   setAccion,
 }) {
-  if (data == null) return;
   const theme = useTheme();
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
@@ -72,10 +75,9 @@ export function TablaProductos({
       accessorKey: "nombre",
       header: "Descripcion",
       cell: (info) => (
-        <td data-title="Descripción" className="ContentCell">
-          {" "}
-          <span>{info.getValue()}</span>{" "}
-        </td>
+        <div data-title="Descripción" className="ContentCell">
+          <span>{info.getValue()}</span>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -88,10 +90,9 @@ export function TablaProductos({
       accessorKey: "p_venta",
       header: "Precio de venta",
       cell: (info) => (
-        <td data-title="Precio de venta" className="ContentCell">
-          {" "}
-          <span>{info.getValue()}</span>{" "}
-        </td>
+        <div data-title="Precio de venta" className="ContentCell">
+          <span>{info.getValue()}</span>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -104,10 +105,9 @@ export function TablaProductos({
       accessorKey: "p_compra",
       header: "Precio de compra",
       cell: (info) => (
-        <td data-title="Precio de compra" className="ContentCell">
-          {" "}
-          <span>{info.getValue()}</span>{" "}
-        </td>
+        <div data-title="Precio de compra" className="ContentCell">
+          <span>{info.getValue()}</span>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -120,10 +120,9 @@ export function TablaProductos({
       accessorKey: "sevende_por",
       header: "Se vende por",
       cell: (info) => (
-        <td data-title="Se vende por" className="ContentCell">
-          {" "}
-          <span>{info.getValue()}</span>{" "}
-        </td>
+        <div data-title="Se vende por" className="ContentCell">
+          <span>{info.getValue()}</span>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -136,11 +135,10 @@ export function TablaProductos({
       accessorKey: "maneja_inventarios",
       header: "Maneja inventario",
       cell: (info) => (
-        <td data-title="Maneja inventario" className="ContentCell">
-          {" "}
-          <span>{info.getValue()}</span>{" "}
-          <Checkbox1 isChecked={info.getValue()}></Checkbox1>{" "}
-        </td>
+        <div data-title="Maneja inventario" className="ContentCell">
+          <span>{info.getValue()}</span>
+          <Checkbox1 isChecked={info.getValue()}></Checkbox1>
+        </div>
       ),
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
@@ -190,68 +188,56 @@ export function TablaProductos({
   });
   return (
     <>
-      {" "}
       <Container>
-        {" "}
         <table className="responsive-table">
-          {" "}
           <thead>
-            {" "}
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
-                {" "}
                 {headerGroup.headers.map((header) => (
                   <th key={header.id}>
-                    {" "}
-                    {header.column.columnDef.header}{" "}
+                    {header.column.columnDef.header}
                     {header.column.getCanSort() && (
                       <span
                         style={{ cursor: "pointer" }}
                         onClick={header.column.getToggleSortingHandler()}
                       >
-                        {" "}
-                        <FaArrowsAltV />{" "}
+                        <FaArrowsAltV />
                       </span>
-                    )}{" "}
-                    {
-                      { asc: " 🔼", desc: " 🔽" }[header.column.getIsSorted()]
-                    }{" "}
+                    )}
+                    {{ asc: " 🔼", desc: " 🔽" }[header.column.getIsSorted()]}
                     <div
                       onMouseDown={header.getResizeHandler()}
                       onTouchStart={header.getResizeHandler()}
                       className={`resizer ${header.column.getIsResizing() ? "isResizing" : ""}`}
-                    />{" "}
+                    />
                   </th>
-                ))}{" "}
+                ))}
               </tr>
-            ))}{" "}
-          </thead>{" "}
+            ))}
+          </thead>
           <tbody>
-            {" "}
             {table.getRowModel().rows.map((item) => (
               <tr key={item.id}>
-                {" "}
                 {item.getVisibleCells().map((cell) => (
                   <td key={cell.id}>
-                    {" "}
                     {flexRender(
                       cell.column.columnDef.cell,
                       cell.getContext(),
-                    )}{" "}
+                    )}
                   </td>
-                ))}{" "}
+                ))}
               </tr>
-            ))}{" "}
-          </tbody>{" "}
-        </table>{" "}
+            ))}
+          </tbody>
+        </table>
         <Paginacion
           table={table}
           irinicio={() => table.setPageIndex(0)}
           pagina={table.getState().pagination.pageIndex + 1}
           setPagina={setPagina}
           maximo={table.getPageCount()}
-        />{" "}
-      </Container>{" "}
+        />
+      </Container>
     </>
   );
 }
@@ -379,7 +365,8 @@ const Container = styled.div`
           text-align: center;
         }
       }
-      td[data-title]:before {
+      td[data-title]:before,
+      .ContentCell[data-title]:before {
         content: attr(data-title);
         float: left;
         font-size: 0.8em;

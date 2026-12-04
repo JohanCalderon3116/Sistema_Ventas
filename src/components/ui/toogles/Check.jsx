@@ -4,7 +4,7 @@ import styled from "styled-components";
 export const Check = ({ checked, onChange }) => {
   return (
     <Container>
-      <Input type="checkbox" checked={checked} onChange={onChange} />
+      <Input type="checkbox" checked={Boolean(checked)} onChange={onChange} readOnly={!onChange} />
       <Checkmark />
     </Container>
   );

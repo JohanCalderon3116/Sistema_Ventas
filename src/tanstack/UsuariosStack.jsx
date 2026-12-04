@@ -47,7 +47,7 @@ export const useMostrarUsuariosAsignadosQueryStack = () => {
       mostrarUsariosAsignados({
         _id_empresa: dataempresa?.id,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     retry: 1,
   });
 };
@@ -65,7 +65,7 @@ export const useBuscarUsuariosAsignados = () => {
         _id_empresa: dataempresa?.id,
         buscador: buscador,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     retry: 1,
   });
 };
@@ -147,7 +147,7 @@ export const useMostrarUsuariosXEmpresaQueryStack = () => {
       mostrarUsuariosXEmpresa({
         id_empresa: dataempresa?.id,
       }),
-    enabled: !!dataempresa,
+    enabled: !!dataempresa?.id,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5,
     retry: 1,

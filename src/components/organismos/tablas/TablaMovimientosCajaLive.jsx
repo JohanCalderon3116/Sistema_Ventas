@@ -17,13 +17,16 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
-export function TablaMovimientosCajaLive({
+export function TablaMovimientosCajaLive(props) {
+  if (props.data == null) return null;
+  return <TablaMovimientosCajaLiveContent {...props} />;
+}
+function TablaMovimientosCajaLiveContent({
   data,
   SetopenRegistro,
   setdataSelect,
   setAccion,
 }) {
-  if (data == null) return;
   const [pagina, setPagina] = useState(1);
   const [datas, setData] = useState(data);
   const [columnFilters, setColumnFilters] = useState([]);
@@ -230,7 +233,7 @@ const Colorcontent = styled.div`
   min-height: ${(props) => props.$alto};
   width: ${(props) => props.$ancho};
   display: flex;
-  background-color: ${(props) => props.color};
+  background-color: ${(props) => props.$color};
   border-radius: 50%;
   text-align: center;
 `;

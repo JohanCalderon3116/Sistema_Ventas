@@ -282,10 +282,8 @@ export const useInsertarVentasConDetalleVentasMutationStack = (buscadorRef) => {
   const { dataStockXAlmacenesYProducto, setStateModal } = useStockStore();
   const queryClien = useQueryClient();
   const {
-    idventa,
     insertarVentas,
     setIdventa,
-    catidadInput,
     setCantidadInput,
   } = useVentasStore();
   const { almacenSelelctItem } = useAlmacenesStore();
@@ -298,9 +296,10 @@ export const useInsertarVentasConDetalleVentasMutationStack = (buscadorRef) => {
   async function insertarDVentas(p) {
     const ProductosItemSelect =
       useProductosStore.getState().ProductosItemSelect;
+    const cantidadActual = useVentasStore.getState().catidadInput;
     const pDetalleventas = {
       _id_venta: p,
-      _cantidad: parseFloat(catidadInput) || 1,
+      _cantidad: parseFloat(cantidadActual) || 1,
       _precio_venta: ProductosItemSelect.precio_venta,
       _descripcion: ProductosItemSelect.nombre,
       _id_producto: ProductosItemSelect.id,
@@ -311,7 +310,8 @@ export const useInsertarVentasConDetalleVentasMutationStack = (buscadorRef) => {
     await insertarDetalleVentas(pDetalleventas);
   }
   async function insertarventa() {
-    if (idventa === 0) {
+    const currentIdVenta = useVentasStore.getState().idventa;
+    if (currentIdVenta === 0) {
       const pventas = {
         fecha: fechaActual,
         id_usuario: datausuarios?.id,
@@ -325,10 +325,10 @@ export const useInsertarVentasConDetalleVentasMutationStack = (buscadorRef) => {
         setIdventa(result?.id);
       }
     } else {
-      await insertarDVentas(idventa);
+      await insertarDVentas(currentIdVenta);
     }
     setBuscador("");
-    buscadorRef.current.focus();
+    buscadorRef?.current?.focus();
     setCantidadInput(1);
   }
   return useMutation({
@@ -638,6 +638,69 @@ export const useMostrarTop10MasVendidosXMontoQueryStack = () => {
         _fecha_fin: fechaFin,
       }),
     enabled: !!dataempresa?.id && !!fechaInicio && !!fechaFin,
+    retry: 1,
+  });
+};
+export const useMostrarProductosMasVendidosPosQueryStack = () => {
+  const { dataempresa } = useEmpresaStore();
+  const {
+    mostrarTop5ProductosMasVenidosPorCantidad,
+    mostrarTop10ProductosMasVenidosPorMonto,
+  } = useDetalleVentasStore();
+
+  return useQuery({
+    queryKey: [
+      "mostrar top 5 mas vendidos por cantidad",
+      "pos-catalogo",
+      dataempresa?.id,
+    ],
+    queryFn: async () => {
+      const params = {
+        _id_empresa: dataempresa?.id,
+        _fecha_inicio: "1900-01-01",
+        _fecha_fin: "9999-12-31",
+      };
+
+      const [resCantidad, resMonto] = await Promise.allSettled([
+        mostrarTop5ProductosMasVenidosPorCantidad(params),
+        mostrarTop10ProductosMasVenidosPorMonto(params),
+      ]);
+
+      const listaCantidad =
+        resCantidad.status === "fulfilled" && Array.isArray(resCantidad.value)
+          ? resCantidad.value
+          : [];
+      const listaMonto =
+        resMonto.status === "fulfilled" && Array.isArray(resMonto.value)
+          ? resMonto.value
+          : [];
+
+      const vistos = new Set();
+      const combinados = [];
+
+      const agregar = (item, origen) => {
+        const nombreNorm = String(item?.nombre_producto ?? "")
+          .trim()
+          .toUpperCase();
+        if (!nombreNorm || nombreNorm === "VENTA_MANUAL" || vistos.has(nombreNorm)) {
+          return;
+        }
+        vistos.add(nombreNorm);
+        combinados.push({
+          ...item,
+          nombre_normalizado: nombreNorm,
+          origen,
+        });
+      };
+
+      listaCantidad.forEach((item) => agregar(item, "cantidad"));
+      listaMonto.forEach((item) => agregar(item, "monto"));
+
+      return combinados;
+    },
+    enabled: !!dataempresa?.id,
+    refetchOnWindowFocus: false,
+    staleTime: 1000 * 60 * 2,
     retry: 1,
   });
 };
