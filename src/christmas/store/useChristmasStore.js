@@ -1,9 +1,5 @@
 import { create } from "zustand";
-import {
-  getBogotaDateParts,
-  isIsoDateInChristmasSeason,
-  normalizePreviewKey,
-} from "../config/christmasCalendar";
+import { normalizePreviewKey } from "../config/christmasCalendar";
 
 const PREVIEW_SESSION_KEY = "softcreate_christmas_2026_dev_preview";
 const CUSTOM_DATE_SESSION_KEY = "softcreate_christmas_2026_dev_date";
@@ -61,20 +57,10 @@ function readInitialPreviewFromEnvironment() {
     }
 
     // Clear stale session overrides when visiting a clean URL without query params
-    // so the real America/Bogota system clock is always respected accurately.
+    // so the real America/Bogota system clock is always respected accurately
+    // (active Dec 1 – Dec 31 every year, automatically off on Jan 1).
     window.sessionStorage.removeItem(PREVIEW_SESSION_KEY);
     window.sessionStorage.removeItem(CUSTOM_DATE_SESSION_KEY);
-
-    // In DEV mode only: when testing before Dec 1, 2026 (e.g. Nov 30), keep Christmas visuals visible
-    // while preserving the REAL PC/Bogota clock for the countdown (isAutoDevPreview: true)!
-    const todayIso = getBogotaDateParts(new Date()).isoDate;
-    if (!isIsoDateInChristmasSeason(todayIso)) {
-      return {
-        previewKey: "preparacion",
-        customDate: null,
-        isAutoDevPreview: true,
-      };
-    }
   } catch {
     // Ignore storage access errors in restricted environments
   }

@@ -1,6 +1,7 @@
 import {
   ConvertirMayusculas,
   FormatearNumeroDinero,
+  calcularResumenDescuentoTicket,
   prepararLogoTicket,
 } from "../utils/Conversiones";
 import createPdf from "../utils/CreatePdf";
@@ -75,10 +76,13 @@ const lineaSolida = (grosor = 1, margin = [0, 3, 0, 3]) => ({
 });
 
 const TicketVenta = async (output, data) => {
-  const montoTotal = Number(data?.monto_total) || 0;
-  const totalOriginal = Number(data?.total_original) || montoTotal;
-  const descuentoValor = Number(data?.descuento_valor) || 0;
-  const descuentoPorcentaje = Number(data?.descuento_porcentaje) || 0;
+  const {
+    montoTotal,
+    totalOriginal,
+    descuentoValor,
+    descuentoPorcentaje,
+    hayDescuento,
+  } = calcularResumenDescuentoTicket(data);
   const vuelto = Number(data?.vuelto) || 0;
 
   const filasPago = () => {
@@ -251,44 +255,38 @@ const TicketVenta = async (output, data) => {
         style: "tTotalLabel",
       },
       {
-        text: `${FormatearNumeroDinero(
-          descuentoValor > 0 ? totalOriginal : montoTotal,
-          "COP",
-          "CO",
-        )}`,
+        text: `${FormatearNumeroDinero(totalOriginal, "COP", "CO")}`,
         style: "tTotalValue",
       },
     ],
-  ];
-
-  if (descuentoValor > 0) {
-    filasTotales.push([
+    [
       {
         text:
-          descuentoPorcentaje > 0
+          hayDescuento && descuentoPorcentaje > 0
             ? `DESCUENTO (${descuentoPorcentaje}%)`
             : "DESCUENTO",
         style: "tTotalLabel",
       },
       {
-        text: `- ${FormatearNumeroDinero(descuentoValor, "COP", "CO")}`,
+        text: hayDescuento
+          ? `- ${FormatearNumeroDinero(descuentoValor, "COP", "CO")}`
+          : `${FormatearNumeroDinero(0, "COP", "CO")}`,
         style: "tTotalValue",
       },
-    ]);
-  }
-
-  filasTotales.push([
-    {
-      text: "TOTAL A PAGAR",
-      style: "tTotalLabelGrande",
-      margin: [0, 2, 0, 0],
-    },
-    {
-      text: `${FormatearNumeroDinero(montoTotal, "COP", "CO")}`,
-      style: "tTotalValueGrande",
-      margin: [0, 2, 0, 0],
-    },
-  ]);
+    ],
+    [
+      {
+        text: "TOTAL A PAGAR",
+        style: "tTotalLabelGrande",
+        margin: [0, 2, 0, 0],
+      },
+      {
+        text: `${FormatearNumeroDinero(montoTotal, "COP", "CO")}`,
+        style: "tTotalValueGrande",
+        margin: [0, 2, 0, 0],
+      },
+    ],
+  ];
 
   const content = [
     // Encabezado con Logo y Datos de la Empresa

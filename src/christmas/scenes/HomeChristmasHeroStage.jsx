@@ -104,8 +104,9 @@ const HOME_CAMEO_STORIES = [
  * and Night (Mini Sleigh/Shooting Star/Velitas) cameos via ChristmasStoryDirector!
  */
 export function HomeChristmasHeroStage() {
-  const { isChristmasActive, shouldAnimate, isDark, phase, phaseId } =
+  const { isChristmasActive, calendar, shouldAnimate, isDark, phase, phaseId } =
     useChristmas();
+  const seasonYear = calendar?.seasonYear || new Date().getFullYear();
 
   const stories = useMemo(() => HOME_CAMEO_STORIES, []);
 
@@ -295,7 +296,9 @@ export function HomeChristmasHeroStage() {
       <StageCaption $isDark={isDark}>
         <span className="cap-dot" style={{ background: phase?.accent || "#8B5CF6" }} />
         <span>
-          {phase?.label ? `Navidad 2026 • ${phase.label}` : "SoftCreate Navidad 2026"}
+          {phase?.label
+            ? `Navidad ${seasonYear} • ${phase.label}`
+            : `SoftCreate Navidad ${seasonYear}`}
         </span>
       </StageCaption>
     </StageFrame>

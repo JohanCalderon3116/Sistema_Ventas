@@ -34,6 +34,61 @@ export function FormatearNumeroDineroSinIsoYCurrency(numero) {
   });
 }
 
+export function calcularResumenDescuentoTicket(data) {
+  const redondear = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const productos = Array.isArray(data?.productos) ? data.productos : [];
+  const sumaProductos = redondear(
+    productos.reduce((acc, item) => {
+      const linea =
+        item?.subtotal ??
+        item?.total ??
+        (Number(item?.precio_venta) || 0) * (Number(item?.cantidad) || 0);
+      return acc + (Number(linea) || 0);
+    }, 0),
+  );
+
+  const montoTotal = redondear(Number(data?.monto_total) || 0);
+  const descuentoExplicito = Number(data?.descuento_valor) || 0;
+  const totalOriginalExplicito = Number(data?.total_original) || 0;
+  const descuentoPorcentaje = Number(data?.descuento_porcentaje) || 0;
+
+  let totalOriginal;
+  let descuentoValor;
+
+  if (descuentoExplicito > 0) {
+    descuentoValor = redondear(descuentoExplicito);
+    totalOriginal =
+      totalOriginalExplicito > 0
+        ? redondear(totalOriginalExplicito)
+        : redondear(montoTotal + descuentoValor);
+  } else if (sumaProductos > montoTotal + 0.01) {
+    totalOriginal = sumaProductos;
+    descuentoValor = redondear(sumaProductos - montoTotal);
+  } else {
+    totalOriginal =
+      totalOriginalExplicito > 0
+        ? redondear(totalOriginalExplicito)
+        : montoTotal;
+    descuentoValor = 0;
+  }
+
+  const hayDescuento = descuentoValor > 0;
+  const descuentoTipo = !hayDescuento
+    ? "ninguno"
+    : descuentoPorcentaje > 0 || data?.descuento_tipo === "porcentaje"
+      ? "porcentaje"
+      : "dinero";
+
+  return {
+    totalOriginal,
+    descuentoValor,
+    descuentoPorcentaje: descuentoTipo === "porcentaje" ? descuentoPorcentaje : 0,
+    descuentoTipo,
+    montoTotal,
+    hayDescuento,
+  };
+}
+
 const obtenerBlobImagen = async (imageUrl) => {
   try {
     const response = await fetch(imageUrl, {

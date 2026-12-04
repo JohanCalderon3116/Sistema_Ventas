@@ -1,10 +1,10 @@
 export const CHRISTMAS_TIMEZONE = "America/Bogota";
 
 export const CHRISTMAS_SEASON_START = "2026-12-01";
-export const CHRISTMAS_SEASON_END = "2027-01-06";
+export const CHRISTMAS_SEASON_END = "2026-12-31";
 
-export const CHRISTMAS_VERSION_LABEL = "SoftCreate POS v3.1.2.10 — Navidad 2026";
-export const CHRISTMAS_EDITION_BADGE = "Navidad 2026";
+export const CHRISTMAS_VERSION_LABEL = "SoftCreate POS v3.1.2.10 — Navidad";
+export const CHRISTMAS_EDITION_BADGE = "Navidad";
 
 export const CHRISTMAS_PHASES = {
   preparacion: {
@@ -122,77 +122,71 @@ export const CHRISTMAS_PHASES = {
 export const CHRISTMAS_PHASE_LIST = Object.values(CHRISTMAS_PHASES);
 
 /**
- * Chronological America/Bogota (UTC-5) calendar transition milestones for the
- * 2026–2027 SoftCreate POS Christmas Edition countdown.
+ * Chronological America/Bogota (UTC-5) calendar transition milestones for any
+ * December season (Dec 1 – Dec 31), ending cleanly at Jan 1 00:00 (off).
  */
-export const CHRISTMAS_MILESTONES = [
-  {
-    isoDate: "2026-12-01",
-    phaseId: "preparacion",
-    label: "Preparación navideña",
-    shortDateLabel: "1 dic",
-  },
-  {
-    isoDate: "2026-12-07",
-    phaseId: "velitas",
-    label: "Día de Velitas",
-    shortDateLabel: "7 dic",
-  },
-  {
-    isoDate: "2026-12-09",
-    phaseId: "taller",
-    label: "Taller navideño",
-    shortDateLabel: "9 dic",
-  },
-  {
-    isoDate: "2026-12-16",
-    phaseId: "novenas",
-    label: "Novenas de Aguinaldos",
-    shortDateLabel: "16 dic",
-  },
-  {
-    isoDate: "2026-12-24",
-    phaseId: "nochebuena",
-    label: "Nochebuena y Niño Dios",
-    shortDateLabel: "24 dic",
-  },
-  {
-    isoDate: "2026-12-25",
-    phaseId: "navidad",
-    label: "Navidad 2026",
-    shortDateLabel: "25 dic",
-  },
-  {
-    isoDate: "2026-12-28",
-    phaseId: "inocentes",
-    label: "Día de los Inocentes",
-    shortDateLabel: "28 dic",
-  },
-  {
-    isoDate: "2026-12-31",
-    phaseId: "findeano",
-    label: "Fin de Año",
-    shortDateLabel: "31 dic",
-  },
-  {
-    isoDate: "2027-01-01",
-    phaseId: "anonuevo",
-    label: "Año Nuevo 2027",
-    shortDateLabel: "1 ene",
-  },
-  {
-    isoDate: "2027-01-02",
-    phaseId: "reyes",
-    label: "Reyes Magos",
-    shortDateLabel: "2 ene",
-  },
-  {
-    isoDate: "2027-01-07",
-    phaseId: "off",
-    label: "Fin de Temporada Navideña",
-    shortDateLabel: "7 ene",
-  },
-];
+export function getChristmasMilestonesForYear(year = 2026) {
+  const y = Number(year) || 2026;
+  const nextYear = y + 1;
+  return [
+    {
+      isoDate: `${y}-12-01`,
+      phaseId: "preparacion",
+      label: "Preparación navideña",
+      shortDateLabel: "1 dic",
+    },
+    {
+      isoDate: `${y}-12-07`,
+      phaseId: "velitas",
+      label: "Día de Velitas",
+      shortDateLabel: "7 dic",
+    },
+    {
+      isoDate: `${y}-12-09`,
+      phaseId: "taller",
+      label: "Taller navideño",
+      shortDateLabel: "9 dic",
+    },
+    {
+      isoDate: `${y}-12-16`,
+      phaseId: "novenas",
+      label: "Novenas de Aguinaldos",
+      shortDateLabel: "16 dic",
+    },
+    {
+      isoDate: `${y}-12-24`,
+      phaseId: "nochebuena",
+      label: "Nochebuena y Niño Dios",
+      shortDateLabel: "24 dic",
+    },
+    {
+      isoDate: `${y}-12-25`,
+      phaseId: "navidad",
+      label: `Navidad ${y}`,
+      shortDateLabel: "25 dic",
+    },
+    {
+      isoDate: `${y}-12-28`,
+      phaseId: "inocentes",
+      label: "Día de los Inocentes",
+      shortDateLabel: "28 dic",
+    },
+    {
+      isoDate: `${y}-12-31`,
+      phaseId: "findeano",
+      label: "Fin de Año",
+      shortDateLabel: "31 dic",
+    },
+    {
+      isoDate: `${nextYear}-01-01`,
+      phaseId: "off",
+      label: `Año Nuevo ${nextYear}`,
+      shortDateLabel: "1 ene",
+    },
+  ];
+}
+
+export const CHRISTMAS_MILESTONES = getChristmasMilestonesForYear(2026);
 
 /**
  * Converts a YYYY-MM-DD date string at Bogota midnight (00:00:00-05:00)
@@ -237,18 +231,20 @@ export function getNextChristmasCountdown(calendar, now = new Date()) {
   if (!calendar?.isSeasonActive) return null;
 
   const currentMs = getEffectiveBogotaNowMs(calendar, now);
+  const seasonYear =
+    calendar?.seasonYear ||
+    Number((calendar?.effectiveIsoDate || "").slice(0, 4)) ||
+    getBogotaDateParts(now).year;
+  const milestones = getChristmasMilestonesForYear(seasonYear);
 
-  let nextIdx = CHRISTMAS_MILESTONES.findIndex(
+  let nextIdx = milestones.findIndex(
     (m) => bogotaMidnightToUtcMs(m.isoDate) > currentMs,
   );
 
   if (nextIdx === -1) return null;
 
-  const target = CHRISTMAS_MILESTONES[nextIdx];
-  const prev =
-    nextIdx > 0
-      ? CHRISTMAS_MILESTONES[nextIdx - 1]
-      : CHRISTMAS_MILESTONES[0];
+  const target = milestones[nextIdx];
+  const prev = nextIdx > 0 ? milestones[nextIdx - 1] : milestones[0];
 
   const targetMs = bogotaMidnightToUtcMs(target.isoDate);
   const prevMs = bogotaMidnightToUtcMs(prev.isoDate);
@@ -378,17 +374,20 @@ export function getBogotaDateParts(date = new Date()) {
 }
 
 /**
- * Checks whether an ISO date (YYYY-MM-DD) is inside the official
- * 2026-12-01 .. 2027-01-06 Christmas season window (inclusive).
+ * Checks whether an ISO date (YYYY-MM-DD) is inside the recurring
+ * December 1 – December 31 Christmas season window (auto-off on Jan 1).
  */
 export function isIsoDateInChristmasSeason(isoDate) {
   if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
-  return isoDate >= CHRISTMAS_SEASON_START && isoDate <= CHRISTMAS_SEASON_END;
+  const [, monthStr, dayStr] = isoDate.split("-");
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  return month === 12 && day >= 1 && day <= 31;
 }
 
 /**
- * Resolves an ISO date inside the 2026-2027 season to its exact Colombia phase.
- * Returns null if outside Dec 1, 2026 – Jan 6, 2027.
+ * Resolves an ISO date inside December (Dec 1 – Dec 31) of any year to its
+ * Colombia Christmas phase. Returns null from Jan 1 through Nov 30.
  */
 export function getPhaseForIsoDate(isoDate) {
   if (!isIsoDateInChristmasSeason(isoDate)) {
@@ -409,11 +408,6 @@ export function getPhaseForIsoDate(isoDate) {
     if (day === 31) return CHRISTMAS_PHASES.findeano;
     // Dec 25 (primary Christmas), Dec 26-27, Dec 29-30 stay festive under Navidad
     return CHRISTMAS_PHASES.navidad;
-  }
-
-  if (month === 1) {
-    if (day === 1) return CHRISTMAS_PHASES.anonuevo;
-    if (day >= 2 && day <= 6) return CHRISTMAS_PHASES.reyes;
   }
 
   return null;
@@ -444,7 +438,8 @@ export function resolveChristmasCalendar({
       previewKey: "off",
       phase: null,
       phaseId: "off",
-      effectiveIsoDate: "2027-01-07",
+      seasonYear: realParts.year,
+      effectiveIsoDate: `${realParts.year + 1}-01-01`,
       realIsoDate: realParts.isoDate,
       realBogotaTime: `${String(realParts.hour).padStart(2, "0")}:${String(realParts.minute).padStart(2, "0")}`,
       isRealSeasonActive,
@@ -452,9 +447,10 @@ export function resolveChristmasCalendar({
     };
   }
 
-  // Explicit phase preview (or automatic pre-season DEV fallback)
+  // Explicit phase preview (DEV)
   if (normalizedKey && normalizedKey !== "real" && CHRISTMAS_PHASES[normalizedKey]) {
     const phase = CHRISTMAS_PHASES[normalizedKey];
+    const sampleDate = `${realParts.year}-${phase.sampleDate.slice(5)}`;
     return {
       isSeasonActive: true,
       isPreviewMode: true,
@@ -462,7 +458,8 @@ export function resolveChristmasCalendar({
       previewKey: normalizedKey,
       phase,
       phaseId: phase.id,
-      effectiveIsoDate: isAutoDevPreview ? realParts.isoDate : phase.sampleDate,
+      seasonYear: realParts.year,
+      effectiveIsoDate: isAutoDevPreview ? realParts.isoDate : sampleDate,
       realIsoDate: realParts.isoDate,
       realBogotaTime: `${String(realParts.hour).padStart(2, "0")}:${String(realParts.minute).padStart(2, "0")}`,
       isRealSeasonActive,
@@ -473,6 +470,7 @@ export function resolveChristmasCalendar({
   // Optional exact ISO date preview (?christmasDate=YYYY-MM-DD)
   if (customDate && /^\d{4}-\d{2}-\d{2}$/.test(customDate)) {
     const datePhase = getPhaseForIsoDate(customDate);
+    const customYear = Number(customDate.slice(0, 4)) || realParts.year;
     return {
       isSeasonActive: Boolean(datePhase),
       isPreviewMode: true,
@@ -480,6 +478,7 @@ export function resolveChristmasCalendar({
       previewKey: datePhase ? datePhase.id : "off",
       phase: datePhase,
       phaseId: datePhase ? datePhase.id : "off",
+      seasonYear: customYear,
       effectiveIsoDate: customDate,
       realIsoDate: realParts.isoDate,
       realBogotaTime: `${String(realParts.hour).padStart(2, "0")}:${String(realParts.minute).padStart(2, "0")}`,
@@ -488,7 +487,7 @@ export function resolveChristmasCalendar({
     };
   }
 
-  // Real America/Bogota calendar resolution
+  // Real America/Bogota calendar resolution (Dec 1 – Dec 31 every year; off Jan 1)
   return {
     isSeasonActive: isRealSeasonActive,
     isPreviewMode: false,
@@ -496,6 +495,7 @@ export function resolveChristmasCalendar({
     previewKey: "real",
     phase: realPhase,
     phaseId: realPhase ? realPhase.id : "off",
+    seasonYear: realParts.year,
     effectiveIsoDate: realParts.isoDate,
     realIsoDate: realParts.isoDate,
     realBogotaTime: `${String(realParts.hour).padStart(2, "0")}:${String(realParts.minute).padStart(2, "0")}`,

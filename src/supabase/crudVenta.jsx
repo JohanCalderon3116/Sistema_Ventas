@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+import { calcularResumenDescuentoTicket } from "../utils/Conversiones";
 const tabla = "ventas";
 
 export async function InsertarVentas(p) {
@@ -54,6 +55,45 @@ export const MostrarVentaCompletaPorId = async (p) => {
     p,
   );
   if (error) throw error;
-  return data;
+  if (!data) return data;
+
+  const resumen = calcularResumenDescuentoTicket(data);
+  if (!resumen.hayDescuento) return data;
+
+  let descuentoPorcentaje = resumen.descuentoPorcentaje;
+  let descuentoTipo = resumen.descuentoTipo;
+
+  if (descuentoPorcentaje === 0 && p?._id_venta) {
+    try {
+      const { data: movs } = await supabase
+        .from("movimientos_caja")
+        .select("descripcion")
+        .eq("id_venta", p._id_venta)
+        .limit(1);
+      const desc = movs?.[0]?.descripcion || "";
+      const matchPorcentaje = desc.match(
+        /Descuento tipo porcentaje:\s*([\d.,]+)%/i,
+      );
+      if (matchPorcentaje) {
+        const parsed = parseFloat(matchPorcentaje[1].replace(",", "."));
+        if (!isNaN(parsed) && parsed > 0) {
+          descuentoPorcentaje = parsed;
+          descuentoTipo = "porcentaje";
+        }
+      } else if (/Descuento tipo dinero:/i.test(desc)) {
+        descuentoTipo = "dinero";
+      }
+    } catch {
+      // Si no se puede consultar movimientos_caja, se conserva el cálculo por diferencia
+    }
+  }
+
+  return {
+    ...data,
+    total_original: resumen.totalOriginal,
+    descuento_valor: resumen.descuentoValor,
+    descuento_porcentaje: descuentoPorcentaje,
+    descuento_tipo: descuentoTipo,
+  };
 };
 

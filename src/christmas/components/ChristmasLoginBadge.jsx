@@ -12,11 +12,13 @@ const gentleTwinkle = keyframes`
  * when the Christmas season is active. Keeps neutral SoftCreate surfaces intact.
  */
 export function ChristmasLoginBadge() {
-  const { isChristmasActive, phase, isDark, shouldAnimate } = useChristmas();
+  const { isChristmasActive, calendar, phase, isDark, shouldAnimate } =
+    useChristmas();
 
   if (!isChristmasActive) return null;
 
   const accent = phase?.accent || "#8B5CF6";
+  const seasonYear = calendar?.seasonYear || new Date().getFullYear();
 
   return (
     <BadgeWrap aria-hidden="true" data-christmas-login-badge="true">
@@ -34,7 +36,9 @@ export function ChristmasLoginBadge() {
           />
           <circle cx="8" cy="8" r="1.4" fill="#FFFFFF" />
         </SparkleIcon>
-        <span className="edition">{CHRISTMAS_EDITION_BADGE}</span>
+        <span className="edition">
+          {CHRISTMAS_EDITION_BADGE} {seasonYear}
+        </span>
         {phase?.shortLabel && phase.id !== "navidad" && (
           <>
             <span className="sep">•</span>

@@ -199,7 +199,9 @@ function SantaGiftDeliveryWalk({ animate, isDark }) {
  */
 export function ChristmasAmbientWorldLayer() {
   const location = useLocation();
-  const { isChristmasActive, shouldAnimate, isDark, phaseId } = useChristmas();
+  const { isChristmasActive, calendar, shouldAnimate, isDark, phaseId } =
+    useChristmas();
+  const seasonYear = calendar?.seasonYear || new Date().getFullYear();
 
   const path = location.pathname.toLowerCase();
   const isDisabledRoute =
@@ -241,7 +243,7 @@ export function ChristmasAmbientWorldLayer() {
               transition={{ duration: 14.5, ease: "linear" }}
             >
               <RobotBadge $isDark={isDark}>
-                ¡SoftCreate Navidad 2026!
+                ¡SoftCreate Navidad {seasonYear}!
               </RobotBadge>
               <SoftCreateRobotCharacter
                 state="hoverFly"

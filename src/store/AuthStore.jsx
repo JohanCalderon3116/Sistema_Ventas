@@ -87,7 +87,9 @@ export const limpiarEstadoSesion = () => {
     porcentajeCambioGanancias: 0,
     ventasAgrupadasFecha: 0,
     total: 0,
+    tipoDescuento: "ninguno",
     porcentajeDescuento: 0,
+    montoDescuento: 0,
     valorDescuento: 0,
     totalAPagar: 0,
   });

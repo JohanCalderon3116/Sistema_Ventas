@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useSerealizacionesStore } from "../store/SerealizacionesStore";
 import { useClientesProveedoresStore } from "../store/ClientesProveedoresStore";
 import { useFormattedDate } from "../hooks/useFormattedDate";
-import { useDetalleVentasStore } from "../store/DetalleVentasStore";
+import { useDetalleVentasStore, redondear } from "../store/DetalleVentasStore";
 import { useMetodosPagoStore } from "../store/MetodosPagoStore";
 import { useMovCajaStore } from "../store/MovCajaStore";
 import { useImpresorasStore } from "../store/ImpresorasStore";
@@ -57,6 +57,7 @@ export const useConfirmarVentasMutationStack = ({
 }) => {
   const queryClient = useQueryClient();
   const {
+    tipocobro,
     restante,
     idventa,
     vuelto,
@@ -74,6 +75,7 @@ export const useConfirmarVentasMutationStack = ({
   const {
     total,
     totalAPagar,
+    tipoDescuento,
     valorDescuento,
     porcentajeDescuento,
     resetDetalleVenta,
@@ -89,17 +91,21 @@ export const useConfirmarVentasMutationStack = ({
       if (queryClient.isFetching({ queryKey: ["mostrar detalle venta"] }) > 0) {
         throw new Error("La venta se está actualizando, intenta de nuevo");
       }
-      const pagadoNeto = Object.entries(valoresPago).reduce(
-        (acc, [tipo, monto]) =>
-          acc + (tipo === "Efectivo" ? monto - vuelto : monto),
-        0,
+      const pagadoNeto = redondear(
+        Object.entries(valoresPago).reduce(
+          (acc, [tipo, monto]) =>
+            acc + (tipo === "Efectivo" ? monto - vuelto : monto),
+          0,
+        ),
       );
       if (Math.abs(pagadoNeto - totalAPagar) > 0.5) {
         throw new Error("El pago no coincide con el total, vuelve a intentar");
       }
-      const hayDescuento = porcentajeDescuento > 0;
+      const hayDescuento = valorDescuento > 0;
       const detalleDescuento = hayDescuento
-        ? ` | Descuento tipo porcentaje: ${porcentajeDescuento}% (-${valorDescuento}) | Valor real de la venta: ${total} | Total cobrado: ${totalAPagar}`
+        ? tipoDescuento === "porcentaje"
+          ? ` | Descuento tipo porcentaje: ${porcentajeDescuento}% (-${valorDescuento}) | Valor real de la venta: ${total} | Total cobrado: ${totalAPagar}`
+          : ` | Descuento tipo dinero: -${valorDescuento} | Valor real de la venta: ${total} | Total cobrado: ${totalAPagar}`
         : "";
       const pventas = {
         _id_venta: idventa,
@@ -119,12 +125,14 @@ export const useConfirmarVentasMutationStack = ({
           id_comisionista: usuariosItemSelect?.id,
         });
       }
+      let movimientosInsertados = 0;
       for (const [tipo, monto] of Object.entries(valoresPago)) {
-        if (monto > 0) {
+        const montoNetoCaja =
+          tipo === "Efectivo" ? redondear(monto - vuelto) : redondear(monto);
+        if (montoNetoCaja > 0) {
           const metodoPago = dataMetodosPago.find(
             (item) => item.nombre === tipo,
           );
-          const montoNetoCaja = tipo === "Efectivo" ? monto - vuelto : monto;
           const pmovcaja = {
             fecha_movimiento: fechaActual,
             tipo_movimiento: "venta",
@@ -137,6 +145,26 @@ export const useConfirmarVentasMutationStack = ({
             vuelto: 0,
           };
           await insertarMovcaja(pmovcaja);
+          movimientosInsertados++;
+        }
+      }
+      if (movimientosInsertados === 0 && totalAPagar === 0 && hayDescuento) {
+        const metodoPago =
+          dataMetodosPago.find((item) => item.nombre === tipocobro) ||
+          dataMetodosPago.find((item) => item.nombre === "Efectivo") ||
+          dataMetodosPago[0];
+        if (metodoPago) {
+          await insertarMovcaja({
+            fecha_movimiento: fechaActual,
+            tipo_movimiento: "venta",
+            monto: 0,
+            id_metodo_pago: metodoPago.id,
+            descripcion: `Pago de venta con ${tipocobro || metodoPago.nombre}${detalleDescuento}`,
+            id_usuario: datausuarios?.id,
+            id_cierre_caja: dataCierreCaja?.id,
+            id_venta: idventa,
+            vuelto: 0,
+          });
         }
       }
       try {

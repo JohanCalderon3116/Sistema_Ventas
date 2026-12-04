@@ -53,7 +53,7 @@ export const useInsertarMovimientoCreditoMutationStack = ({
   const queryClient = useQueryClient();
   const { creditosItemSelect } = useCreditosStore();
   const { idventa } = useVentasStore();
-  const { total } = useDetalleVentasStore();
+  const { totalAPagar } = useDetalleVentasStore();
   const { insertarMovimientosCreditos } = useMovimientosCreditosStore();
   const fecha = useFormattedDate();
   const insertar = async (data) => {
@@ -61,7 +61,7 @@ export const useInsertarMovimientoCreditoMutationStack = ({
       id_credito: creditosItemSelect?.id,
       id_venta: idventa,
       tipo_movimiento: "venta",
-      valor: total,
+      valor: totalAPagar,
       observacion: data.observacion,
       fecha_movimiento: fecha,
     };

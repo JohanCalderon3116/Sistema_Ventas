@@ -3,28 +3,30 @@ import { useChristmas } from "../context/ChristmasContext";
 import { ColombiaCelebrationScene } from "./ColombiaCelebrationScenes";
 import { HomeChristmasCountdown } from "./HomeChristmasCountdown";
 
-const PHASE_GREETINGS = {
-  preparacion:
-    "La magia de la Navidad 2026 llega a SoftCreate POS — los duendes preparan la temporada.",
-  velitas:
-    "Feliz Día de Velitas — que los faroles iluminen cada venta y proyecto de tu negocio.",
-  taller:
-    "Taller navideño en marcha — tu operación comercial lista para la temporada alta.",
-  novenas:
-    "Tiempo de Novenas de Aguinaldos — calidez colombiana, tradición y excelentes ventas.",
-  nochebuena:
-    "¡Feliz Nochebuena! Celebramos el Niño Dios y el esfuerzo de todo el año.",
-  navidad:
-    "¡Feliz Navidad 2026! Te deseamos alegría, prosperidad y grandes resultados.",
-  inocentes:
-    "Día de los Inocentes — mantén una sonrisa durante la jornada en SoftCreate POS.",
-  findeano:
-    "¡Feliz Fin de Año! Despedimos el 2026 celebrando tus logros comerciales.",
-  anonuevo:
-    "¡Bienvenido 2027! Arranca el nuevo año con energía en SoftCreate POS.",
-  reyes:
-    "Semana de Reyes Magos — cerrando la edición especial de Navidad con broche de oro.",
-};
+function getPhaseGreeting(phaseId, year) {
+  const greetings = {
+    preparacion: `La magia de la Navidad ${year} llega a SoftCreate POS — los duendes preparan la temporada.`,
+    velitas:
+      "Feliz Día de Velitas — que los faroles iluminen cada venta y proyecto de tu negocio.",
+    taller:
+      "Taller navideño en marcha — tu operación comercial lista para la temporada alta.",
+    novenas:
+      "Tiempo de Novenas de Aguinaldos — calidez colombiana, tradición y excelentes ventas.",
+    nochebuena:
+      "¡Feliz Nochebuena! Celebramos el Niño Dios y el esfuerzo de todo el año.",
+    navidad: `¡Feliz Navidad ${year}! Te deseamos alegría, prosperidad y grandes resultados.`,
+    inocentes:
+      "Día de los Inocentes — mantén una sonrisa durante la jornada en SoftCreate POS.",
+    findeano: `¡Feliz Fin de Año! Despedimos el ${year} celebrando tus logros comerciales.`,
+    anonuevo: `¡Bienvenido ${year + 1}! Arranca el nuevo año con energía en SoftCreate POS.`,
+    reyes:
+      "Semana de Reyes Magos — cerrando la edición especial de Navidad con broche de oro.",
+  };
+  return (
+    greetings[phaseId] ||
+    `La magia de la Navidad ${year} llega a SoftCreate POS.`
+  );
+}
 
 /**
  * Refined, non-invasive Holiday Welcome Banner for Home.
@@ -33,15 +35,14 @@ const PHASE_GREETINGS = {
  * - Live urgency-shifting Countdown to the next calendar milestone
  */
 export function HomeChristmasBanner() {
-  const { isChristmasActive, shouldAnimate, isDark, phase, phaseId } =
+  const { isChristmasActive, calendar, shouldAnimate, isDark, phase, phaseId } =
     useChristmas();
 
   if (!isChristmasActive) return null;
 
   const accent = phase?.accent || "#8B5CF6";
-  const message =
-    PHASE_GREETINGS[phaseId] ||
-    "La magia de la Navidad 2026 llega a SoftCreate POS.";
+  const seasonYear = calendar?.seasonYear || new Date().getFullYear();
+  const message = getPhaseGreeting(phaseId, seasonYear);
 
   return (
     <BannerCard
@@ -54,7 +55,7 @@ export function HomeChristmasBanner() {
         <BadgeRow>
           <EditionPill $isDark={isDark} $accent={accent}>
             <span className="dot" />
-            <span>Edición Navidad 2026</span>
+            <span>Edición Navidad {seasonYear}</span>
           </EditionPill>
           {phase && (
             <PhasePill $isDark={isDark}>

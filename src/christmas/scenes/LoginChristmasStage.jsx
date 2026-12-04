@@ -114,7 +114,9 @@ const LOGIN_STORIES = [
  * - Zero interference with .card, buttons, or inputs (100% pointer-events: none)
  */
 export function LoginChristmasStage() {
-  const { isChristmasActive, shouldAnimate, isDark, phaseId } = useChristmas();
+  const { isChristmasActive, calendar, shouldAnimate, isDark, phaseId } =
+    useChristmas();
+  const seasonYear = calendar?.seasonYear || new Date().getFullYear();
   const setLoginStory = useLoginStoryStore((s) => s.setLoginStory);
 
   const stories = useMemo(() => LOGIN_STORIES, []);
@@ -244,7 +246,7 @@ export function LoginChristmasStage() {
                 transition={{ duration: 15, ease: "linear" }}
               >
                 <ParadePill $isDark={isDark}>
-                  ¡SoftCreate Navidad 2026!
+                  ¡SoftCreate Navidad {seasonYear}!
                 </ParadePill>
                 <SoftCreateRobotCharacter
                   state="hoverFly"

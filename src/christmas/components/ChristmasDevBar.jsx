@@ -53,7 +53,7 @@ export function ChristmasDevBar() {
           <PanelHeader $isDark={isDark}>
             <div>
               <span className="eyebrow">DEV PREVIEW • AMERICA/BOGOTA</span>
-              <strong>Calendario Navidad 2026</strong>
+              <strong>Calendario Navidad {calendar.seasonYear || new Date().getFullYear()}</strong>
             </div>
             <CloseBtn
               type="button"
@@ -95,7 +95,7 @@ export function ChristmasDevBar() {
               $danger
               onClick={() => setPreviewKey("off")}
             >
-              Off (7 ene+)
+              Off (1 ene+)
             </ActionChip>
             <ActionChip
               type="button"

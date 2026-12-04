@@ -36,7 +36,9 @@ const SANTA_LOGIN_PHRASES = [
  * Completely pointer-events: none; never alters card height, fields, or buttons.
  */
 export function LoginSantaPerch() {
-  const { isChristmasActive, shouldAnimate, isDark, phaseId } = useChristmas();
+  const { isChristmasActive, calendar, shouldAnimate, isDark, phaseId } =
+    useChristmas();
+  const seasonYear = calendar?.seasonYear || new Date().getFullYear();
   const [beatIndex, setBeatIndex] = useState(0);
 
   const [phraseIdx, setPhraseIdx] = useState(0);
@@ -121,7 +123,7 @@ export function LoginSantaPerch() {
           ]
         : phaseId === "findeano" || phaseId === "anonuevo"
           ? [
-              "¡Feliz Año Nuevo 2027!",
+              `¡Feliz Año Nuevo ${seasonYear + 1}!`,
               "¡Éxitos y prosperidad en SoftCreate POS!",
             ]
           : phaseId === "reyes"

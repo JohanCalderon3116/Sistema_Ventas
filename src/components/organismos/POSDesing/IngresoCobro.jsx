@@ -10,6 +10,7 @@ import { useVentasStore } from "../../../store/VentasStore";
 import {
   useDetalleVentasStore,
   redondear,
+  parsearDescuentoInput,
 } from "../../../store/DetalleVentasStore";
 import { PanelBuscador } from "./PanelBuscador";
 import { useClientesProveedoresStore } from "../../../store/ClientesProveedoresStore";
@@ -46,39 +47,48 @@ export const IngresoCobro = forwardRef((props, ref) => {
   const {
     total,
     mostrardetalleventa,
+    tipoDescuento,
     porcentajeDescuento,
+    montoDescuento,
     valorDescuento,
     totalAPagar,
-    setPorcentajeDescuento,
+    setDescuento,
   } = useDetalleVentasStore();
-  const hayDescuento = porcentajeDescuento > 0;
+  const hayDescuento = valorDescuento > 0;
 
   function quitarDescuento() {
-    setPorcentajeDescuento(0);
+    setDescuento({ tipo: "ninguno", valor: 0 });
     setInputDescuento("");
     setErrorDescuento("");
   }
 
   function guardar() {
-    const texto = String(inputDescuento).trim();
-    if (texto === "") {
+    const resultado = parsearDescuentoInput(inputDescuento, total);
+    if (!resultado.valido) {
+      setErrorDescuento(resultado.error);
+      return;
+    }
+    if (resultado.tipo === "ninguno") {
       quitarDescuento();
       return;
     }
-    const valor = Number(texto);
-    if (isNaN(valor) || valor < 0 || valor > 100) {
-      setErrorDescuento("El descuento debe estar entre 0 y 100");
-      return;
-    }
     setErrorDescuento("");
-    setPorcentajeDescuento(valor);
+    setDescuento({ tipo: resultado.tipo, valor: resultado.valor });
   }
 
   useEffect(() => {
-    setInputDescuento(
-      porcentajeDescuento > 0 ? String(porcentajeDescuento) : "",
-    );
-  }, [porcentajeDescuento]);
+    if (tipoDescuento === "porcentaje" && porcentajeDescuento > 0) {
+      setInputDescuento(String(porcentajeDescuento));
+    } else if (tipoDescuento === "dinero" && montoDescuento > 0) {
+      setInputDescuento(
+        montoDescuento <= 100
+          ? `$${montoDescuento}`
+          : new Intl.NumberFormat("es-CO").format(montoDescuento),
+      );
+    } else {
+      setInputDescuento("");
+    }
+  }, [tipoDescuento, porcentajeDescuento, montoDescuento]);
 
   const { data: dataMonedas } = useMostrarMonedaQueryStack();
   const {
@@ -128,9 +138,10 @@ export const IngresoCobro = forwardRef((props, ref) => {
     imprimirConVentanaEmergente,
   });
   const handleChangePago = (tipo, valor) => {
+    const num = parseFloat(valor);
     setValoresPago((prev) => ({
       ...prev,
-      [tipo]: parseFloat(valor) || 0,
+      [tipo]: !isNaN(num) && num > 0 ? num : 0,
     }));
   };
   const handleAgregarMontoEfectivo = (monto) => {
@@ -161,6 +172,13 @@ export const IngresoCobro = forwardRef((props, ref) => {
       second: "2-digit",
     });
     const fechaFormateada = ahora.toLocaleDateString();
+    const formasPagoTicket = Object.entries(valoresPago)
+      .map(([tipo, monto]) => ({
+        metodo: tipo,
+        monto:
+          tipo === "Efectivo" ? redondear(monto - vuelto) : redondear(monto),
+      }))
+      .filter((fp) => fp.monto > 0);
     const dataenv = {
       hora: horaFormateada,
       fecha: fechaFormateada,
@@ -180,9 +198,13 @@ export const IngresoCobro = forwardRef((props, ref) => {
       codigo_producto: ProductosItemSelect?.codigo_barra,
       productos: items,
       tipo_de_pago: tipocobro,
+      formas_pago: formasPagoTicket,
+      vuelto,
       monto_total: totalAPagar,
       total_original: total,
-      descuento_porcentaje: porcentajeDescuento,
+      descuento_tipo: tipoDescuento,
+      descuento_porcentaje:
+        tipoDescuento === "porcentaje" ? porcentajeDescuento : 0,
       descuento_valor: valorDescuento,
       pie_pagina: dataempresa?.pie_pagina_ticket,
       nombre_comprobante: itemSelectComprobanteSelect?.tipo_comprobantes.nombre,
@@ -206,15 +228,70 @@ export const IngresoCobro = forwardRef((props, ref) => {
     if (tipocobro !== "Mixto" && tipocobro !== "Efectivo") {
       setValoresPago({ [tipocobro]: totalAPagar });
     }
-  }, [totalAPagar]);
+  }, [totalAPagar, tipocobro]);
   useEffect(() => {
     if (tipocobro === "Efectivo") {
       setValoresPago({ Efectivo: recibido > 0 ? recibido : totalAPagar });
     }
-  }, [recibido, totalAPagar]);
+  }, [recibido, totalAPagar, tipocobro]);
   useEffect(() => {
     calcularVueltoYRestante();
   }, [totalAPagar, tipocobro, valoresPago]);
+
+  const bloqueDescuento = (
+    <BloqueDescuento $enIzquierda={!usaEfectivo}>
+      <div>
+        <InputText>
+          <h4>Descuentos: (% / $)</h4>
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="0"
+            className="form__field"
+            value={inputDescuento}
+            onChange={(e) => {
+              setInputDescuento(e.target.value);
+              if (errorDescuento) setErrorDescuento("");
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.stopPropagation();
+                e.nativeEvent?.stopPropagation?.();
+                guardar();
+              }
+            }}
+          ></input>
+        </InputText>
+        {errorDescuento && (
+          <Hint style={{ color: "#e04040", opacity: 1 }}>{errorDescuento}</Hint>
+        )}
+        {hayDescuento && (
+          <Hint>
+            {tipoDescuento === "porcentaje"
+              ? `Descuento ${porcentajeDescuento}%: -`
+              : "Descuento: -"}
+            {FormatearNumeroDinero(
+              valorDescuento,
+              dataempresa?.currency,
+              dataempresa?.iso,
+            )}
+          </Hint>
+        )}
+      </div>
+      <Btnguardar>
+        <Btn1 titulo="Guardar" funcion={() => guardar()}></Btn1>
+        {hayDescuento && (
+          <Btn1
+            titulo="Quitar"
+            bgcolor="#e04040"
+            color="#ffffff"
+            funcion={() => quitarDescuento()}
+          ></Btn1>
+        )}
+      </Btnguardar>
+    </BloqueDescuento>
+  );
   return (
     <Container $ancho={usaEfectivo ? "1000px" : "480px"}>
       {mutation.isPending ? (
@@ -350,6 +427,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
                                 if (e.key === "Enter") {
                                   e.preventDefault();
                                   e.stopPropagation();
+                                  e.nativeEvent?.stopPropagation?.();
                                   handleAgregarMontoManual();
                                 }
                               }}
@@ -398,11 +476,17 @@ export const IngresoCobro = forwardRef((props, ref) => {
                 })}
               </section>
 
+              {!usaEfectivo && bloqueDescuento}
+
               <section className="totales">
                 <article>
                   {hayDescuento && <span>Subtotal: </span>}
                   {hayDescuento && (
-                    <span>Descuento ({porcentajeDescuento}%): </span>
+                    <span>
+                      {tipoDescuento === "porcentaje"
+                        ? `Descuento (${porcentajeDescuento}%): `
+                        : "Descuento: "}
+                    </span>
                   )}
                   <span className="total">Total: </span>
                   <span>Vuelto: </span>
@@ -527,53 +611,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
                       </DenominacionBtn>
                     ))}
                   </DenominacionesGrid>
-                  <div>
-                    <InputText>
-                      <h4>Descuentos: (%)</h4>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        placeholder="0"
-                        className="form__field"
-                        value={inputDescuento}
-                        onChange={(e) => setInputDescuento(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            guardar();
-                          }
-                        }}
-                      ></input>
-                    </InputText>
-                    {errorDescuento && (
-                      <Hint style={{ color: "#e04040", opacity: 1 }}>
-                        {errorDescuento}
-                      </Hint>
-                    )}
-                    {hayDescuento && (
-                      <Hint>
-                        Descuento {porcentajeDescuento}%: -
-                        {FormatearNumeroDinero(
-                          valorDescuento,
-                          dataempresa?.currency,
-                          dataempresa?.iso,
-                        )}
-                      </Hint>
-                    )}
-                  </div>
-                  <Btnguardar>
-                    <Btn1 titulo="Guardar" funcion={() => guardar()}></Btn1>
-                    {hayDescuento && (
-                      <Btn1
-                        titulo="Quitar"
-                        bgcolor="#e04040"
-                        color="#ffffff"
-                        funcion={() => quitarDescuento()}
-                      ></Btn1>
-                    )}
-                  </Btnguardar>
+                  {bloqueDescuento}
                 </PaginaDerecha>
               </>
             )}
@@ -934,6 +972,20 @@ const DenominacionBtn = styled.button`
     transform: scale(0.96);
   }
 `;
+const BloqueDescuento = styled.div`
+  width: ${({ $enIzquierda }) => ($enIzquierda ? "100%" : "auto")};
+  margin-top: ${({ $enIzquierda }) => ($enIzquierda ? "6px" : "0")};
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  h4 {
+    margin: 0 0 10px 0;
+    opacity: 0.7;
+    font-size: 16px;
+  }
+`;
+
 const Btnguardar = styled.div`
   padding-top: 10px;
   display: flex;

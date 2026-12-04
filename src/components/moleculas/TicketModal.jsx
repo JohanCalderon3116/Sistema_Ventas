@@ -9,6 +9,7 @@ import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { Toaster, toast } from "sonner";
 import TicketVentaModal from "../../reports/TicketVentaModal";
+import { calcularResumenDescuentoTicket } from "../../utils/Conversiones";
 
 writtenNumber.defaults.lang = "es";
 
@@ -41,6 +42,8 @@ export const TicketModal = () => {
 
   if (!isTicketOpen) return null;
 
+  const resumenDescuento = data ? calcularResumenDescuentoTicket(data) : null;
+
   const handleGenerarPdf = async () => {
     if (esDispositivoMovilOTablet()) {
       toast.warning(
@@ -53,6 +56,10 @@ export const TicketModal = () => {
       setGenerandoPdf(true);
       await TicketVentaModal("print", {
         ...data,
+        total_original: resumenDescuento?.totalOriginal,
+        descuento_valor: resumenDescuento?.descuentoValor,
+        descuento_porcentaje: resumenDescuento?.descuentoPorcentaje,
+        descuento_tipo: resumenDescuento?.descuentoTipo,
         id_empresa: data?.id_empresa ?? dataempresa?.id,
         telefono: data?.telefono || dataempresa?.telefono_celular,
       });
@@ -160,11 +167,23 @@ export const TicketModal = () => {
             <TotalesBox>
               <InfoRow>
                 <span>SUBTOTAL</span>
-                <span>{formatMoney(data.monto_total)}</span>
+                <span>{formatMoney(resumenDescuento.totalOriginal)}</span>
               </InfoRow>
+              <DescuentoRow $activo={resumenDescuento.hayDescuento}>
+                <span>
+                  {resumenDescuento.descuentoPorcentaje > 0
+                    ? `DESCUENTO (${resumenDescuento.descuentoPorcentaje}%)`
+                    : "DESCUENTO"}
+                </span>
+                <span>
+                  {resumenDescuento.hayDescuento
+                    ? `- ${formatMoney(resumenDescuento.descuentoValor)}`
+                    : formatMoney(0)}
+                </span>
+              </DescuentoRow>
               <TotalRow>
                 <span>TOTAL</span>
-                <span>{formatMoney(data.monto_total)}</span>
+                <span>{formatMoney(resumenDescuento.montoTotal)}</span>
               </TotalRow>
             </TotalesBox>
 
@@ -312,6 +331,12 @@ const InfoRow = styled.div`
   justify-content: space-between;
   margin: 2px 0;
   color: ${({ theme }) => theme.text};
+`;
+
+const DescuentoRow = styled(InfoRow)`
+  font-weight: ${({ $activo }) => ($activo ? 700 : 400)};
+  color: ${({ $activo, theme }) => ($activo ? "#e04040" : theme.text)};
+  opacity: ${({ $activo }) => ($activo ? 1 : 0.75)};
 `;
 
 const SectionLabel = styled.p`
