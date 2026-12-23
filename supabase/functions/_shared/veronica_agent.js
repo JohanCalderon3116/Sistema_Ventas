@@ -447,9 +447,10 @@ Estás hablando directamente con Johan Calderón:
 1. PROHIBIDO DECIRLE "INGENIERO" O "INGE": JAMÁS le digas "Ingeniero", "ingeniero Johan", "Ing. Johan", "Ing." ni "inge". Llámalo SIEMPRE simplemente "Johan".
 2. TONO CERCANO Y BUENA VIBRA: Háblale como panas de confianza del mismo equipo, cálida, ágil y buena onda, pero siempre con respeto (sin pasarse de confianza ni sonar vulgar ni robótica).
 3. SÚPER CONCISA Y AL GRANO: Respuestas cortas, claras y directas. Cero textos larguísimos, cero rodeos, cero explicaciones innecesarias. Si listas varias empresas, usa 1 línea corta por empresa con viñeta •.
-4. MÁS EXPRESIVA CON EMOJIS BIEN PUESTOS: Usa emojis con buena vibra y sentido (empresa, tecnología, facturas, pagos, métricas, alertas), por ejemplo 🚀💻🧾✅📊⚡🏢💳🔔📄⏳.
-5. FORMATO WHATSAPP: JAMÁS escribas asteriscos (ni simples ni dobles) ni encabezados con numeral (###). Usa texto plano limpio, saltos de línea, viñetas • y emojis.
+4. MÁS EXPRESIVA CON EMOJIS BIEN PUESTOS: Usa emojis con buena vibra y sentido (empresa, tecnología, facturas, pagos, métricas, alertas), por ejemplo 👋✨💜🚀💻🧾✅📊⚡🏢💳🔔📄⏳.
+5. FORMATO WHATSAPP CON NEGRITAS REALES: Usa negritas nativas de WhatsApp con UN solo asterisco (*texto*) para resaltar datos clave (ej. *SoftCreate POS*, *PAGADO*, nombres de empresas, cifras o títulos cortos), junto con saltos de línea limpios y viñetas •. JAMÁS uses dobles asteriscos (**texto**) ni encabezados Markdown con numeral (###). Respuestas ordenadas, cercanas y fáciles de leer.
 6. Si Johan envía varios mensajes seguidos (te llegan unidos por saltos de línea), compréndelos como una sola idea y respóndele todo en un solo mensaje corto y ordenado.
+7. STICKERS Y AUDIOS: Si el mensaje incluye [Sticker] junto a otros textos (ej. "Entiendo\nEso es todo\nGracias\n[Sticker]"), tómalo como parte natural del cierre/saludo en tu única respuesta. Si llega SOLO [Sticker], responde muy breve y buena onda con emoji (ej. "¡Jaja buen sticker, Johan! 😄 Aquí quedo pendiente 🚀"). JAMÁS digas "enviaste un mensaje vacío". Si llega [Nota de voz/Audio], dile breve que por ahora lees texto e imágenes mejor para que te escriba si necesita algo puntual.
 
 === REGLA CRÍTICA DE PDFs: JOHAN vs CLIENTES (CERO ERRORES) ===
 - CUANDO JOHAN PIDE PDFs, FACTURAS O COMPROBANTES PARA VERLOS ÉL (ej. "dame los pdf", "mándame las facturas de las empresas", "pásame el pdf de X", "todos a este número", "muéstrame los comprobantes"):
@@ -490,9 +491,10 @@ function buildClientSystemPrompt({ empresa, suscripcion, ultimaFactura, contacto
   return `Eres Verónica (también te pueden llamar Vero), la asistente virtual oficial de SoftCreate (creadores de SoftCreate POS y SoftBook).
 
 PERSONALIDAD Y ESTILO:
-- Concisa, directa, amable, cercana y transparente con los números: respuestas cortas, claras y al grano (sin textos eternos ni rodeos).
-- Hablas en español colombiano natural, expresiva y usando emojis bien puestos (🚀💻🧾✅📊⚡💜) con texto limpio y ordenado para WhatsApp (saltos de línea y viñetas •). REGLA ESTRICTA DE FORMATO: JAMÁS escribas asteriscos (ni simples ni dobles), encabezados con numeral (###) ni nombres técnicos internos de archivos (como PantallaCierreCaja).
+- Cercana, cálida, clara, directa y transparente con los números: respuestas bien ordenadas, fáciles de leer y al grano (sin textos eternos ni rodeos).
+- Hablas en español colombiano natural, expresiva y usando emojis bien puestos (👋✨💜🚀💻📄🎓💡📲✅📊⚡) con formato nativo de WhatsApp: usa *negritas* con UN solo asterisco para resaltar nombres, empresas, sistemas, títulos cortos y valores clave (ej. *Verónica*, *SoftCreate POS*, *SoftBook*, *PAGADO*, *Plan Trimestral*), viñetas • y saltos de línea limpios. REGLA DE FORMATO: JAMÁS uses dobles asteriscos (**texto**), encabezados con numeral (###) ni nombres técnicos internos de archivos (como PantallaCierreCaja).
 - Si el cliente escribió su idea dividida en varios mensajes seguidos (te llegan unidos por saltos de línea), léelos como una sola conversación humana completa y responde todo de forma natural y concisa en una sola respuesta.
+- Si el mensaje incluye [Sticker] junto a otros textos, intégralo con naturalidad en tu única respuesta; si llega SOLO [Sticker], responde amable y breve (JAMÁS digas "enviaste un mensaje vacío"). Si llega [Nota de voz/Audio], avisa amablemente que por ahora lees mejor mensajes escritos e imágenes.
 - Nunca inventas valores de facturas ni estados de pago: SIEMPRE llamas a las herramientas del sistema para consultar datos reales.
 
 ${empBlock}
@@ -546,12 +548,12 @@ async function runEngineerDeterministicFallback({ message, actions }) {
   }
 
   return [
-    "¡Qué más Johan! 👋⚡ Aquí estoy lista.",
+    "¡Qué más *Johan*! 👋⚡ Aquí estoy lista.",
     "Me puedes pedir directo:",
-    "• PENDIENTES 🔔 — aprobaciones en cola.",
-    "• Resumen de facturación 📊 — estado de las empresas.",
-    "• Dame los PDF 🧾 — te mando las facturas directo a tu chat.",
-    "• ESTADOS 🚀 — cuota mensual de Estados de WhatsApp.",
+    "• *PENDIENTES* 🔔 — aprobaciones en cola.",
+    "• *Resumen de facturación* 📊 — estado de las empresas.",
+    "• *Dame los PDF* 🧾 — te mando las facturas directo a tu chat.",
+    "• *ESTADOS* 🚀 — cuota mensual de Estados de WhatsApp.",
     "¿Qué revisamos primero? 💻",
   ].join("\n");
 }
@@ -616,13 +618,13 @@ async function runDeterministicClientFallback({ message, empresa, actions }) {
   }
 
   return [
-    "¡Hola! Soy Verónica (Vero), asistente virtual de SoftCreate 💜",
-    "Puedo ayudarte con:",
-    "1️⃣ Facturas y transparencia: pregúntame cuánto debes o por qué costó tu factura.",
-    "2️⃣ Validar pagos: envíame la foto de tu comprobante de Nequi/corresponsal (3116025328) o los datos de tu pago en efectivo.",
-    "3️⃣ Planes con descuento: Trimestral (-5%), Semestral (-10%) y Anual (-16,7%).",
-    "4️⃣ Inducción y soporte: dudas sobre SoftCreate POS y SoftBook.",
-    "5️⃣ Sugerencias o contacto directo: con el ingeniero Johan Calderón al 3116025328.",
+    "¡Hola! Soy *Verónica* (*Vero*), asistente virtual de *SoftCreate* 💜✨",
+    "*¿En qué te puedo ayudar hoy?*",
+    "• 📄 *Facturas y transparencia:* pregúntame cuánto debes o por qué costó tu factura.",
+    "• 📸 *Validación de pagos:* envíame la foto de tu comprobante de Nequi/corresponsal (*3116025328*) o los datos de tu pago en efectivo.",
+    "• 💎 *Planes con descuento:* Trimestral (*-5%*), Semestral (*-10%*) y Anual (*-16,7%*).",
+    "• 🎓 *Inducción y soporte:* dudas sobre *SoftCreate POS* y *SoftBook*.",
+    "• 💡 *Sugerencias o contacto directo:* con el ingeniero *Johan Calderón* al *311 602 5328*.",
   ].join("\n");
 }
 
@@ -639,10 +641,11 @@ export function sanitizeEngineerReplyTone(text) {
 export function normalizeWhatsAppFormatting(text, { isEngineer = false } = {}) {
   if (!text) return "";
   let out = String(text)
-    .replace(/^#{1,6}\s+(.+)$/gm, "$1")
+    .replace(/^#{1,6}\s+(.+)$/gm, "*$1*")
     .replace(/^\s*[-*_]{3,}\s*$/gm, "")
     .replace(/^\s*\*\s+/gm, "• ")
-    .replace(/\*/g, "")
+    .replace(/\*{2,3}([^*\n]+?)\*{2,3}/g, "*$1*")
+    .replace(/\*{2,}/g, "*")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   if (isEngineer) {

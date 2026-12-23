@@ -173,6 +173,13 @@ function normalizeStatusMediaMime(mimeRaw: string, fileNameRaw: string, isVideo:
   return { mime: "image/jpeg", ext: "jpg", categoria: "imagen" };
 }
 
+const IGNORED_GREENAPI_MESSAGE_TYPES = new Set([
+  "reactionMessage",
+  "deletedMessage",
+  "editedMessage",
+  "pollUpdateMessage",
+]);
+
 function extractInboundGreenApi(payload: any) {
   const chatId = String(payload?.senderData?.chatId || "");
   const isDirect = chatId.endsWith("@c.us");
@@ -185,12 +192,23 @@ function extractInboundGreenApi(payload: any) {
   ).trim();
   const msgData = payload?.messageData || {};
   const typeMessage = String(msgData?.typeMessage || "");
-  const textBody = String(
+  const isIgnoredType = IGNORED_GREENAPI_MESSAGE_TYPES.has(typeMessage);
+  const isSticker = typeMessage === "stickerMessage";
+  const isAudio = typeMessage === "audioMessage" || typeMessage === "pttMessage";
+  let textBody = String(
     msgData?.textMessageData?.textMessage ||
       msgData?.extendedTextMessageData?.text ||
       msgData?.fileMessageData?.caption ||
       "",
   ).trim();
+  if (!textBody) {
+    if (isSticker) textBody = "[Sticker]";
+    else if (isAudio) textBody = "[Nota de voz/Audio]";
+    else if (typeMessage === "locationMessage") textBody = "[Ubicación compartida]";
+    else if (typeMessage === "contactMessage" || typeMessage === "contactsArrayMessage") {
+      textBody = "[Contacto compartido]";
+    }
+  }
   const downloadUrl = String(msgData?.fileMessageData?.downloadUrl || "").trim();
   const mimeType = String(msgData?.fileMessageData?.mimeType || "").trim();
   const fileName = String(msgData?.fileMessageData?.fileName || "").trim();
@@ -204,6 +222,9 @@ function extractInboundGreenApi(payload: any) {
 
   return {
     isDirect,
+    isIgnoredType,
+    isSticker,
+    isAudio,
     chatId,
     fromDigits,
     contactName,
@@ -215,9 +236,11 @@ function extractInboundGreenApi(payload: any) {
       mimeType ||
       (isVideo
         ? "video/mp4"
-        : typeMessage === "imageMessage"
-          ? "image/jpeg"
-          : "application/octet-stream"),
+        : isSticker
+          ? "image/webp"
+          : typeMessage === "imageMessage"
+            ? "image/jpeg"
+            : "application/octet-stream"),
     fileName,
     isImageOrPdf,
     isVideo,
@@ -402,7 +425,7 @@ async function findEmpresaByPhoneOrName(
   if (last10.length === 10) {
     const { data: emps } = await supabase
       .from("empresa")
-      .select("id, nombre, correo, id_fiscal, telefono_celular");
+      .select("id, nombre, correo, id_fiscal, telefono_celular, id_usuario");
     const exactEmp = (emps || []).find(
       (e: any) =>
         String(e.telefono_celular || "").replace(/\D/g, "").slice(-10) === last10,
@@ -411,7 +434,7 @@ async function findEmpresaByPhoneOrName(
 
     const { data: users } = await supabase
       .from("usuarios")
-      .select("id, telefono, asignacion_sucursal(sucursales(id_empresa))");
+      .select("id, nombres, telefono, asignacion_sucursal(sucursales(id_empresa))");
     const matchedUser = (users || []).find(
       (u: any) => String(u.telefono || "").replace(/\D/g, "").slice(-10) === last10,
     );
@@ -420,6 +443,10 @@ async function findEmpresaByPhoneOrName(
     if (idEmpFromUser) {
       const found = (emps || []).find((e: any) => Number(e.id) === Number(idEmpFromUser));
       if (found) return found;
+    }
+    if (matchedUser?.id) {
+      const ownerEmp = (emps || []).find((e: any) => Number(e.id_usuario) === Number(matchedUser.id));
+      if (ownerEmp) return ownerEmp;
     }
   }
 
@@ -585,19 +612,52 @@ serve(async (req) => {
 
     let inbound: any;
     if (isSimulatedRequest) {
-      const simIsVideo = Boolean(payload.is_video || /video\/mp4|\.mp4$/i.test(String(payload.image_mime || payload.file_name || "")));
+      const simIsSticker = Boolean(
+        payload.is_sticker || payload.type_message === "stickerMessage",
+      );
+      const simIsAudio = Boolean(
+        payload.is_audio ||
+          payload.type_message === "audioMessage" ||
+          payload.type_message === "pttMessage",
+      );
+      const simIsVideo = Boolean(
+        !simIsSticker &&
+          !simIsAudio &&
+          (payload.is_video ||
+            /video\/mp4|\.mp4$/i.test(String(payload.image_mime || payload.file_name || ""))),
+      );
+      const simText = String(payload.message || "").trim() ||
+        (simIsSticker ? "[Sticker]" : simIsAudio ? "[Nota de voz/Audio]" : "");
       inbound = {
         isDirect: true,
+        isIgnoredType: IGNORED_GREENAPI_MESSAGE_TYPES.has(String(payload.type_message || "")),
+        isSticker: simIsSticker,
+        isAudio: simIsAudio,
         chatId: `${normalizarTelefonoColombia(payload.from_phone)}@c.us`,
         fromDigits: normalizarTelefonoColombia(payload.from_phone),
         contactName: String(payload.contact_name || "Contacto Prueba"),
         idMessage: String(payload.id_message || `SIM_${Date.now()}_${Math.floor(Math.random() * 10000)}`),
-        typeMessage: simIsVideo ? "videoMessage" : (payload.image_base64 || payload.download_url) ? "imageMessage" : "textMessage",
-        textBody: String(payload.message || "").trim(),
+        typeMessage: simIsSticker
+          ? "stickerMessage"
+          : simIsAudio
+            ? "pttMessage"
+            : simIsVideo
+              ? "videoMessage"
+              : (payload.image_base64 || payload.download_url)
+                ? "imageMessage"
+                : String(payload.type_message || "textMessage"),
+        textBody: simText,
         downloadUrl: String(payload.download_url || "").trim(),
-        mimeType: String(payload.image_mime || (simIsVideo ? "video/mp4" : "image/jpeg")),
-        fileName: String(payload.file_name || (simIsVideo ? "estado.mp4" : "comprobante.jpg")),
-        isImageOrPdf: !simIsVideo && Boolean(payload.image_base64 || payload.download_url),
+        mimeType: String(
+          payload.image_mime ||
+            (simIsVideo ? "video/mp4" : simIsSticker ? "image/webp" : "image/jpeg"),
+        ),
+        fileName: String(
+          payload.file_name ||
+            (simIsVideo ? "estado.mp4" : simIsSticker ? "sticker.webp" : "comprobante.jpg"),
+        ),
+        isImageOrPdf:
+          !simIsVideo && !simIsSticker && !simIsAudio && Boolean(payload.image_base64 || payload.download_url),
         isVideo: simIsVideo,
         inlineImageBase64: payload.image_base64 || "",
       };
@@ -610,6 +670,10 @@ serve(async (req) => {
       if (!inbound.isDirect || !inbound.fromDigits) {
         return json({ ok: true, ignored: "non_direct_or_missing_sender" }, 200);
       }
+    }
+
+    if (inbound.isIgnoredType) {
+      return json({ ok: true, ignored: inbound.typeMessage || "ignored_type" }, 200);
     }
 
     // Evitar responderse a sí misma
@@ -688,20 +752,31 @@ serve(async (req) => {
 
       if (conversacion?.id) {
         const hasMedia = Boolean(inbound.isImageOrPdf || inbound.isVideo);
-        const { data: insMsg } = await supabase
+        const tipoMensajeDb = hasMedia
+          ? "image"
+          : inbound.isSticker
+            ? "sticker"
+            : inbound.isAudio
+              ? "audio"
+              : "text";
+        const { data: insMsg, error: insErr } = await supabase
           .from("veronica_mensajes")
           .insert({
             id_conversacion: conversacion.id,
             greenapi_message_id: inbound.idMessage || null,
             direccion: "inbound",
-            tipo_mensaje: hasMedia ? "image" : "text",
+            tipo_mensaje: tipoMensajeDb,
             contenido:
               inbound.textBody ||
               (inbound.isVideo
                 ? "[Video adjunto]"
                 : inbound.isImageOrPdf
                   ? "[Comprobante/Imagen adjunta]"
-                  : "[Mensaje]"),
+                  : inbound.isSticker
+                    ? "[Sticker]"
+                    : inbound.isAudio
+                      ? "[Nota de voz/Audio]"
+                      : "[Mensaje]"),
             media_url: inbound.downloadUrl || null,
             reply_state: "pending",
             metadata: {
@@ -713,38 +788,48 @@ serve(async (req) => {
           })
           .select("id")
           .single();
+        if (insErr) {
+          if (insErr.code === "23505") {
+            return json({ ok: true, duplicate: true }, 200);
+          }
+          throw new Error(`Error guardando mensaje entrante: ${insErr.message}`);
+        }
         insertedInboundId = insMsg?.id || null;
       }
     }
 
     // =========================================================================
     // VENTANA DE DEBOUNCE (8 SEGUNDOS) + AGRUPACIÓN ATÓMICA DE RÁFAGAS HUMANAS
-    // Si el usuario escribe 2, 3 o más mensajes seguidos en <= 8 segundos,
-    // los primeros webhooks ceden ('yielded') y el último agrupa TODOS como
-    // un único mensaje coherente para responder UNA sola vez.
+    // IMPORTANTE: Green API entrega los webhooks de forma SECUENCIAL (FIFO) y
+    // espera un HTTP 200 OK del mensaje #1 antes de enviar el mensaje #2.
+    // Por eso, en webhooks reales (o cuando async_background: true), guardamos
+    // el mensaje en BD, delegamos la espera de 8s + claim + IA a
+    // EdgeRuntime.waitUntil(...) y devolvemos HTTP 200 OK de inmediato (~100ms).
+    // Así los mensajes #2, #3, #4 llegan al instante y el último agrupa TODOS.
     // =========================================================================
     const shouldDebounce =
       !dryRunNoDb &&
       Boolean(conversacion?.id) &&
       Boolean(insertedInboundId) &&
-      (!isSimulatedRequest || Boolean(payload?.use_debounce));
+      (!isSimulatedRequest || Boolean(payload?.use_debounce) || Boolean(payload?.async_background));
 
+    const cfgSeconds = Number(dbCfg.debounce_segundos);
+    const defaultWaitMs = Number.isFinite(cfgSeconds) && cfgSeconds >= 0
+      ? Math.min(30, cfgSeconds) * 1000
+      : 8000;
+    const waitMs =
+      payload?.debounce_ms_override !== undefined
+        ? Math.max(0, Math.min(30000, Number(payload.debounce_ms_override) || 0))
+        : defaultWaitMs;
+
+    async function executeDebouncedTurn(): Promise<Response> {
     if (shouldDebounce) {
-      const cfgSeconds = Number(dbCfg.debounce_segundos);
-      const defaultWaitMs = Number.isFinite(cfgSeconds) && cfgSeconds >= 0
-        ? Math.min(30, cfgSeconds) * 1000
-        : 8000;
-      const waitMs =
-        payload?.debounce_ms_override !== undefined
-          ? Math.max(0, Math.min(30000, Number(payload.debounce_ms_override) || 0))
-          : defaultWaitMs;
-
       if (waitMs > 0) {
         await sleepMs(waitMs);
       }
 
       let lease: any = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 12; attempt++) {
         const { data: claimData, error: claimErr } = await supabase.rpc(
           "veronica_claim_reply_batch",
           {
@@ -811,7 +896,7 @@ serve(async (req) => {
         .select("id, direccion, contenido, created_at")
         .eq("id_conversacion", conversacion.id)
         .order("created_at", { ascending: false })
-        .limit(14);
+        .limit(25);
       const excludeSet = new Set(
         batchedMessageIds.length > 0
           ? batchedMessageIds
@@ -3473,6 +3558,43 @@ serve(async (req) => {
       replyText: turnResult.replyText,
       ...(isSimulatedRequest ? { mockLog } : {}),
     });
+    } // end executeDebouncedTurn
+
+    const runInBackground =
+      shouldDebounce && (!isSimulatedRequest || Boolean(payload?.async_background));
+
+    if (runInBackground) {
+      const bgTask = executeDebouncedTurn().catch(async (bgErr: any) => {
+        console.error("[veronica-webhook] background error:", bgErr?.message || bgErr);
+        if (claimUuid && supabaseRef) {
+          try {
+            await supabaseRef.rpc("veronica_finish_reply_batch", {
+              p_claim: claimUuid,
+              p_final_state: "error",
+            });
+          } catch {
+            // silencioso
+          }
+          claimUuid = null;
+        }
+      });
+      const runtime = (globalThis as any).EdgeRuntime;
+      if (runtime && typeof runtime.waitUntil === "function") {
+        runtime.waitUntil(bgTask);
+      }
+      return json(
+        {
+          ok: true,
+          queued: true,
+          asyncBackground: true,
+          messageId: insertedInboundId,
+          debounceMs: waitMs,
+        },
+        200,
+      );
+    }
+
+    return await executeDebouncedTurn();
   } catch (err: any) {
     if (claimUuid && supabaseRef) {
       try {

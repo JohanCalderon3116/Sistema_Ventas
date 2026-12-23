@@ -16,6 +16,18 @@ export function stripWhatsAppAsterisks(text) {
     .trim();
 }
 
+export function formatWhatsAppChatText(text) {
+  if (!text) return "";
+  return String(text)
+    .replace(/^#{1,6}\s+(.+)$/gm, "*$1*")
+    .replace(/^\s*[-*_]{3,}\s*$/gm, "")
+    .replace(/^\s*\*\s+/gm, "• ")
+    .replace(/\*{2,3}([^*\n]+?)\*{2,3}/g, "*$1*")
+    .replace(/\*{2,}/g, "*")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function normalizeChatId(phoneRaw) {
   const digits = String(phoneRaw || "").replace(/\D/g, "");
   if (!digits) return "";
@@ -146,7 +158,7 @@ export function createGreenApiClient({
 
     async sendTextMessage({ toPhone, message, quotedMessageId = "" }) {
       const chatId = normalizeChatId(toPhone);
-      const cleanMessage = stripWhatsAppAsterisks(message);
+      const cleanMessage = formatWhatsAppChatText(message);
       if (!chatId || !cleanMessage) {
         return { ok: false, error: "MISSING_PHONE_OR_MESSAGE" };
       }
@@ -167,7 +179,7 @@ export function createGreenApiClient({
 
     async sendFileByUrl({ toPhone, urlFile, fileName, caption = "" }) {
       const chatId = normalizeChatId(toPhone);
-      const cleanCaption = stripWhatsAppAsterisks(caption).slice(0, 1024);
+      const cleanCaption = formatWhatsAppChatText(caption).slice(0, 1024);
       if (!chatId || !urlFile || !fileName) {
         return { ok: false, error: "MISSING_FILE_URL_PARAMS" };
       }
@@ -192,7 +204,7 @@ export function createGreenApiClient({
 
     async sendFileByUpload({ toPhone, fileBytes, mimeType = "application/pdf", fileName, caption = "" }) {
       const chatId = normalizeChatId(toPhone);
-      const cleanCaption = stripWhatsAppAsterisks(caption).slice(0, 1024);
+      const cleanCaption = formatWhatsAppChatText(caption).slice(0, 1024);
       if (!chatId || !fileBytes || !fileName) {
         return { ok: false, error: "MISSING_FILE_UPLOAD_PARAMS" };
       }
