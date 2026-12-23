@@ -430,3 +430,15 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/enviar-cierre-caja/deno.json"
 entrypoint = "./functions/enviar-cierre-caja/index.ts"
+
+[functions.veronica-webhook]
+enabled = true
+verify_jwt = false
+import_map = "./functions/veronica-webhook/deno.json"
+entrypoint = "./functions/veronica-webhook/index.ts"
+
+[functions.publicar-estados-whatsapp]
+enabled = true
+verify_jwt = false
+import_map = "./functions/publicar-estados-whatsapp/deno.json"
+entrypoint = "./functions/publicar-estados-whatsapp/index.ts"

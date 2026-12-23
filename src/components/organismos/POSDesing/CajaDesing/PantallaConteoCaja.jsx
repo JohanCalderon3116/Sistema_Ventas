@@ -52,93 +52,96 @@ export const PantallaConteoCaja = () => {
   return (
     <Container>
       <Toaster richColors />
-      <VolverBtn funcion={() => setStateConteoCaja(false)} />
-      <ModalChristmasOverlayBanner
-        character="snowman"
-        speech="¡Que cuadre perfecto!"
-      />
-      <span className="title">Efectivo esperado en caja</span>
-      <span className="amount">
-        {FormatearNumeroDinero(
-          totalEfectivoTotalCaja,
-          dataempresa?.currency,
-          dataempresa?.iso,
+      <InnerContent>
+        <VolverBtn funcion={() => setStateConteoCaja(false)} />
+        <ModalChristmasOverlayBanner
+          character="snowman"
+          speech="¡Que cuadre perfecto!"
+        />
+        <span className="title">Efectivo esperado en caja</span>
+        <span className="amount">
+          {FormatearNumeroDinero(
+            totalEfectivoTotalCaja,
+            dataempresa?.currency,
+            dataempresa?.iso,
+          )}
+        </span>
+        {isPending ? (
+          <LoaderContainer>
+            <span className="loading-text">Cerrando turno...</span>
+            <BarLoader color={ACCENT.primary} width={180} />
+          </LoaderContainer>
+        ) : (
+          <form onSubmit={handleSubmit(handleSub)}>
+            <section className="area1">
+              <span className="question">
+                ¿Cuánto efectivo hay en la caja física?
+              </span>
+              <InputText2>
+                <input
+                  type="number"
+                  className="form__field"
+                  {...register("montoreal", {
+                    required: true,
+                    onChange: (e) =>
+                      setMontoEfectivo(parseFloat(e.target.value) || 0),
+                  })}
+                />
+                {errors.montoreal?.type === "required" && <p>Campo requerido</p>}
+              </InputText2>
+              <Divider />
+              <span className="diferencia">
+                Diferencia:
+                <strong className={diferencia === 0 ? "correcta" : "incorrecta"}>
+                  {FormatearNumeroDinero(
+                    diferencia,
+                    dataempresa?.currency,
+                    dataempresa?.iso,
+                  )}
+                </strong>
+              </span>
+              <article className="contentbtn">
+                <Btn1
+                  titulo="Cerrar turno"
+                  color="255,255,255"
+                  border="1px"
+                  bgcolor="#18181B"
+                />
+              </article>
+            </section>
+          </form>
         )}
-      </span>
-      {isPending ? (
-        <LoaderContainer>
-          <span className="loading-text">Cerrando turno...</span>
-          <BarLoader color={ACCENT.primary} width={180} />
-        </LoaderContainer>
-      ) : (
-        <form onSubmit={handleSubmit(handleSub)}>
-          <section className="area1">
-            <span className="question">
-              ¿Cuánto efectivo hay en la caja física?
-            </span>
-            <InputText2>
-              <input
-                type="number"
-                className="form__field"
-                {...register("montoreal", {
-                  required: true,
-                  onChange: (e) =>
-                    setMontoEfectivo(parseFloat(e.target.value) || 0),
-                })}
-              />
-              {errors.montoreal?.type === "required" && <p>Campo requerido</p>}
-            </InputText2>
-            <Divider />
-            <span className="diferencia">
-              Diferencia:
-              <strong className={diferencia === 0 ? "correcta" : "incorrecta"}>
-                {FormatearNumeroDinero(
-                  diferencia,
-                  dataempresa?.currency,
-                  dataempresa?.iso,
-                )}
-              </strong>
-            </span>
-            <article className="contentbtn">
-              <Btn1
-                titulo="Cerrar turno"
-                color="255,255,255"
-                border="1px"
-                bgcolor="#18181B"
-              />
-            </article>
-          </section>
-        </form>
-      )}
-      <span
-        className="anuncio"
-        style={{
-          color: anuncioColor,
-        }}
-      >
-        {anuncioMensaje}
-      </span>
+        <span
+          className="anuncio"
+          style={{
+            color: anuncioColor,
+          }}
+        >
+          {anuncioMensaje}
+        </span>
+      </InnerContent>
     </Container>
   );
 };
 
 const Container = styled.div`
-  position: absolute;
+  position: fixed;
   inset: 0;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   width: 100%;
   box-sizing: border-box;
   background-color: ${({ theme }) => theme.bgtotal};
   color: ${({ theme }) => theme.text};
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
   padding: 25px;
   overflow-y: auto;
   overflow-x: hidden;
-  z-index: 10;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  z-index: 60;
   text-align: center;
   &::before {
     content: "";
@@ -216,6 +219,16 @@ const Container = styled.div`
     line-height: 1.5;
     margin-top: 5px;
   }
+`;
+
+const InnerContent = styled.div`
+  margin: auto 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 `;
 
 const Divider = styled.div`

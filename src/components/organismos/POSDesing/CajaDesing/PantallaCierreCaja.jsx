@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import styled, { useTheme } from "styled-components";
 import { VolverBtn } from "../../../moleculas/VolverBtn";
 import { Btn1 } from "../../../moleculas/Btn1";
@@ -62,6 +63,14 @@ export const PantallaCierreCaja = () => {
   const salidasDetalle =
     dataDetalleMovs?.filter((m) => m.tipo_movimiento === "salida") ?? [];
 
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
   if (isLoading) {
     return (
       <ConteinerLoader>
@@ -71,6 +80,10 @@ export const PantallaCierreCaja = () => {
         <BeatLoader color={theme.text} size={8} />
       </ConteinerLoader>
     );
+  }
+
+  if (stateConteoCaja) {
+    return <PantallaConteoCaja />;
   }
 
   return (
@@ -238,7 +251,6 @@ export const PantallaCierreCaja = () => {
         border="1px"
         bgcolor="#18181B"
       />
-      {stateConteoCaja && <PantallaConteoCaja />}
     </Container>
   );
 };
@@ -283,8 +295,11 @@ const Container = styled.div`
   inset: 0;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  isolation: isolate;
   box-sizing: border-box;
   padding: 36px 24px 48px;
   background-color: ${({ theme }) => theme.bgtotal};
@@ -481,6 +496,9 @@ const DetalleList = styled.ul`
 `;
 
 const ConteinerLoader = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -488,6 +506,8 @@ const ConteinerLoader = styled.div`
   gap: 8px;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
+  background-color: ${({ theme }) => theme.bgtotal};
   color: ${({ theme }) => theme.text};
   strong {
     font-size: 14px;

@@ -10,6 +10,10 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.env
+.env.local
+.env.*.local
+supabase/functions/.env
 *.local
 
 # Editor directories and files
@@ -22,6 +26,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-whatsapp-service/node_modules
-whatsapp-service/auth_info_baileys
-whatsapp-service/historial_envios.json
+
+.env
