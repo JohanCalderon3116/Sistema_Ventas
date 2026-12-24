@@ -61,14 +61,17 @@ function toGeminiContents(messages) {
       }
       if (parts.length === 0) continue;
       const prev = contents[contents.length - 1];
-      if (
-        prev &&
-        prev.role === "user" &&
-        parts.length === 1 &&
-        typeof parts[0].text === "string" &&
-        prev.parts.every((p) => typeof p.text === "string")
-      ) {
-        prev.parts[0].text = `${prev.parts[0].text}\n${parts[0].text}`;
+      if (prev && prev.role === "user") {
+        if (
+          parts.length === 1 &&
+          typeof parts[0].text === "string" &&
+          prev.parts.length > 0 &&
+          typeof prev.parts[prev.parts.length - 1].text === "string"
+        ) {
+          prev.parts[prev.parts.length - 1].text = `${prev.parts[prev.parts.length - 1].text}\n${parts[0].text}`;
+        } else {
+          prev.parts.push(...parts);
+        }
       } else {
         contents.push({ role: "user", parts });
       }
@@ -348,7 +351,7 @@ export function createGroqProvider({
 export function createVeronicaAiRouter({
   geminiApiKey = "",
   groqApiKey = "",
-  geminiModels = ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.5-flash"],
+  geminiModels = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.5-flash"],
   groqModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
   allowGroqFallback = true,
   fetchImpl = globalThis.fetch,

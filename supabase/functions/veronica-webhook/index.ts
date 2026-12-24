@@ -43,6 +43,7 @@ import {
 } from "../_shared/greenapi.js";
 import { createVeronicaAiRouter } from "../_shared/ai_providers.js";
 import {
+  classifyAndInspectInboundImage,
   evaluatePaymentReceipt,
   extractPaymentReceiptWithVision,
 } from "../_shared/payment_validator.js";
@@ -1346,221 +1347,439 @@ serve(async (req) => {
     });
 
     // =========================================================================
-    // FLUJO A: CLIENTE ENVIÓ IMAGEN/COMPROBANTE -> VALIDACIÓN VISIÓN
+    // HELPER MULTIMEDIA + VISIÓN IA (CLIENTES Y JOHAN)
+    // =========================================================================
+    async function downloadInboundImageForVision(): Promise<{
+      base64: string;
+      mimeType: string;
+      bytes: Uint8Array | null;
+    }> {
+      if (inbound.inlineImageBase64) {
+        return {
+          base64: String(inbound.inlineImageBase64),
+          mimeType: inbound.mimeType || "image/jpeg",
+          bytes: null,
+        };
+      }
+      let dlUrl = inbound.downloadUrl;
+      if (!dlUrl && inbound.idMessage) {
+        const dlRes = await greenClient.downloadFile({
+          chatId: inbound.chatId,
+          idMessage: inbound.idMessage,
+        });
+        if (dlRes.ok) dlUrl = dlRes.downloadUrl;
+      }
+      if (!dlUrl) {
+        return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: null };
+      }
+      try {
+        const fileRes = await fetch(dlUrl);
+        if (!fileRes.ok) {
+          return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: null };
+        }
+        const arr = new Uint8Array(await fileRes.arrayBuffer());
+        // Evitar adjuntar archivos excesivamente grandes en inlineData (> 8 MB)
+        if (arr.byteLength === 0 || arr.byteLength > 8 * 1024 * 1024) {
+          return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: arr };
+        }
+        const headerMime = (fileRes.headers.get("content-type") || "").split(";")[0].trim();
+        return {
+          base64: uint8ArrayToBase64(arr),
+          mimeType: headerMime || inbound.mimeType || "image/jpeg",
+          bytes: arr,
+        };
+      } catch {
+        return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: null };
+      }
+    }
+
+    function formatVisualSummary(cls: any): string {
+      if (!cls || typeof cls !== "object") return "";
+      const parts: string[] = [];
+      if (cls.sistema_detectado && cls.sistema_detectado !== "Desconocido") {
+        parts.push(`Sistema detectado: ${cls.sistema_detectado}`);
+      }
+      if (cls.pantalla_detectada) {
+        parts.push(`Pantalla detectada: ${cls.pantalla_detectada}`);
+      }
+      if (Array.isArray(cls.texto_clave_visible) && cls.texto_clave_visible.length > 0) {
+        parts.push(`Textos/botones visibles: ${cls.texto_clave_visible.slice(0, 20).join(" | ")}`);
+      }
+      if (cls.estado_actual) {
+        parts.push(`Estado actual en pantalla: ${cls.estado_actual}`);
+      }
+      if (cls.posible_error_o_faltante) {
+        parts.push(`Posible faltante o alerta: ${cls.posible_error_o_faltante}`);
+      }
+      if (cls.descripcion_detallada) {
+        parts.push(`Detalle visual: ${cls.descripcion_detallada}`);
+      }
+      return parts.join("\n");
+    }
+
+    let inboundImageForAgent: {
+      base64: string;
+      mimeType: string;
+      visualSummary?: string;
+    } | null = null;
+    let imageClassifiedAs: string | null = null;
+
+    // =========================================================================
+    // FLUJO A: CLIENTE ENVIÓ IMAGEN/PDF -> CLASIFICAR COMPROBANTE VS CAPTURA UI
     // =========================================================================
     if (!isEngineer && inbound.isImageOrPdf) {
-      let imageBase64 = inbound.inlineImageBase64 || "";
-      let mimeType = inbound.mimeType || "image/jpeg";
+      const downloaded = await downloadInboundImageForVision();
+      const imageBase64 = downloaded.base64;
+      const mimeType = downloaded.mimeType || "image/jpeg";
+      const normCaption = normalizeSearchText(inbound.textBody);
+      const captionMentionsPayment =
+        /\b(pague|pagado|pago|comprobante|nequi|daviplata|transferencia|consignacion|corresponsal|soporte\s+de\s+pago|ya\s+consigne|ya\s+transferi)\b/.test(
+          normCaption,
+        );
+      const captionMentionsHelpUi =
+        /\b(estoy\s+aca|estoy\s+aqui|que\s+hago|como\s+hago|como\s+se|ayuda|no\s+me\s+deja|no\s+puedo|error|pantalla|boton|fiado|credito|venta|caja|inventario|cita|sofia|producto|cliente|impresora|ticket|descuento|abono)\b/.test(
+          normCaption,
+        );
 
-      if (!imageBase64) {
-        let dlUrl = inbound.downloadUrl;
-        if (!dlUrl && inbound.idMessage) {
-          const dlRes = await greenClient.downloadFile({
-            chatId: inbound.chatId,
-            idMessage: inbound.idMessage,
-          });
-          if (dlRes.ok) dlUrl = dlRes.downloadUrl;
+      const clsRes = imageBase64
+        ? await classifyAndInspectInboundImage({
+            imageBase64,
+            mimeType,
+            caption: inbound.textBody,
+            aiRouter,
+          })
+        : { ok: false, result: null, error: "NO_IMAGE_BYTES" };
+
+      const classified = clsRes.ok ? clsRes.result : null;
+      imageClassifiedAs = classified?.tipo_imagen || null;
+
+      let treatAsPaymentReceipt = false;
+      if (classified?.tipo_imagen === "comprobante_pago") {
+        treatAsPaymentReceipt = true;
+      } else if (classified?.tipo_imagen === "captura_pantalla_sistema") {
+        treatAsPaymentReceipt = false;
+      } else if (classified?.tipo_imagen === "otra_imagen") {
+        treatAsPaymentReceipt = captionMentionsPayment;
+      } else {
+        // Fallback si el clasificador falló: priorizar soporte si el texto pregunta cómo usar el sistema
+        treatAsPaymentReceipt = captionMentionsPayment || (!captionMentionsHelpUi && Boolean(ultimaFactura));
+      }
+
+      if (!treatAsPaymentReceipt) {
+        if (imageBase64) {
+          inboundImageForAgent = {
+            base64: imageBase64,
+            mimeType,
+            visualSummary: formatVisualSummary(classified),
+          };
         }
-        if (dlUrl) {
-          const fileRes = await fetch(dlUrl);
-          if (fileRes.ok) {
-            const arr = new Uint8Array(await fileRes.arrayBuffer());
-            imageBase64 = uint8ArrayToBase64(arr);
-            mimeType = fileRes.headers.get("content-type") || mimeType;
-            if (!dryRunNoDb) {
-              const ext = mimeType.includes("png")
-                ? "png"
-                : mimeType.includes("pdf")
-                  ? "pdf"
-                  : "jpg";
-              try {
-                await supabase.storage
-                  .from("facturas-comprobantes")
-                  .upload(
-                    `comprobantes/${inbound.fromDigits}_${Date.now()}.${ext}`,
-                    arr,
-                    { contentType: mimeType, upsert: true },
-                  );
-              } catch {
-                // silencioso
-              }
-            }
+      } else {
+        if (!dryRunNoDb && downloaded.bytes) {
+          const ext = mimeType.includes("png")
+            ? "png"
+            : mimeType.includes("pdf")
+              ? "pdf"
+              : "jpg";
+          try {
+            await supabase.storage
+              .from("facturas-comprobantes")
+              .upload(
+                `comprobantes/${inbound.fromDigits}_${Date.now()}.${ext}`,
+                downloaded.bytes,
+                { contentType: mimeType, upsert: true },
+              );
+          } catch {
+            // silencioso
           }
         }
-      }
 
-      const facturaPendiente =
-        ultimaFactura && ["pendiente", "en_revision"].includes(ultimaFactura.estado)
-          ? ultimaFactura
-          : null;
+        const facturaPendiente =
+          ultimaFactura && ["pendiente", "en_revision"].includes(ultimaFactura.estado)
+            ? ultimaFactura
+            : null;
 
-      const visionRes = await extractPaymentReceiptWithVision({
-        imageBase64,
-        mimeType,
-        caption: inbound.textBody,
-        aiRouter,
-      });
+        const visionRes =
+          classified?.comprobante_extraido && typeof classified.comprobante_extraido === "object"
+            ? {
+                ok: true,
+                extracted: classified.comprobante_extraido,
+                providerUsed: clsRes.providerUsed || "gemini",
+                error: null,
+              }
+            : await extractPaymentReceiptWithVision({
+                imageBase64,
+                mimeType,
+                caption: inbound.textBody,
+                aiRouter,
+              });
 
-      const refCandidate = String(visionRes?.extracted?.referencia_unica || "")
-        .trim()
-        .toUpperCase()
-        .replace(/\s+/g, "");
-      let referenciaYaUsada = false;
-      if (refCandidate && refCandidate.length >= 4) {
-        const { data: dupPago } = await supabase
-          .from("suscripcion_pagos")
-          .select("id")
-          .ilike("referencia_unica", refCandidate)
-          .in("estado", ["aprobado_auto", "aprobado_manual"])
-          .limit(1)
-          .maybeSingle();
-        referenciaYaUsada = Boolean(dupPago);
-      }
+        const refCandidate = String(visionRes?.extracted?.referencia_unica || "")
+          .trim()
+          .toUpperCase()
+          .replace(/\s+/g, "");
+        let referenciaYaUsada = false;
+        if (refCandidate && refCandidate.length >= 4) {
+          const { data: dupPago } = await supabase
+            .from("suscripcion_pagos")
+            .select("id")
+            .ilike("referencia_unica", refCandidate)
+            .in("estado", ["aprobado_auto", "aprobado_manual"])
+            .limit(1)
+            .maybeSingle();
+          referenciaYaUsada = Boolean(dupPago);
+        }
 
-      const evaluation = evaluatePaymentReceipt({
-        extracted: visionRes.extracted,
-        facturaPendiente,
-        nequiDestino: greenCfg.nequiDestino,
-        referenciaYaUsada,
-      });
+        const evaluation = evaluatePaymentReceipt({
+          extracted: visionRes.extracted,
+          facturaPendiente,
+          nequiDestino: greenCfg.nequiDestino,
+          referenciaYaUsada,
+        });
 
-      if (evaluation.approved && facturaPendiente && empresa) {
-        if (!dryRunNoDb) {
-          await supabase.from("suscripcion_pagos").insert({
-            id_factura: facturaPendiente.id,
-            id_empresa: empresa.id,
-            metodo: evaluation.normalized.metodo,
-            monto_cop: evaluation.normalized.montoCop,
-            referencia_unica: evaluation.normalized.referenciaUnica,
-            cuenta_destino: evaluation.normalized.cuentaDestino,
-            fecha_comprobante: evaluation.normalized.fechaComprobante,
-            telefono_remitente: `+${inbound.fromDigits}`,
-            comprobante_url: inbound.downloadUrl || null,
-            validacion_ia_json: visionRes.extracted || {},
-            estado: "aprobado_auto",
-            aprobado_por: "veronica_vision",
+        if (evaluation.approved && facturaPendiente && empresa) {
+          if (!dryRunNoDb) {
+            await supabase.from("suscripcion_pagos").insert({
+              id_factura: facturaPendiente.id,
+              id_empresa: empresa.id,
+              metodo: evaluation.normalized.metodo,
+              monto_cop: evaluation.normalized.montoCop,
+              referencia_unica: evaluation.normalized.referenciaUnica,
+              cuenta_destino: evaluation.normalized.cuentaDestino,
+              fecha_comprobante: evaluation.normalized.fechaComprobante,
+              telefono_remitente: `+${inbound.fromDigits}`,
+              comprobante_url: inbound.downloadUrl || null,
+              validacion_ia_json: visionRes.extracted || {},
+              estado: "aprobado_auto",
+              aprobado_por: "veronica_vision",
+            });
+          }
+
+          const paidResult = await finalizeInvoicePayment({
+            factura: facturaPendiente,
+            empresaObj: empresa,
+            telefonoDestino: inbound.fromDigits,
+            metodoPago: evaluation.normalized.metodo.toUpperCase(),
+            referenciaPago: evaluation.normalized.referenciaUnica,
+            aprobadoPor: "veronica_vision",
+          });
+
+          await greenClient.sendTextMessage({
+            toPhone: greenCfg.engineerPhone,
+            message: `✅ Pago validado en automático, Johan 🧾⚡\n• Empresa: ${empresa.nombre}\n• Factura: ${facturaPendiente.numero_factura}\n• Valor: ${formatCOP(evaluation.normalized.montoCop)} COP\n• Método: ${evaluation.normalized.metodo.toUpperCase()} | Ref: ${evaluation.normalized.referenciaUnica}\nYa quedó PAGADA y le envié el PDF sellado al cliente 🚀`,
+          });
+
+          await finishBatch("sent");
+          return json({
+            ok: true,
+            batchedCount,
+            imageClassifiedAs: "comprobante_pago",
+            paymentValidation: "approved_auto",
+            evaluation,
+            replyText: paidResult.captionPagado,
+            ...(isSimulatedRequest ? { mockLog } : {}),
           });
         }
 
-        const paidResult = await finalizeInvoicePayment({
-          factura: facturaPendiente,
-          empresaObj: empresa,
-          telefonoDestino: inbound.fromDigits,
-          metodoPago: evaluation.normalized.metodo.toUpperCase(),
-          referenciaPago: evaluation.normalized.referenciaUnica,
-          aprobadoPor: "veronica_vision",
-        });
+        const codigo = makeApprovalCode("PAG");
+        let pagoId: number | null = null;
+        if (!dryRunNoDb) {
+          const { data: pagoRow } = await supabase
+            .from("suscripcion_pagos")
+            .insert({
+              id_factura: facturaPendiente?.id || null,
+              id_empresa: empresa?.id || null,
+              metodo: evaluation.normalized.metodo,
+              monto_cop: evaluation.normalized.montoCop,
+              referencia_unica: evaluation.normalized.referenciaUnica || null,
+              cuenta_destino: evaluation.normalized.cuentaDestino || null,
+              fecha_comprobante: evaluation.normalized.fechaComprobante || null,
+              telefono_remitente: `+${inbound.fromDigits}`,
+              comprobante_url: inbound.downloadUrl || null,
+              validacion_ia_json: visionRes.extracted || { error: visionRes.error },
+              estado: "pendiente_revision",
+              motivo_revision: evaluation.reasons.join(" | "),
+            })
+            .select("id")
+            .single();
+          pagoId = pagoRow?.id || null;
+
+          await supabase.from("softcreate_admin_approvals").insert({
+            codigo,
+            tipo: "pago_comprobante_revision",
+            id_empresa: empresa?.id || null,
+            id_factura: facturaPendiente?.id || null,
+            id_pago: pagoId,
+            telefono_cliente: inbound.fromDigits,
+            resumen: `Comprobante en revisión de ${empresa?.nombre || inbound.fromDigits}: ${evaluation.reasons[0] || "Revisar manualmente"}`,
+            detalles_json: {
+              evaluation,
+              extracted: visionRes.extracted,
+              downloadUrl: inbound.downloadUrl,
+            },
+            estado: "pendiente",
+          });
+        }
+
+        const msgJohan = [
+          `🔍 Johan — Comprobante para revisión manual [${codigo}] 🧾`,
+          `• Empresa: ${empresa?.nombre || "No identificada"} (+${inbound.fromDigits})`,
+          `• Factura: ${facturaPendiente ? `${facturaPendiente.numero_factura} (${formatCOP(facturaPendiente.saldo_pendiente_cop)} COP)` : "Sin factura pendiente"}`,
+          `• IA detectó: ${formatCOP(evaluation.normalized.montoCop)} | Destino ${evaluation.normalized.cuentaDestino || "N/A"} | Fecha ${evaluation.normalized.fechaComprobante || "N/A"} | Ref ${evaluation.normalized.referenciaUnica || "N/A"}`,
+          `• Motivo:`,
+          ...evaluation.reasons.map((r: string) => `  - ${r}`),
+          "",
+          `Responde SÍ ${codigo} para aprobar y mandar PDF PAGADO, o NO ${codigo} para rechazar ⚡`,
+        ].join("\n");
+
+        if (inbound.downloadUrl) {
+          await greenClient.sendFileByUrl({
+            toPhone: greenCfg.engineerPhone,
+            urlFile: inbound.downloadUrl,
+            fileName: inbound.fileName || `comprobante_${codigo}.jpg`,
+            caption: msgJohan,
+          });
+        } else {
+          await greenClient.sendTextMessage({
+            toPhone: greenCfg.engineerPhone,
+            message: msgJohan,
+          });
+        }
+
+        const replyClient = [
+          `📸 ¡Recibí tu comprobante, ${empresa?.nombre || inbound.contactName || "gracias"}!`,
+          `Para proteger tu pago, no pude aprobarlo automáticamente porque detecté lo siguiente:`,
+          ...evaluation.reasons.slice(0, 2).map((r: string) => `• ${r}`),
+          "",
+          `Ya se lo envié al ingeniero Johan Calderón (código ${codigo}) para confirmación manual. Apenas lo valide te enviaremos tu factura con sello PAGADO. Si deseas enviar una foto más nítida también puedes hacerlo por aquí 💜`,
+        ].join("\n");
 
         await greenClient.sendTextMessage({
-          toPhone: greenCfg.engineerPhone,
-          message: `✅ Pago validado en automático, Johan 🧾⚡\n• Empresa: ${empresa.nombre}\n• Factura: ${facturaPendiente.numero_factura}\n• Valor: ${formatCOP(evaluation.normalized.montoCop)} COP\n• Método: ${evaluation.normalized.metodo.toUpperCase()} | Ref: ${evaluation.normalized.referenciaUnica}\nYa quedó PAGADA y le envié el PDF sellado al cliente 🚀`,
+          toPhone: inbound.fromDigits,
+          message: replyClient,
         });
 
         await finishBatch("sent");
         return json({
           ok: true,
           batchedCount,
-          paymentValidation: "approved_auto",
+          imageClassifiedAs: "comprobante_pago",
+          paymentValidation: "escalated_to_johan",
+          codigo,
           evaluation,
-          replyText: paidResult.captionPagado,
+          replyText: replyClient,
           ...(isSimulatedRequest ? { mockLog } : {}),
         });
       }
+    }
 
-      const codigo = makeApprovalCode("PAG");
-      let pagoId: number | null = null;
-      if (!dryRunNoDb) {
-        const { data: pagoRow } = await supabase
-          .from("suscripcion_pagos")
-          .insert({
-            id_factura: facturaPendiente?.id || null,
-            id_empresa: empresa?.id || null,
-            metodo: evaluation.normalized.metodo,
-            monto_cop: evaluation.normalized.montoCop,
-            referencia_unica: evaluation.normalized.referenciaUnica || null,
-            cuenta_destino: evaluation.normalized.cuentaDestino || null,
-            fecha_comprobante: evaluation.normalized.fechaComprobante || null,
-            telefono_remitente: `+${inbound.fromDigits}`,
-            comprobante_url: inbound.downloadUrl || null,
-            validacion_ia_json: visionRes.extracted || { error: visionRes.error },
-            estado: "pendiente_revision",
-            motivo_revision: evaluation.reasons.join(" | "),
-          })
-          .select("id")
-          .single();
-        pagoId = pagoRow?.id || null;
-
-        await supabase.from("softcreate_admin_approvals").insert({
-          codigo,
-          tipo: "pago_comprobante_revision",
-          id_empresa: empresa?.id || null,
-          id_factura: facturaPendiente?.id || null,
-          id_pago: pagoId,
-          telefono_cliente: inbound.fromDigits,
-          resumen: `Comprobante en revisión de ${empresa?.nombre || inbound.fromDigits}: ${evaluation.reasons[0] || "Revisar manualmente"}`,
-          detalles_json: {
-            evaluation,
-            extracted: visionRes.extracted,
-            downloadUrl: inbound.downloadUrl,
-          },
-          estado: "pendiente",
-        });
+    // =========================================================================
+    // VISIÓN IA PARA JOHAN: Si Johan adjuntó una imagen/captura de pantalla
+    // (no video y no orden de subir estado), descargarla e inspeccionarla para
+    // que Verónica la VEA de verdad antes de responder.
+    // =========================================================================
+    if (isEngineer && inbound.isImageOrPdf && !inbound.isVideo) {
+      const downloaded = await downloadInboundImageForVision();
+      if (downloaded.base64) {
+        const normJohan = normalizeSearchText(inbound.textBody);
+        const isStatusMediaOrder = /\b(estado|estados|sube\s+esta|publica\s+esta|banco\s+de\s+estados)\b/.test(
+          normJohan,
+        );
+        let visualSummary = "";
+        if (!isStatusMediaOrder) {
+          const clsJohan = await classifyAndInspectInboundImage({
+            imageBase64: downloaded.base64,
+            mimeType: downloaded.mimeType,
+            caption: inbound.textBody,
+            aiRouter,
+          });
+          if (clsJohan.ok && clsJohan.result) {
+            imageClassifiedAs = clsJohan.result.tipo_imagen || null;
+            visualSummary = formatVisualSummary(clsJohan.result);
+          }
+        }
+        inboundImageForAgent = {
+          base64: downloaded.base64,
+          mimeType: downloaded.mimeType,
+          visualSummary,
+        };
       }
-
-      const msgJohan = [
-        `🔍 Johan — Comprobante para revisión manual [${codigo}] 🧾`,
-        `• Empresa: ${empresa?.nombre || "No identificada"} (+${inbound.fromDigits})`,
-        `• Factura: ${facturaPendiente ? `${facturaPendiente.numero_factura} (${formatCOP(facturaPendiente.saldo_pendiente_cop)} COP)` : "Sin factura pendiente"}`,
-        `• IA detectó: ${formatCOP(evaluation.normalized.montoCop)} | Destino ${evaluation.normalized.cuentaDestino || "N/A"} | Fecha ${evaluation.normalized.fechaComprobante || "N/A"} | Ref ${evaluation.normalized.referenciaUnica || "N/A"}`,
-        `• Motivo:`,
-        ...evaluation.reasons.map((r: string) => `  - ${r}`),
-        "",
-        `Responde SÍ ${codigo} para aprobar y mandar PDF PAGADO, o NO ${codigo} para rechazar ⚡`,
-      ].join("\n");
-
-      if (inbound.downloadUrl) {
-        await greenClient.sendFileByUrl({
-          toPhone: greenCfg.engineerPhone,
-          urlFile: inbound.downloadUrl,
-          fileName: inbound.fileName || `comprobante_${codigo}.jpg`,
-          caption: msgJohan,
-        });
-      } else {
-        await greenClient.sendTextMessage({
-          toPhone: greenCfg.engineerPhone,
-          message: msgJohan,
-        });
-      }
-
-      const replyClient = [
-        `📸 ¡Recibí tu comprobante, ${empresa?.nombre || inbound.contactName || "gracias"}!`,
-        `Para proteger tu pago, no pude aprobarlo automáticamente porque detecté lo siguiente:`,
-        ...evaluation.reasons.slice(0, 2).map((r: string) => `• ${r}`),
-        "",
-        `Ya se lo envié al ingeniero Johan Calderón (código ${codigo}) para confirmación manual. Apenas lo valide te enviaremos tu factura con sello PAGADO. Si deseas enviar una foto más nítida también puedes hacerlo por aquí 💜`,
-      ].join("\n");
-
-      await greenClient.sendTextMessage({
-        toPhone: inbound.fromDigits,
-        message: replyClient,
-      });
-
-      await finishBatch("sent");
-      return json({
-        ok: true,
-        batchedCount,
-        paymentValidation: "escalated_to_johan",
-        codigo,
-        evaluation,
-        replyText: replyClient,
-        ...(isSimulatedRequest ? { mockLog } : {}),
-      });
     }
 
     // =========================================================================
     // FLUJO B: ACCIONES / HERRAMIENTAS DE VERÓNICA (DUEÑO Y CLIENTES)
     // =========================================================================
     const actions = {
+      async consultarManualSistema(args: any = {}) {
+        const consulta = String(args?.consulta || "").trim();
+        const sistema = args?.sistema ? String(args.sistema).trim() : null;
+        const slugExacto = args?.slug_exacto ? String(args.slug_exacto).trim() : null;
+        const { data, error } = await supabase.rpc("veronica_buscar_conocimiento", {
+          p_consulta: consulta,
+          p_sistema: sistema,
+          p_slug: slugExacto,
+          p_limite: 3,
+        });
+        if (error) {
+          return { ok: false, error: error.message, resultados: [] };
+        }
+        const list = Array.isArray(data) ? data : [];
+        return {
+          ok: true,
+          total: list.length,
+          resultados: list,
+          ...(list.length === 0
+            ? {
+                sugerencia:
+                  "No hubo coincidencia directa con esas palabras; llama a listar_temas_manual_sistema para ver el índice completo de módulos y consultar por slug_exacto.",
+              }
+            : {}),
+        };
+      },
+
+      async listarTemasManualSistema(args: any = {}) {
+        const sistema = args?.sistema ? String(args.sistema).trim() : null;
+        const { data, error } = await supabase.rpc("veronica_listar_modulos_conocimiento", {
+          p_sistema: sistema,
+        });
+        if (error) {
+          return { ok: false, error: error.message, temas: [] };
+        }
+        return {
+          ok: true,
+          temas: Array.isArray(data) ? data : [],
+        };
+      },
+
+      async enviarGuiaVisual(args: any = {}) {
+        const slug = String(args?.slug || "").trim();
+        if (!slug) return { ok: false, error: "FALTA_SLUG" };
+        const { data: row } = await supabase
+          .from("veronica_conocimiento_sistema")
+          .select("slug, titulo, captura_guia_url, captura_guia_caption")
+          .eq("slug", slug)
+          .eq("activo", true)
+          .maybeSingle();
+        if (!row?.captura_guia_url) {
+          return {
+            ok: false,
+            error: "SIN_CAPTURA_ASOCIADA",
+            nota: "Este módulo no tiene captura guía guardada todavía; explica los clics exactos por texto.",
+          };
+        }
+        const sendRes = await greenClient.sendFileByUrl({
+          toPhone: inbound.fromDigits,
+          urlFile: row.captura_guia_url,
+          fileName: `Guia_${row.slug}.png`,
+          caption: row.captura_guia_caption || `📸 Guía visual: ${row.titulo}`,
+        });
+        return {
+          ok: Boolean(sendRes.ok),
+          enviado: Boolean(sendRes.ok),
+          slug: row.slug,
+          error: sendRes.error || null,
+        };
+      },
+
       async consultarPendientesAdmin() {
         const { data: rows } = await supabase
           .from("softcreate_admin_approvals")
@@ -3506,11 +3725,18 @@ serve(async (req) => {
           }
         : null;
 
+    const rawMsgForTurn =
+      inboundImageForAgent &&
+      (!inbound.textBody || inbound.textBody === "[Comprobante/Imagen adjunta]")
+        ? "[El usuario envió esta captura de pantalla del sistema sin texto adicional; analiza lo que ves en la imagen y ayúdalo con exactitud.]"
+        : inbound.textBody || (engineerMediaContext ? `[Adjuntó ${engineerMediaContext.kind}]` : "");
+
     const turnResult = await runVeronicaTurn({
       isEngineer,
       engineerPendingCount,
       engineerMediaContext,
-      message: inbound.textBody || (engineerMediaContext ? `[Adjuntó ${engineerMediaContext.kind}]` : ""),
+      inboundImage: inboundImageForAgent,
+      message: rawMsgForTurn,
       contactoNombre: isEngineer ? greenCfg.engineerName : inbound.contactName,
       empresa,
       suscripcion,
@@ -3551,6 +3777,8 @@ serve(async (req) => {
       ok: true,
       isEngineer,
       batchedCount,
+      imageClassifiedAs,
+      usedInboundVision: Boolean(inboundImageForAgent?.base64),
       combinedMessage: inbound.textBody,
       empresa: empresa ? { id: empresa.id, nombre: empresa.nombre } : null,
       providerUsed: turnResult.providerUsed,

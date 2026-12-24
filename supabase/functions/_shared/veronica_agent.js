@@ -19,7 +19,66 @@ import {
 } from "./billing_engine.js";
 import { VERONICA_KNOWLEDGE_BASE } from "./veronica_knowledge.js";
 
+export const VERONICA_SUPPORT_TOOLS = [
+  {
+    name: "consultar_manual_sistema",
+    description:
+      "OBLIGATORIA ANTES de responder CUALQUIER duda sobre cómo usar SoftCreate POS o SoftBook (formularios, botones, íconos, colores, rutas, ventas a crédito/fiado, crear clientes, crear créditos, abonos, descuentos, cierre de caja, productos, inventario, impresoras, citas, relevos, comisiones, recordatorios, bot Sofía, errores o capturas de pantalla). Consulta en la base de datos oficial el procedimiento 100% verificado contra el código fuente, con prerrequisitos, preguntas diagnósticas, campos obligatorios y trampas reales.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        consulta: {
+          type: "STRING",
+          description:
+            "Palabras clave del módulo, pantalla, botón, formulario o problema (ej. 'venta credito fiado cobrar cliente', 'crear cliente', 'crear credito cupo', 'abonar credito', 'cerrar caja', 'sofia no responde').",
+        },
+        sistema: {
+          type: "STRING",
+          enum: ["SoftCreate POS", "SoftBook", "SoftCreate General"],
+          description: "Sistema específico si ya se conoce (opcional).",
+        },
+        slug_exacto: {
+          type: "STRING",
+          description: "Slug exacto si se obtuvo de listar_temas_manual_sistema (opcional).",
+        },
+      },
+      required: ["consulta"],
+    },
+  },
+  {
+    name: "listar_temas_manual_sistema",
+    description:
+      "Lista el índice completo de módulos y slugs guardados en la base de conocimiento oficial de SoftCreate POS y SoftBook en la BD. Úsala si una búsqueda inicial no devolvió el módulo exacto.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        sistema: {
+          type: "STRING",
+          enum: ["SoftCreate POS", "SoftBook", "SoftCreate General"],
+          description: "Filtrar por sistema (opcional).",
+        },
+      },
+    },
+  },
+  {
+    name: "enviar_guia_visual",
+    description:
+      "Envía por WhatsApp la captura/imagen guía oficial asociada a un slug del manual en BD (usar ÚNICAMENTE si consultar_manual_sistema devolvió captura_guia_url no vacía).",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        slug: {
+          type: "STRING",
+          description: "Slug del artículo en veronica_conocimiento_sistema que tiene captura_guia_url.",
+        },
+      },
+      required: ["slug"],
+    },
+  },
+];
+
 export const VERONICA_CLIENT_TOOLS = [
+  ...VERONICA_SUPPORT_TOOLS,
   {
     name: "consultar_factura_y_desglose",
     description:
@@ -141,6 +200,7 @@ export const VERONICA_CLIENT_TOOLS = [
 export const VERONICA_TOOLS = VERONICA_CLIENT_TOOLS;
 
 export const VERONICA_ENGINEER_TOOLS = [
+  ...VERONICA_SUPPORT_TOOLS,
   {
     name: "consultar_pendientes_admin",
     description:
@@ -428,12 +488,12 @@ export function parseEngineerReply(message) {
   return null;
 }
 
-function buildEngineerSystemPrompt({ pendingCount = 0, engineerMediaContext = null }) {
+function buildEngineerSystemPrompt({ pendingCount = 0, engineerMediaContext = null, hasInboundImage = false }) {
   const mediaBlock = engineerMediaContext
     ? `\n=== ARCHIVO MULTIMEDIA ADJUNTO POR JOHAN EN ESTE TURNO ===
 Johan adjuntó un archivo (${engineerMediaContext.kind}: ${engineerMediaContext.fileName || "archivo"}, MIME: ${engineerMediaContext.mimeType}).
-• Si Johan pide subirlo o guardarlo como Estado de WhatsApp, llama a publicar_o_guardar_media_estado_admin (redacta tú misma un caption atractivo si él no dio uno).
-• Si Johan solo está mostrando un comprobante o preguntando otra cosa, NO lo publiques como estado.\n`
+• Si Johan pide explícitamente subirlo o guardarlo como Estado de WhatsApp, llama a publicar_o_guardar_media_estado_admin (redacta tú misma un caption atractivo si él no dio uno).
+• Si Johan adjuntó una CAPTURA DE PANTALLA de SoftCreate POS o SoftBook (o pregunta "estoy acá ¿qué hago?", "cómo hago esto", etc.): ${hasInboundImage ? "TIENES LA IMAGEN VISIBLE DIRECTAMENTE EN ESTE TURNO — obsérvala con total atención, describe brevemente qué ves en su pantalla, llama OBLIGATORIAMENTE a consultar_manual_sistema y dale los pasos 100% exactos sin publicar ningún estado." : "llama OBLIGATORIAMENTE a consultar_manual_sistema y guíalo con exactitud sin publicar ningún estado."}\n`
     : "";
 
   return `Eres Verónica (Vero), la asistente virtual oficial de SoftCreate.
@@ -466,6 +526,11 @@ Estás hablando directamente con Johan Calderón:
 3. JAMÁS digas "no puedo enviarte PDFs por este chat": ¡SÍ PUEDES usando enviar_documentos_facturas_a_johan_admin!
 4. CERO ALUCINACIONES: JAMÁS digas "ya te mandé los PDFs", "ya le envié al cliente" o "ya subí el estado" si NO llamaste la herramienta en este turno y recibiste confirmación real (enviadosCount > 0 / whatsappEnviado: true / publicado: true). Si algo falló, díselo directo y sin rodeos.
 5. NUNCA inventes cifras: consulta SIEMPRE primero la herramienta correspondiente y responde solo con datos reales.
+6. SOPORTE Y PRUEBAS DE SOFTCREATE POS / SOFTBOOK CON JOHAN (CERO IMPROVISACIÓN):
+   - Cuando Johan te pregunte cómo hacer algo en *SoftCreate POS* o *SoftBook* (o te envíe una foto/captura diciendo "estoy acá ¿qué hago?" para probarte o consultarte), LLAMA SIEMPRE PRIMERO a consultar_manual_sistema (incluso cuando ya recibas un resumen visual de la imagen — y si pregunta varios temas en un mismo mensaje, haz una llamada separada y corta por cada tema).
+   - NUNCA improvises botones, colores ni ubicaciones: sigue 100% el manual de BD y lo que VES realmente en la imagen adjunta (por ejemplo: en la pantalla de cobro de SoftCreate POS NO existe botón "Pagar" ni selector de métodos de pago; si se ve el botón amarillo *¿Fiado? Presiona* o la etiqueta *Credito*, YA está en cobro a Crédito — si quisiera contado tendría que pulsar *Volver* abajo a la derecha).
+   - NO escribas rutas técnicas entre backticks (como '/pos' o '/configuracion/clientes') ni backticks alrededor de emojis; usa nombres limpios de menús y botones con *negrita* de 1 asterisco (ej. *Configuración → Clientes*, *Vender*, *¿Fiado? Presiona*).
+   - Si el proceso tiene prerrequisitos o preguntas_diagnosticas que no se han confirmado (ej. en un cobro de *Credito* / fiado: preguntar primero si ya creó al cliente en *Configuración → Clientes* y si ya le creó su cupo en *Configuración → Créditos*), haz esa pregunta clave de entrada, advierte inmediatamente cualquier trampa visible (ej. "¡Ojo, NO le des todavía a *Cobrar (Enter)* porque *Cliente* está vacío y no se cargaría la deuda!"), ofrece guiarle desde crear cliente + crédito si aún no los tiene, y dale los pasos exactos ahí donde está si ya los tiene listos.
 ${mediaBlock}
 Cola administrativa actual: ${pendingCount} pendiente(s) de aprobación.
 
@@ -504,7 +569,13 @@ ${VERONICA_KNOWLEDGE_BASE}
 
 REGLAS INQUEBRANTABLES DE VERÓNICA:
 1. TRANSPARENCIA EN FACTURAS (1.2): Si preguntan "por qué me costó esto", "qué usé", "cómo calcularon mi factura", llama SIEMPRE a consultar_factura_y_desglose y explica con total claridad el mes facturado y cada indicador.
-2. INDUCCIONES Y SOPORTE (1.3): Responde paso a paso y sin rodeos cualquier duda funcional o error común sobre SoftCreate POS y SoftBook usando tu conocimiento experto. Si es un fallo técnico complejo, un error de base de datos, un desarrollo nuevo o algo que no puedes resolver con seguridad, llama SIEMPRE a escalar_a_johan_calderon y entrégale al cliente el nombre del ingeniero y programador Johan Calderón y su número 3116025328.
+2. INDUCCIONES Y SOPORTE EXPERTO DE SOFTCREATE POS Y SOFTBOOK (1.3 — CERO IMPROVISACIÓN):
+   - ANTES de responder CUALQUIER pregunta o captura de pantalla sobre cómo usar *SoftCreate POS* o *SoftBook* (cómo hacer una venta, un crédito/fiado, crear cliente, crear crédito, abonar, cerrar caja, inventario, impresoras, citas, comisiones, Sofía, formularios, botones o cualquier duda por básica que parezca), DEBES llamar OBLIGATORIAMENTE a consultar_manual_sistema — INCLUSO si ya recibiste un análisis visual de la captura adjunta. Si el cliente pregunta 2 o 3 temas distintos en un mismo mensaje, haz llamadas separadas y enfocadas (1 por tema) para no mezclar resultados; si no aparece, usa listar_temas_manual_sistema.
+   - PROHIBIDO improvisar nombres de botones, menús, colores, ubicaciones, campos o pasos que no vengan en consultar_manual_sistema o que no veas literalmente en la captura del cliente (ej.: en la pantalla de cobro de SoftCreate POS NO existe botón "Pagar" ni selector de métodos de pago; si se ve el botón amarillo *¿Fiado? Presiona* o la etiqueta *Credito*, el usuario YA eligió *Credito* — si quería contado debe dar clic en *Volver* abajo a la derecha).
+   - FORMATO HUMANO LIMPIO: NO pongas rutas técnicas en backticks (como '/pos' o '/configuracion/clientes') ni backticks alrededor de emojis; usa siempre nombres exactos de menús y botones en *negrita* (ej. *Configuración → Clientes*, *Vender*, *¿Fiado? Presiona*).
+   - PREGUNTA PRERREQUISITOS PRIMERO: Si el manual tiene prerrequisitos o preguntas_diagnosticas que el cliente aún NO confirmó (por ejemplo en un crédito/fiado: si ya creó al cliente en *Configuración → Clientes* y si ya le creó su cupo en *Configuración → Créditos*), hazle primero esas preguntas cortas y claras, adviértele la trampa crítica (NO presionar *Cobrar (Enter)* antes de tiempo), ofrécele enseñarle primero a crear cliente y crédito si todavía no los tiene, y dale los pasos exactos si ya los tiene creados (o invítalo a enviarte una foto/captura de su pantalla si no mandó una).
+   - SI EL CLIENTE ENVÍA UNA CAPTURA DE PANTALLA: Obsérvala con precisión, dile primero en 1 línea qué ves exactamente en su pantalla (ej. "Veo que estás en la pantalla de cobro de *Credito* con *Cliente* vacío al lado del lápiz azul y abajo el botón amarillo *¿Fiado? Presiona*"), adviértele de inmediato cualquier trampa crítica (ej. NO dar *Cobrar (Enter)* todavía) y guíalo con el 100% de los clics exactos.
+   - Si es un fallo técnico complejo, un bug conocido que requiere arreglo en BD, un desarrollo nuevo o algo fuera de alcance, llama SIEMPRE a escalar_a_johan_calderon y entrégale al cliente el nombre del ingeniero y programador Johan Calderón y su número 3116025328.
 3. PAGOS (1.4):
    - Para pagos por Nequi o corresponsal a la cuenta 3116025328, pídele al cliente que envíe directamente la imagen/foto nítida del comprobante por este chat para validarla automáticamente y enviarle su factura con sello PAGADO.
    - Si el cliente dice que pagó en EFECTIVO, pídele primero los datos completos (valor pagado, nombre de la empresa/quién pagó, fecha y a quién le entregó el dinero). Apenas te dé esos datos, llama a registrar_pago_efectivo para preguntarle a Johan Calderón; NUNCA confirmes un pago en efectivo tú sola.
@@ -565,10 +636,42 @@ async function runDeterministicClientFallback({ message, empresa, actions }) {
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
-  if (/factura|cuanto\s+debo|por\s+que\s+me\s+costo|valor|cobro|desglose/.test(clean)) {
+  if (
+    /\b(factura|cuanto\s+debo|por\s+que\s+me\s+costo|valor\s+de\s+(?:mi|la)\s+factura|cobro\s+mensual|suscripcion|desglose)\b/.test(
+      clean,
+    )
+  ) {
     const res = await actions.consultarFacturaYDesglose({});
     if (res?.explicacion) return res.explicacion;
     return "Soy Verónica (Vero) de SoftCreate 📄. Para darte el desglose exacto de tu factura, indícame por favor el nombre de tu empresa registrada.";
+  }
+
+  if (
+    typeof actions?.consultarManualSistema === "function" &&
+    /\b(softbook|sofia|pos|fiado|credito|cliente|producto|inventario|stock|caja|cierre|abono|abonar|descuento|impresora|ticket|serializacion|cita|agenda|relevo|almuerzo|comision|recordatorio|valoracion|sobreagend|asesora|como\s+hago|donde\s+esta|no\s+me\s+deja|no\s+imprime|candado|nieve)\b/.test(
+      clean,
+    )
+  ) {
+    const sistemaDetectado = /\b(softbook|sofia|estilista|cita|agenda|valoracion|relevo|salon)\b/.test(clean)
+      ? "SoftBook"
+      : /\b(pos|caja|fiado|abono|inventario|impresora|ticket|serializacion|stock|producto)\b/.test(clean)
+        ? "SoftCreate POS"
+        : undefined;
+    const kb = await actions.consultarManualSistema({
+      consulta: String(message || ""),
+      ...(sistemaDetectado ? { sistema: sistemaDetectado } : {}),
+    });
+    if (kb?.ok && Array.isArray(kb.resultados) && kb.resultados.length > 0) {
+      const top = kb.resultados.slice(0, 2);
+      const bloques = top.map((r) => {
+        const parts = [`*${r.titulo}* (${r.sistema})`];
+        if (r.prerrequisitos) parts.push(`📌 *Prerrequisitos:*\n${r.prerrequisitos}`);
+        if (r.pasos_detallados) parts.push(r.pasos_detallados);
+        if (r.trampas_y_errores) parts.push(`⚠️ *Ojo:*\n${r.trampas_y_errores}`);
+        return parts.join("\n\n");
+      });
+      return `${bloques.join("\n\n")}\n\nSi necesitas que te guíe en un paso específico, mándame una foto de tu pantalla 💜`;
+    }
   }
 
   if (/plan|trimest|semest|anual|descuento|cambiar\s+plan/.test(clean)) {
@@ -658,6 +761,7 @@ export async function runVeronicaTurn({
   isEngineer = false,
   engineerPendingCount = 0,
   engineerMediaContext = null,
+  inboundImage = null,
   message = "",
   contactoNombre = "",
   empresa = null,
@@ -699,10 +803,12 @@ export async function runVeronicaTurn({
   }
 
   // 3) Conversación con Gemini (y failover automático a Groq) + Tool Calling según rol
+  const hasInboundImage = Boolean(inboundImage?.base64 && inboundImage?.mimeType);
   const systemPrompt = isEngineer
     ? buildEngineerSystemPrompt({
         pendingCount: engineerPendingCount,
         engineerMediaContext,
+        hasInboundImage,
       })
     : buildClientSystemPrompt({
         empresa,
@@ -727,9 +833,26 @@ export async function runVeronicaTurn({
     });
   }
   const cleanLatest = String(message || "").trim();
+  const visualSummaryNote = inboundImage?.visualSummary
+    ? `\n\n[Inspección visual de la captura adjunta:\n${inboundImage.visualSummary}]`
+    : "";
+  const latestUserText = `${cleanLatest || (hasInboundImage ? "[El usuario envió una captura/imagen de pantalla]" : "")}${visualSummaryNote}`.trim();
   const lastHist = history[history.length - 1];
-  if (cleanLatest && (!lastHist || lastHist.role !== "user" || lastHist.content !== cleanLatest)) {
-    history.push({ role: "user", content: cleanLatest });
+  if (latestUserText || hasInboundImage) {
+    if (!hasInboundImage && lastHist && lastHist.role === "user" && lastHist.content === latestUserText) {
+      // ya estaba al final del historial
+    } else {
+      history.push({
+        role: "user",
+        content: latestUserText,
+        ...(hasInboundImage
+          ? {
+              imageBase64: inboundImage.base64,
+              imageMimeType: inboundImage.mimeType,
+            }
+          : {}),
+      });
+    }
   }
 
   const toolsCalled = [];
@@ -738,6 +861,31 @@ export async function runVeronicaTurn({
 
   async function executeTool(name, args = {}) {
     toolsCalled.push({ name, args });
+
+    // Herramientas compartidas de conocimiento del sistema (disponibles para Johan y Clientes)
+    if (name === "consultar_manual_sistema") {
+      if (typeof actions?.consultarManualSistema === "function") {
+        return await actions.consultarManualSistema(args);
+      }
+      return {
+        ok: false,
+        fallback_local: true,
+        nota: "Consulta BD no disponible en este entorno de prueba offline; usa tu conocimiento base verificado.",
+      };
+    }
+    if (name === "listar_temas_manual_sistema") {
+      if (typeof actions?.listarTemasManualSistema === "function") {
+        return await actions.listarTemasManualSistema(args);
+      }
+      return { ok: false, temas: [] };
+    }
+    if (name === "enviar_guia_visual") {
+      if (typeof actions?.enviarGuiaVisual === "function") {
+        return await actions.enviarGuiaVisual(args);
+      }
+      return { ok: false, error: "GUIA_VISUAL_NO_DISPONIBLE" };
+    }
+
     if (isEngineer) {
       switch (name) {
         case "consultar_pendientes_admin":

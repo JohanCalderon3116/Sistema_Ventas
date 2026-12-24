@@ -38,6 +38,98 @@ REGLAS ESTRICTAS:
 - "referencia_unica" es el código/referencia única del comprobante (ej. M12345678, S987654, CUS, número de aprobación o comprobante). Si no aparece, devuelve null.
 - NO inventes NINGÚN dato. Ante la mínima duda, pon null y baja la confianza.`;
 
+const INBOUND_IMAGE_CLASSIFIER_PROMPT = `Eres un inspector visual experto para SoftCreate (creadores de SoftCreate POS en softcreatepos.com y SoftBook).
+Un usuario envió una imagen por WhatsApp. Debes clasificar qué tipo de imagen es y extraer información precisa en JSON ESTRICTO con estas claves exactas:
+{
+  "tipo_imagen": "comprobante_pago" | "captura_pantalla_sistema" | "otra_imagen",
+  "sistema_detectado": "SoftCreate POS" | "SoftBook" | "Desconocido",
+  "pantalla_detectada": string,
+  "texto_clave_visible": string[],
+  "estado_actual": string,
+  "posible_error_o_faltante": string,
+  "descripcion_detallada": string,
+  "comprobante_extraido": {
+    "es_comprobante_valido": boolean,
+    "imagen_clara": boolean,
+    "motivo_ilegible": string,
+    "tipo_pago": "nequi" | "corresponsal" | "transferencia" | "efectivo" | "otro",
+    "valor_cop": number | null,
+    "fecha_iso": string | null,
+    "cuenta_destino": string | null,
+    "referencia_unica": string | null,
+    "nombre_remitente": string | null,
+    "confianza": "alta" | "media" | "baja",
+    "resumen": string
+  } | null
+}
+
+REGLAS ESTRICTAS DE CLASIFICACIÓN:
+1. "captura_pantalla_sistema": foto a un computador/celular o captura de pantalla donde se ve el software SoftCreate POS (softcreatepos.com, pantalla de cobro, Factura/Ticket, botón Cobrar (Enter), ¿Fiado? Presiona, Cliente con lápiz, carrito POS, apertura/cierre de caja, productos, clientes, créditos, inventario, dashboard, impresoras, login) O SoftBook (Agenda por estilista, Nueva cita, Clientas, Servicios y Equipo, Comisiones, Recordatorios, bandeja WhatsApp, Ajustes) O un mensaje de error de navegador/impresora/sistema.
+   - Si es "captura_pantalla_sistema", deja "comprobante_extraido": null y llena con extremo detalle "pantalla_detectada", "texto_clave_visible" (textos exactos de etiquetas, botones, títulos, montos y campos), "estado_actual" (ej. qué método/pestaña está seleccionado, qué campo está vacío) y "posible_error_o_faltante" (ej. "Campo Cliente vacío junto al lápiz azul, aún no se ha presionado ¿Fiado? Presiona").
+   - PISTA CLAVE DE SOFTCREATE POS: Si en la pantalla de cobro ves el botón amarillo "¿Fiado? Presiona" arriba de "Cobrar (Enter)" o la etiqueta rosada/fucsia "Credito" arriba a la derecha, significa que el usuario YA eligió el método de pago *Credito* (Fiado). Verifica siempre si al lado de "Cliente" + ícono de lápiz azul hay un nombre escrito o está vacío (null).
+2. "comprobante_pago": captura o foto de un recibo/comprobante de pago bancario o billetera (Nequi, Daviplata, Bancolombia, corresponsal bancario, PSE, transferencia, consignación) O cualquier imagen borrosa/dudosa cuando el texto del usuario indica que está pagando o enviando su comprobante de suscripción.
+   - Si es "comprobante_pago", llena TODOS los campos de "comprobante_extraido" sin inventar dígitos borrosos (si algo no se lee, pon null y baja confianza).
+3. "otra_imagen": fotos personales, fotos de productos físicos, memes o documentos que NO son comprobante de pago ni pantalla del sistema. Deja "comprobante_extraido": null.
+4. NUNCA clasifiques una captura de pantalla del POS o SoftBook (como la pantalla de cobro de una venta de un comercio) como "comprobante_pago" de suscripción.`;
+
+export async function classifyAndInspectInboundImage({
+  imageBase64,
+  mimeType = "image/jpeg",
+  caption = "",
+  aiRouter,
+}) {
+  if (!imageBase64 || !aiRouter) {
+    return {
+      ok: false,
+      result: null,
+      providerUsed: null,
+      error: "MISSING_IMAGE_OR_AI_ROUTER",
+    };
+  }
+
+  try {
+    const res = await aiRouter.complete({
+      requireVision: true,
+      responseMimeType: "application/json",
+      systemPrompt: INBOUND_IMAGE_CLASSIFIER_PROMPT,
+      messages: [
+        {
+          role: "user",
+          content: caption
+            ? `Clasifica e inspecciona esta imagen enviada por WhatsApp. Mensaje que acompaña la imagen: "${caption}"`
+            : "Clasifica e inspecciona esta imagen enviada por WhatsApp y devuelve el JSON exacto.",
+          imageBase64,
+          imageMimeType: mimeType,
+        },
+      ],
+    });
+
+    const parsed = parseVisionJson(res?.text || "");
+    if (!parsed || !parsed.tipo_imagen) {
+      return {
+        ok: false,
+        result: null,
+        providerUsed: res?.providerName || null,
+        error: "CLASSIFIER_NON_JSON_RESPONSE",
+      };
+    }
+
+    return {
+      ok: true,
+      result: parsed,
+      providerUsed: res?.providerName || "gemini",
+      error: null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      result: null,
+      providerUsed: null,
+      error: err?.message || String(err),
+    };
+  }
+}
+
 export function parseVisionJson(rawText) {
   const txt = String(rawText || "").trim();
   if (!txt) return null;
