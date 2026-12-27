@@ -89,6 +89,9 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "relevo",
       "mini calendario",
       "buscar cita",
+      "anticipo",
+      "badge anticipo",
+      "saldo restante",
     ],
     prerrequisitos: "Haber iniciado sesión en SoftBook.",
     preguntas_diagnosticas:
@@ -101,7 +104,8 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "• 3 indicadores clicables: *Citas hoy* (salta a hoy), *Mañana 24h* (abre pendientes de reconfirmar mañana) y *Sofía WA* (lleva a `/whatsapp`).\n" +
       "• Selectores: *Ver agenda por*, *Especialista* (con casillas para prender/apagar columnas individuales) y *Estado de la reserva* (*Mostrar todas*, *Agendadas*, *Confirmadas*, *Completadas*, *Canceladas*, *No asistió*).\n" +
       "• *Mini calendario* para saltar rápido a cualquier día y sección *Herramientas* (*Reconfirmar mañana*, *Lista de espera*, *Importar / Exportar Excel*).\n\n" +
-      "QUÉ SIGNIFICAN LAS ETIQUETAS EN LAS TARJETAS DE CITA:\n" +
+      "QUÉ SIGNIFICAN LAS ETIQUETAS Y BADGES EN LAS TARJETAS DE CITA:\n" +
+      "• *Anticipo $XX.XXX* (badge destacado en Día, Semana, Mes y Lista) = La cita tiene un anticipo informativo registrado (`paid_amount > 0`).\n" +
       "• `Val.` = Valoración capilar.\n" +
       "• `Sobreag.` (borde punteado amarillo) = Cita sobreagendada simultánea.\n" +
       "• `Canc. y reag.` = Cancelada y reagendada automáticamente por el bot Sofía.\n" +
@@ -124,9 +128,9 @@ export const SOFTBOOK_CONOCIMIENTO = [
     modulo: "Agenda - Agendar Nueva Cita",
     ruta_app: "/",
     titulo:
-      "Cómo agendar una Nueva Cita en SoftBook (clienta, combo, duración, horario, citas simultáneas y comisión)",
+      "Cómo agendar una Nueva Cita en SoftBook (clienta, combo, duración, horario, anticipo en Paso 4, citas simultáneas y comisión)",
     resumen:
-      "Flujo completo de 4 pasos del modal 'Agendar nueva cita' (`NewAppointmentModal`): elegir o crear clienta, seleccionar 1 o varios servicios, ajustar duración en combos, elegir fecha/estilista/horario, pago, estado, comisión 40+2 y consentimiento WhatsApp.",
+      "Flujo completo de 4 pasos del modal 'Agendar nueva cita' (`NewAppointmentModal`): elegir o crear clienta, seleccionar 1 o varios servicios, ajustar duración en combos, elegir fecha/estilista/horario, Paso 4 con Forma de pago, campo Anticipo (sin placeholder y con cálculo de Saldo restante en tiempo real), estado, comisión 40+2 y consentimiento WhatsApp.",
     keywords: [
       "nueva cita",
       "agendar cita",
@@ -138,13 +142,17 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "fuera de horario",
       "consentimiento whatsapp",
       "comision 40+2",
+      "anticipo",
+      "anticipo cita",
+      "anticipo paso 4",
+      "saldo restante",
       "no me deja guardar cita",
       "agendar",
     ],
     prerrequisitos:
       "Tener rol *Propietaria*, *Administradora* o *Recepción* (el rol *Especialista* no puede crear citas).",
     preguntas_diagnosticas:
-      "¿La cita es de un solo bloque o la vas a partir en varias partes? ¿Ya tienes creada a la clienta o la vas a crear ahí mismo?",
+      "¿La cita es de un solo bloque o la vas a partir en varias partes? ¿Ya tienes creada a la clienta y va a dejar algún anticipo?",
     pasos_detallados:
       "1. En *Agenda* (`/`), haz clic en *Nueva Cita* (`+`) arriba a la derecha, o haz clic directo en un espacio vacío de una especialista en la vista *Día*.\n" +
       "2. *PASO 1 — Clienta:*\n" +
@@ -158,10 +166,13 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "   • *(Opcional)* Marca *Permitir citas simultáneas* si necesitas sobreagendar en un horario ya ocupado.\n" +
       "   • Elige *Fecha de la cita* (o botones rápidos *Hoy*, *Mañana*, *+2d*) y *Comisionista / Especialista* (*Cualquier niña disponible* o una puntual).\n" +
       "   • Selecciona la *Hora de inicio* en los cupos disponibles y la(s) especialista(s) en *Niña que atenderá* (o *Elige N niñas* si requiere 2).\n" +
-      "5. *PASO 4 — Pago, estado y WhatsApp:*\n" +
-      "   • *Forma de pago* (por defecto *Por definir*), *Estado inicial* (*Agendada* para que envíe recordatorio 24h, o *Ya confirmada*), *Comisión por este procedimiento (opcional)* (ej. `45000` o formato suma `40+2` = `$42.000`), *Nota / Ficha técnica (opcional)*.\n" +
+      "5. *PASO 4 — Pago, estado y confirmación WhatsApp:*\n" +
+      "   • *Forma de pago* (por defecto *Por definir*).\n" +
+      "   • *Anticipo* (opcional, campo numérico limpio sin placeholder): si la clienta dejó anticipo, digita el monto en pesos. Al escribirlo, debajo aparece automáticamente en verde *Saldo restante: $XX.XXX* en tiempo real (y si la cita está dividida en partes aclara *· Se registra únicamente en Parte 1*). No puede superar el total del procedimiento ni ser negativo.\n" +
+      "   • *Estado inicial de la cita* (*Agendada* para que envíe recordatorio 24h, o *Ya confirmada*).\n" +
+      "   • *Comisión por este procedimiento (opcional)* (ej. `45000` o formato suma `40+2` = `$42.000`) y *Nota / Ficha técnica (opcional)*.\n" +
       "   • Revisa la casilla de autorización de WhatsApp.\n" +
-      "6. Haz clic en *Guardar Cita*. Verás la tarjeta *¡Cita agendada! ✨* con el estado real del envío de confirmación por WhatsApp a la clienta y a la especialista.",
+      "6. Haz clic en *Guardar Cita*. Verás la tarjeta *¡Cita agendada! ✨* con el estado real del envío de confirmación por WhatsApp a la clienta y a la especialista, y en la Agenda la cita mostrará el badge *Anticipo $XX.XXX* si registraste uno.",
     campos_formulario: [
       {
         campo: "Seleccionar clienta / + Nueva clienta",
@@ -206,6 +217,13 @@ export const SOFTBOOK_CONOCIMIENTO = [
         nota: "'Agendada' programa recordatorio automático.",
       },
       {
+        campo: "Anticipo (Paso 4)",
+        tipo: "número (min 0, sin placeholder)",
+        obligatorio: false,
+        valor_defecto: "Vacío (0)",
+        nota: "Calcula 'Saldo restante' en vivo; no puede superar el total ni ser negativo. Es informativo para la agenda (el dinero real/devolución se gestiona en SoftCreate POS).",
+      },
+      {
         campo: "Comisión (opcional)",
         tipo: "texto (ej. 45000 o 40+2)",
         obligatorio: false,
@@ -214,7 +232,8 @@ export const SOFTBOOK_CONOCIMIENTO = [
       },
     ],
     trampas_y_errores:
-      "• *El botón 'Guardar Cita' aparece deshabilitado:* Mira el texto a la izquierda del botón en el pie del modal — ahí te dice exactamente qué falta (ej. *Elige o crea la clienta*, *Elige el procedimiento*, *Elige un horario*).\n" +
+      "• *El botón 'Guardar Cita' aparece deshabilitado:* Mira el texto a la izquierda del botón en el pie del modal — ahí te dice exactamente qué falta (ej. *Elige o crea la clienta*, *Elige el procedimiento*, *Elige un horario*, o si el *Anticipo* supera el valor total de la cita).\n" +
+      "• *El anticipo en SoftBook es informativo para la agenda:* Para registrar la entrada real del dinero en caja, devolverlo o aplicarlo como saldo a favor al facturar, gestiónalo también en *SoftCreate POS* (*Vender → Anticipos*).\n" +
       "• *No salen horas disponibles:* Verifica si el salón está cerrado ese día en *Ajustes*, si la especialista tiene *Día libre* / *Almuerzo fijado*, o si la duración del combo excede la *Salida máx.* (puedes marcar *Permitir hora fuera de horario* o *Permitir citas simultáneas* si corresponde).\n" +
       "• *No puedo marcar la casilla de WhatsApp:* La clienta no tiene teléfono guardado; agrégaselo en *Clientas*.",
     preguntas_frecuentes:
@@ -227,9 +246,9 @@ export const SOFTBOOK_CONOCIMIENTO = [
     modulo: "Agenda - Partir Procedimiento en Partes",
     ruta_app: "/",
     titulo:
-      "Cómo partir un procedimiento largo en 2 a 4 partes (mañana/tarde o días distintos) sin duplicar el cobro",
+      "Cómo partir un procedimiento largo en 2 a 4 partes (mañana/tarde o días distintos) sin duplicar el cobro ni el anticipo",
     resumen:
-      "Opción 'Partir procedimiento en partes' dentro de Agendar nueva cita: divide un tratamiento de >= 30 min en 2, 3 o 4 bloques cronológicos (mismo día o días distintos) cobrando 1 sola vez en la Parte 1.",
+      "Opción 'Partir procedimiento en partes' dentro de Agendar nueva cita: divide un tratamiento de >= 30 min en 2, 3 o 4 bloques cronológicos (mismo día o días distintos) registrando tanto el cobro total como el anticipo 1 sola vez en la Parte 1.",
     keywords: [
       "partir cita",
       "partir procedimiento",
@@ -241,6 +260,7 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "mañana y tarde",
       "split",
       "mitad y mitad",
+      "anticipo cita dividida",
     ],
     prerrequisitos:
       "La duración total del procedimiento seleccionado debe ser de al menos **30 minutos**.",
@@ -253,8 +273,8 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "4. En cada tarjeta (*Parte 1 de N*, *Parte 2 de N*...):\n" +
       "   • Elige *Fecha*, *Duración de esta parte* (las partes deben sumar exactamente la duración total), *Especialista*, *Tiempo extra* y *Hora de inicio*.\n" +
       "   • Cada parte solo deja elegir horarios **posteriores** al fin de la parte anterior.\n" +
-      "5. Completa pago/estado y haz clic en *Guardar en N partes*.\n" +
-      "• El valor total queda registrado SOLO en la *Parte 1* (las demás quedan en `$0 · Cobro en Parte 1` para no duplicar ingresos) y la clienta recibe 1 solo mensaje unificado con las horas de cada parte.",
+      "5. En el Paso 4 completa forma de pago, *Anticipo* (si aplica), estado y haz clic en *Guardar en N partes*.\n" +
+      "• Tanto el valor total como el *Anticipo* quedan registrados **ÚNICAMENTE en la Parte 1** (las Partes 2 a 4 quedan en `$0 · Cobro en Parte 1` y `paid_amount = 0` para jamás duplicar ingresos ni anticipos) y la clienta recibe 1 solo mensaje unificado con las horas de cada parte.",
     campos_formulario: [
       {
         campo: "Partir procedimiento en partes",
@@ -270,10 +290,18 @@ export const SOFTBOOK_CONOCIMIENTO = [
         valor_defecto: "División equitativa",
         nota: "La suma de duraciones debe coincidir con el total y respetar orden cronológico.",
       },
+      {
+        campo: "Anticipo (Paso 4)",
+        tipo: "número (sin placeholder)",
+        obligatorio: false,
+        valor_defecto: "Vacío (0)",
+        nota: "En citas divididas se registra únicamente en Parte 1 para no duplicar.",
+      },
     ],
     trampas_y_errores:
       "• *Error 'Las partes del procedimiento no pueden cruzarse en horario':* La Parte 2 (o siguiente) debe iniciar después de que termine la parte anterior (incluyendo tiempo extra).\n" +
-      "• *'¿Por qué la Parte 2 sale en $0?':* Es normal para no cobrar doble; desde el detalle de la Parte 2 tienes el botón *Ir a Parte 1 (cobro)*.",
+      "• *'¿Por qué la Parte 2 sale en $0 y no deja editar anticipo?':* Es a propósito para no cobrar ni sumar anticipos doble; desde el detalle de la Parte 2 tienes el botón *Ir a Parte 1 (cobro)* donde se gestiona el anticipo y cobro completo.\n" +
+      "• *Al cancelar cualquier parte de una cita dividida con anticipo:* El sistema detecta el anticipo de la Parte 1 y muestra el modal de alerta con el monto exacto para gestionarlo en el POS.",
     preguntas_frecuentes:
       "• *¿Pueden atender especialistas distintas la Parte 1 y la Parte 2?* Sí, cada parte tiene su propio selector de especialista.",
     prioridad: 7,
@@ -282,12 +310,12 @@ export const SOFTBOOK_CONOCIMIENTO = [
     slug: "softbook-detalle-editar-reprogramar-cancelar",
     sistema: "SoftBook",
     modulo:
-      "Agenda - Detalle, Editar, Abonos, Reprogramar, Cancelar y No Asistió",
+      "Agenda - Detalle, Editar, Anticipos, Reprogramar, Cancelar y No Asistió",
     ruta_app: "/",
     titulo:
-      "Cómo gestionar una cita existente: confirmar, editar servicios/especialista, abono previo, tiempo extra, reprogramar, cancelar y reintentar WhatsApp",
+      "Cómo gestionar una cita existente: confirmar, editar servicios/especialista, anticipo, tiempo extra, reprogramar, cancelar con alerta de anticipo y reintentar WhatsApp",
     resumen:
-      "Todas las acciones al hacer clic sobre una cita en la Agenda (`AppointmentDetailModal`, `EditAppointmentServicesModal`, `RescheduleModal`, `BookingReceipt`).",
+      "Todas las acciones al hacer clic sobre una cita en la Agenda (`AppointmentDetailModal`, `EditAppointmentServicesModal`, `RescheduleModal`, `BookingReceipt`), incluyendo gestión de Anticipo y el aviso obligatorio con el monto al cancelar o marcar No asistió una cita con anticipo.",
     keywords: [
       "detalle cita",
       "editar cita",
@@ -296,6 +324,9 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "tiempo extra",
       "abono cita",
       "anticipo",
+      "editar anticipo",
+      "cancelar con anticipo",
+      "devolucion anticipo softbook",
       "reprogramar",
       "mover cita",
       "cancelar cita",
@@ -307,24 +338,26 @@ export const SOFTBOOK_CONOCIMIENTO = [
     prerrequisitos:
       "Rol *Propietaria*, *Administradora* o *Recepción* y que la cita no esté cerrada (`Completada`, `Cancelada` o `No asistió`).",
     preguntas_diagnosticas:
-      "¿Qué quieres hacer con esa cita: confirmarla, cambiarle la fecha/hora (reprogramar), agregarle otro procedimiento, cambiar de especialista, anotar un abono o cancelarla?",
+      "¿Qué quieres hacer con esa cita: confirmarla, cambiarle la fecha/hora (reprogramar), agregarle otro procedimiento, cambiar de especialista, registrar/editar el anticipo o cancelarla?",
     pasos_detallados:
       "Haz clic sobre cualquier tarjeta de cita en la Agenda para abrir *Detalle de la cita*:\n\n" +
       "• *Confirmar cita:* botón *Confirmar* abajo a la derecha (solo si aún está *Agendada*; avisa a las especialistas por WhatsApp).\n" +
       "• *Editar servicios, cantidades (×2), especialista o notas:* botón *Editar cita* (o *Editar / + Agregar* o *Cambiar*): permite sumar servicios adicionales (incluso repetir uno ya incluido en *Ya incluidos*), crear uno nuevo rápido (*Crear nuevo en catálogo*), ajustar duración en combos o cambiar especialista (notifica por WhatsApp a especialista saliente, entrante y clienta).\n" +
       "• *Editar comisión de una especialista:* haz clic en el ícono de *lápiz* (`✏️`) al lado del valor de comisión → escribe el monto (ej. `45000` o `40+2`) → *OK* (no disponible si ya está marcada como Pagada).\n" +
       "• *Tiempo extra en agenda:* en la tarjeta *Tiempo extra en agenda*, elige los minutos en el desplegable y haz clic en *Aplicar*.\n" +
-      "• *Registrar un Abono / Anticipo previo:* clic en *+ Abono* (o *Editar abono*) → escribe *Valor abonado (COP)*, *Método* (por defecto Nequi) y *Referencia* opcional → *Guardar abono*.\n" +
+      "• *Registrar o editar un Anticipo:* en la tarjeta *Anticipo* (disponible en citas normales o en Parte 1 de citas divididas), haz clic en *+ Anticipo* (o *Editar anticipo*) → escribe el valor del anticipo (no puede superar el total), elige el método (por defecto *Nequi*) y *Referencia Nequi / comprobante (opcional)* → clic en *Guardar anticipo*. Muestra *Anticipo: $X · Saldo: $Y* y actualiza el badge en la Agenda.\n" +
       "• *Reprogramar fecha/hora:* clic en *Reprogramar* → elige nueva fecha (o *Hoy*/*Mañana*), marca opcionalmente *Fuera de horario* o *Permitir citas simultáneas*, selecciona *Nueva hora de inicio*, especialista y *Motivo del cambio* → *Guardar nuevo horario*.\n" +
-      "• *Cancelar cita o marcar No asistió:* botones rojos *Cancelar cita* o *No asistió*. ⚠️ **Se ejecutan de inmediato SIN ventana de confirmación** (y *No asistió* suma al contador de inasistencias de la clienta).\n" +
+      "• *Cancelar cita o marcar No asistió:* botones rojos *Cancelar cita* o *No asistió*.\n" +
+      "  - **SI LA CITA TIENE ANTICIPO REGISTRADO (`paid_amount > 0`, incluso en Parte 1 de cita dividida):** se abre un modal de aviso (*Confirmar cancelación con anticipo* o *Esta cita tiene un anticipo registrado*) mostrando el **monto exacto del anticipo** y recordando gestionar la **devolución** o conservar el **saldo a favor** directamente en **SoftCreate POS** (*Sistema_Ventas*), con botones *Volver* y *Sí, cancelar cita* / *Sí, marcar No asistió*.\n" +
+      "  - **SI LA CITA NO TIENE ANTICIPO:** se ejecuta de inmediato sin modal de confirmación (y *No asistió* suma al contador de inasistencias de la clienta).\n" +
       "• *Estado del WhatsApp de confirmación:* abajo aparece el acuse (*aceptó*, *entregado*, *leído*, *falló*). Solo si falló sin `meta_message_id` y la cita sigue futura en el mismo horario, aparece *Reintentar confirmación*.",
     campos_formulario: [
       {
-        campo: "Valor abonado / Método / Referencia (Abono)",
+        campo: "Valor del anticipo / Método / Referencia (Anticipo)",
         tipo: "número / select / texto",
         obligatorio: false,
         valor_defecto: "Nequi",
-        nota: "Registra abono previo y calcula saldo pendiente.",
+        nota: "Registra el anticipo informativo en la agenda y calcula el saldo restante.",
       },
       {
         campo: "Nueva fecha / Nueva hora de inicio / Motivo (Reprogramar)",
@@ -335,7 +368,8 @@ export const SOFTBOOK_CONOCIMIENTO = [
       },
     ],
     trampas_y_errores:
-      "• ⚠️ *'Cancelar cita' y 'No asistió' NO piden confirmación:* Ten cuidado de no hacer clic por accidente porque se aplican de una vez.\n" +
+      "• ⚠️ *'Cancelar cita' y 'No asistió' solo piden confirmación si la cita tiene anticipo:* Si la cita NO tiene anticipo se cancela al instante; si SÍ tiene anticipo abre la alerta con el monto para recordarte gestionarlo en *SoftCreate POS* (*Vender → Anticipos*).\n" +
+      "• *Cancelar en SoftBook NO devuelve dinero automáticamente en el POS:* En SoftBook el anticipo es informativo para la agenda; si la clienta pide reembolso ve a *SoftCreate POS → Vender → Anticipos → Devolver anticipo*, y si lo deja para otra cita no registres devolución para mantener su saldo a favor.\n" +
       "• *No me deja cambiar de especialista al editar cita:* Hay 2 razones: (1) la cita tiene un *Relevo* activo (debes pulsar primero *Quitar relevo* en el detalle), o (2) esa especialista ya tiene su comisión marcada como *Pagada*.\n" +
       "• *Error de cruce al agregar más servicios (`EXTEND_SERVICES_CONFLICT`):* La nueva duración choca con otra cita o con el almuerzo fijado; en el aviso amarillo puedes pulsar *Mantener horario actual* si quieres agregar el servicio sin alargar el bloque.\n" +
       "• *Al reprogramar desde la app:* Se avisa a las especialistas por WhatsApp, pero el acuse de confirmación inicial queda con la nota *'Este envío corresponde al horario anterior'*.",
@@ -351,7 +385,7 @@ export const SOFTBOOK_CONOCIMIENTO = [
     titulo:
       "Cómo completar una cita y registrar el pago final (Finalizar y cobrar)",
     resumen:
-      "Modal 'Completar cita y registrar pago' (`FinalizeModal`): estados Pagado completo, Abonado, Pendiente o Cortesía/Pauta, 8 métodos de pago, comprobante Nequi y acceso directo a agregar procedimientos extra.",
+      "Modal 'Completar cita y registrar pago' (`FinalizeModal`): muestra Anticipo previo y Saldo pendiente, estados Pagado completo, Anticipo / Pago parcial, Pendiente o Cortesía/Pauta, 8 métodos de pago, comprobante Nequi y acceso directo a agregar procedimientos extra.",
     keywords: [
       "completar cita",
       "finalizar cita",
@@ -359,6 +393,7 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "pagar cita",
       "registrar pago",
       "pagado completo",
+      "anticipo pago parcial",
       "abonado",
       "cortesia",
       "pauta",
@@ -367,12 +402,12 @@ export const SOFTBOOK_CONOCIMIENTO = [
     prerrequisitos:
       "Abrir el detalle de una cita activa en Agenda (rol distinto a Especialista).",
     preguntas_diagnosticas:
-      "¿La clienta pagó completo, dejó solo un abono, quedó pendiente o fue cortesía? ¿Agregó algún procedimiento extra durante la cita?",
+      "¿La clienta pagó completo, dejó solo un anticipo/pago parcial, quedó pendiente o fue cortesía? ¿Agregó algún procedimiento extra durante la cita?",
     pasos_detallados:
       "1. Haz clic sobre la cita en la Agenda → clic en el botón principal *Completar y cobrar* abajo a la derecha.\n" +
-      "2. *(Si la clienta se hizo algo adicional al final)* Toca el enlace *¿Se agregó otro procedimiento? Editar* para añadirlo antes de cobrar y volver automáticamente aquí.\n" +
+      "2. Arriba verás el resumen del procedimiento (y si ya tenía anticipo previo, aparece en verde *Anticipo previo: $X · Saldo pendiente: $Y*). Si la clienta se hizo algo adicional al final, toca el enlace *¿Se agregó otro procedimiento? Editar* para añadirlo antes de cobrar y volver automáticamente aquí.\n" +
       "3. Configura el pago:\n" +
-      "   • *Estado del pago:* elige *Pagado completo* (por defecto), *Abonado* (te muestra *Monto total abonado*), *Pendiente* o *Cortesía / Pauta*.\n" +
+      "   • *Estado del pago:* elige *Pagado completo* (por defecto), *Anticipo / Pago parcial* (te muestra *Monto total de anticipo (COP)*), *Pendiente* o *Cortesía / Pauta*.\n" +
       "   • *Forma de pago:* elige entre *Nequi*, *Efectivo*, *Crédito*, *Transferencia*, *Daviplata*, *Tarjeta*, *Descuento* o *Pauta*.\n" +
       "   • *(Opcional)* Escribe *Comprobante o referencia Nequi* y *Nota final*.\n" +
       "4. Haz clic en *Confirmar finalización*. La cita pasa a *Completada* (morado) y se actualiza el Resumen de caja y Comisiones.",
@@ -382,7 +417,7 @@ export const SOFTBOOK_CONOCIMIENTO = [
         tipo: "select",
         obligatorio: true,
         valor_defecto: "Pagado completo",
-        nota: "Pagado completo, Abonado, Pendiente, Cortesía / Pauta.",
+        nota: "Pagado completo, Anticipo / Pago parcial, Pendiente, Cortesía / Pauta.",
       },
       {
         campo: "Forma de pago",
@@ -392,11 +427,11 @@ export const SOFTBOOK_CONOCIMIENTO = [
         nota: "8 métodos disponibles.",
       },
       {
-        campo: "Monto total abonado (solo si Estado = Abonado)",
+        campo: "Monto total de anticipo (solo si Estado = Anticipo / Pago parcial)",
         tipo: "número",
         obligatorio: false,
-        valor_defecto: "Abono previo",
-        nota: "¡Escribir el valor total abonado; si queda vacío guarda $0!",
+        valor_defecto: "Anticipo previo",
+        nota: "¡Escribir el valor total recibido; si queda vacío guarda $0!",
       },
       {
         campo: "Comprobante o referencia Nequi / Nota final",
@@ -407,9 +442,9 @@ export const SOFTBOOK_CONOCIMIENTO = [
       },
     ],
     trampas_y_errores:
-      "• *Dejar vacío 'Monto total abonado' cuando eliges 'Abonado':* El modal no bloquea el envío y guardaría `$0` abonado. Escribe siempre el monto real recibido.",
+      "• *Dejar vacío 'Monto total de anticipo' cuando eliges 'Anticipo / Pago parcial':* El modal no bloquea el envío y guardaría `$0` recibido. Escribe siempre el monto real recibido.",
     preguntas_frecuentes:
-      "• *¿Si ya tenía un abono previo y ahora paga el resto, qué debo elegir?* Deja *Estado del pago* en *Pagado completo* — el sistema registra automáticamente el total pagado completo.",
+      "• *¿Si ya tenía un anticipo previo y ahora paga el saldo restante, qué debo elegir?* Deja *Estado del pago* en *Pagado completo* — el sistema registra automáticamente el total pagado completo.",
     prioridad: 8,
   },
   {

@@ -278,10 +278,11 @@ export const POS_CONOCIMIENTO = [
       "1. Haz clic en el *lápiz verde* (`✏️`) del cliente en la tabla de Créditos.\n" +
       "2. ⚠️ **MUY IMPORTANTE:** Si el cliente tiene *Saldo Actual* mayor a $0, **ENCIENDE el switch *¿Crédito antiguo?*** antes de guardar para que aparezca su deuda en *Debe...* y se conserve.\n" +
       "3. Ajusta el *Cupo Maximo* (o el saldo si hace falta) y clic en *Guardar*.\n\n" +
-      "VER HISTORIAL DE VENTAS FIADAS Y ABONOS (Y REIMPRIMIR TICKET):\n" +
+      "VER HISTORIAL DE VENTAS FIADAS Y ABONOS (Y REIMPRIMIR TICKET/COMPROBANTE PDF):\n" +
       "1. En la fila del cliente dentro de *Créditos*, haz clic en el ícono de *recibo/factura* (primer ícono en acciones, tooltip *'Ver ventas a crédito'*).\n" +
-      "2. Se abre el historial con 2 pestañas: *Ventas* (cargos fiados) y *Abonos* (pagos realizados).\n" +
-      "3. Haz clic en cualquier venta de la pestaña *Ventas* para ver el ticket detallado y, si estás en **computador (PC)**, clic en *Imprimir PDF*.",
+      "2. Se abre el historial con 2 pestañas: *Ventas* (cargos fiados) y *Abonos* (pagos realizados), ambas con filas clicables e ícono de comprobante.\n" +
+      "3. En *Ventas*: haz clic en cualquier fila para abrir el ticket de venta y, desde **computador (PC)**, clic en *Imprimir PDF*.\n" +
+      "4. En *Abonos*: haz clic en cualquier abono (tooltip *'Ver comprobante de abono'*) para abrir el comprobante detallado con **fecha y hora exacta**, cliente, método de pago, monto abonado, datos vigentes del crédito (*Crédito máx. aprobado* y *Saldo actual*), observación y botón *Imprimir PDF* (PC).",
     campos_formulario: [
       {
         campo: "Clientes:",
@@ -437,20 +438,20 @@ export const POS_CONOCIMIENTO = [
       "1. Con los productos ya en el carrito en *Vender* (`/pos`), elige el método de pago en el panel derecho (en celular/tablet, primero toca el botón verde *Cobrar* abajo para mostrar los métodos).\n" +
       "2. Se abre la pantalla de cobro (la etiqueta fucsia arriba a la derecha indica el método elegido):\n" +
       "   • *(Opcional) Cambiar comprobante:* arriba puedes tocar el botón del comprobante que quieras (ej. *Factura*, *Notas*, *Ticket*).\n" +
-      "   • *(Opcional) Asignar cliente:* haz clic en el *lápiz azul celeste* (`✏️`) al lado de *Cliente*, busca su nombre y selecciónalo.\n" +
+      "   • *(Opcional) Asignar cliente y aplicar anticipo:* haz clic en el *lápiz azul celeste* (`✏️`) al lado de *Cliente*, busca su nombre y selecciónalo. Si ese cliente tiene **anticipo / saldo a favor disponible**, aparecerá automáticamente la tarjeta *Anticipo disponible* con el switch *Aplicar anticipo* encendido y el monto a aplicar precargado (puedes editar el monto o apagar el switch si no lo usará hoy). El sistema calcula *Total venta*, *Anticipo aplicado* y *Saldo a cobrar hoy* (si el anticipo cubre el 100%, muestra *Venta cubierta 100% con anticipo: presiona Cobrar* y no exige dinero extra). Nota: el anticipo NO se muestra si elegiste *Credito*.\n" +
       "   • *(Solo empresa The Gloss Club)* Puedes elegir el *Comisionista:* en el desplegable debajo de Cliente.\n" +
       "   • *(Opcional) Descuento:* escribe en *Descuentos: (% / $)* y presiona el botón verde *Guardar*.\n" +
-      "3. Según el método elegido:\n" +
+      "3. Según el método elegido (sobre el *Saldo a cobrar hoy*):\n" +
       "   • *EN EFECTIVO* (pantalla ancha estilo libro con 2 lados):\n" +
-      "     - *Pago exacto:* si el cliente paga exacto, NO necesitas tocar nada en Recibido; solo haz clic en *Cobrar (Enter)* (o presiona Enter).\n" +
+      "     - *Pago exacto:* si el cliente paga exacto (o el anticipo cubrió el 100%), NO necesitas tocar nada en Recibido; solo haz clic en *Cobrar (Enter)* (o presiona Enter).\n" +
       "     - *Si paga con billete más grande (calcular vuelto):* toca los botones de billetes/monedas en la columna derecha (*Denominaciones*) — cada clic **suma** al campo *Recibido* — o escribe el valor en *Otro monto* y pulsa el botón verde *Agregar* (para reiniciar a $0 usa el botón rojo *Limpiar*). El sistema calcula el *Vuelto* automáticamente.\n" +
       "   • *EN UN SOLO MÉTODO DIGITAL (Nequi, Transferencia, Tarjeta, etc.):*\n" +
-      "     - El valor total ya viene lleno y bloqueado; *Restante* queda en $0. Solo haz clic en *Cobrar (Enter)*.\n" +
+      "     - El saldo a cobrar hoy ya viene lleno y bloqueado; *Restante* queda en $0. Solo haz clic en *Cobrar (Enter)*.\n" +
       "   • *EN PAGO MIXTO (ej. parte Efectivo + parte Nequi):*\n" +
       "     - Aparece un campo numérico por cada método habilitado (excepto *Mixto* y *Credito*).\n" +
-      "     - Escribe cuánto paga en cada método hasta que *Restante* sea `$ 0` (si sobrepasa en Efectivo, calcula *Vuelto*; los métodos digitales NO pueden superar el total).\n" +
+      "     - Escribe cuánto paga en cada método hasta que *Restante* sea `$ 0` (si sobrepasa en Efectivo, calcula *Vuelto*; los métodos digitales NO pueden superar el saldo a cobrar hoy).\n" +
       "4. Haz clic en el botón verde *Cobrar (Enter)* (o presiona Enter).\n" +
-      "5. Se abre la ventana de impresión del ticket y aparece la tarjeta *¡Cobro Exitoso!* con el *Total de la venta*, *Total pagado* y *Vuelto a entregar* en grande. Presiona *Aceptar y Continuar (Esc)* (o tecla `Esc`).\n" +
+      "5. Se abre la ventana de impresión del ticket (`TicketVenta`, que si hubo anticipo imprime *TOTAL DE LA VENTA*, *ANTICIPO APLICADO* y *SALDO PAGADO HOY*) y aparece la tarjeta *¡Cobro Exitoso!* con el *Total de la venta*, *Total pagado* y *Vuelto a entregar* en grande. Presiona *Aceptar y Continuar (Esc)* (o tecla `Esc`).\n" +
       "6. Si algún producto quedó en stock mínimo, saldrá un aviso amarillo *Stock bajo* indicando cuántas unidades quedan.",
     campos_formulario: [
       {
@@ -733,19 +734,23 @@ export const POS_CONOCIMIENTO = [
   {
     slug: "pos-entradas-salidas-dinero",
     sistema: "SoftCreate POS",
-    modulo: "POS - Entradas y Salidas de Dinero en Caja",
+    modulo: "POS - Entradas y Salidas de Dinero Multimétodo",
     ruta_app: "/pos",
     titulo:
-      "Cómo registrar ingresos (entradas) o retiros/gastos (salidas) de efectivo en caja",
+      "Cómo registrar ingresos (entradas) o retiros/gastos (salidas) en caja con cualquier método de pago (diseño 2 columnas)",
     resumen:
-      "Registro de dinero que entra o sale de caja sin ser venta (gastos, domicilios, cambio, aportes), exclusivamente en Efectivo, con ticket imprimible y reflejo inmediato en el cierre.",
+      "Registro multimétodo de dinero que entra o sale sin ser venta (gastos, domicilios, transferencias, aportes) en el nuevo diseño de 2 columnas (`PantallaIngresoSalidaDinero`), permitiendo cualquier método activo excepto Crédito y Mixto, con ticket imprimible y reflejo separado en Cierre de Caja.",
     keywords: [
       "ingresar dinero",
       "retirar dinero",
       "entrada dinero",
       "salida dinero",
+      "multimetodo",
+      "dos columnas",
       "gasto caja",
+      "gasto nequi",
       "retiro caja",
+      "retiro nequi",
       "egreso",
       "ingreso caja",
       "sacar plata",
@@ -753,23 +758,24 @@ export const POS_CONOCIMIENTO = [
     ],
     prerrequisitos: "Tener la caja abierta en *Vender* (`/pos`).",
     preguntas_diagnosticas:
-      "¿Vas a ingresar dinero a la caja (entrada) o a sacar/registrar un gasto (salida)? ¿Estás en PC o celular?",
+      "¿Vas a registrar un ingreso (entrada) o un retiro/gasto (salida), y por qué método de pago (Efectivo, Nequi, Transferencia, etc.)?",
     pasos_detallados:
-      "1. En *Vender* (`/pos`), ubica el botón:\n" +
+      "1. En *Vender* (`/pos`), abre la pantalla:\n" +
       "   • *En PC (barra inferior):* botón verde *Ingresar dinero* (flecha abajo) o *Retirar dinero* (flecha arriba).\n" +
-      "   • *En celular/tablet:* toca el botón circular `^` en la parte inferior central → elige *Ingresar dinero* o *Retirar dinero*.\n" +
-      "2. Se abre la pantalla *Ingresar dinero a caja* o *Retirar dinero de caja* con *Efectivo* ya seleccionado en amarillo.\n" +
-      "3. Escribe el valor en *Monto:* (obligatorio, admite decimales).\n" +
-      "4. En *Motivo (Puede ser blanco)*, escribe para qué fue (ej. 'Pago domicilio', 'Compra bolsas', 'Cambio sencillo') — muy recomendado para que aparezca detallado en el cierre.\n" +
-      "5. Haz clic en el botón verde *Registrar*.\n" +
-      "6. Se guarda en caja, abre el cajón monedero (si usas QZ Tray), muestra *'El movimiento de caja quedó registrado correctamente 🙌'* e imprime el ticket de *ENTRADA* o *SALIDA*.",
+      "   • *En celular/tablet:* toca el botón circular `^` abajo al centro → elige *Ingresar dinero* o *Retirar dinero*.\n" +
+      "2. Se abre la ventana *Ingresar dinero a caja* (acento verde) o *Retirar dinero de caja* (acento rojo) en **diseño de 2 columnas**:\n" +
+      "   • *Columna izquierda (*Método de pago*):* muestra todos los métodos de pago activos de tu empresa **excepto *Credito* y *Mixto*** (con contador `N disponibles` y *Efectivo* preseleccionado por defecto). Haz clic en el método correspondiente (ej. *Efectivo*, *Nequi*, *Transferencia*, *Daviplata*, etc.).\n" +
+      "   • *Columna derecha (formulario):* verifica el cuadro *Método seleccionado:*, escribe el valor en *Monto:* (obligatorio, admite decimales) y escribe el detalle en *Motivo (Puede ser blanco)* (muy recomendado para que salga claro en el cierre y en el comprobante).\n" +
+      "3. Haz clic en el botón *Registrar ingreso* (verde) o *Registrar retiro* (rojo).\n" +
+      "4. El sistema guarda el movimiento, abre el cajón monedero si aplica, muestra confirmación e imprime el ticket de *ENTRADA* o *SALIDA*.\n" +
+      "• *Cómo afecta el Cierre de Caja:* si elegiste *Efectivo*, suma o resta al *Dinero en caja (Efectivo)* físico esperado; si elegiste otro método (ej. *Nequi* o *Transferencia*), aparece agrupado aparte en la sección *Movimientos no-venta en otros métodos* con su *Neto* por método sin descuadrar tu conteo físico de billetes.",
     campos_formulario: [
       {
-        campo: "Efectivo",
-        tipo: "botón fijo",
+        campo: "Método de pago (columna izquierda)",
+        tipo: "grilla de botones multimétodo",
         obligatorio: true,
-        valor_defecto: "Efectivo",
-        nota: "Único método disponible.",
+        valor_defecto: "Efectivo (o primer método permitido)",
+        nota: "Permite todos los métodos de la empresa EXCEPTO Credito y Mixto.",
       },
       {
         campo: "Monto:",
@@ -783,15 +789,336 @@ export const POS_CONOCIMIENTO = [
         tipo: "textarea",
         obligatorio: false,
         valor_defecto: "",
-        nota: "Si se deja vacío, en el cierre aparece 'Sin detalle'.",
+        nota: "Si queda vacío, en el cierre aparece 'Sin detalle'.",
+      },
+      {
+        campo: "Botón 'Registrar ingreso' / 'Registrar retiro'",
+        tipo: "botón verde / rojo",
+        obligatorio: true,
+        valor_defecto: "N/A",
+        nota: "Guarda el movimiento e imprime el comprobante.",
       },
     ],
     trampas_y_errores:
-      "• *Solo maneja Efectivo:* Estas entradas y salidas siempre afectan el efectivo físico esperado en caja al cerrar turno.\n" +
-      "• *No olvides anotar todos los gastos:* Si sacas dinero sin registrarlo en *Retirar dinero*, al final del turno te saldrá descuadre (diferencia negativa) en el cierre de caja.",
+      "• *No aparecen 'Credito' ni 'Mixto' en la columna izquierda:* Están excluidos a propósito porque una entrada/salida directa de caja siempre ocurre sobre un método real.\n" +
+      "• *Registrar por error un gasto de Nequi en Efectivo:* Fíjate siempre en el cuadro *Método seleccionado:* arriba del formulario en la columna derecha antes de guardar, porque si queda en *Efectivo* te afectará el conteo físico de caja al cerrar turno.\n" +
+      "• *¿Dónde veo después el comprobante de ese ingreso o retiro?* En *Configuración → Movimientos de Caja*, haciendo clic en el ícono de recibo de esa fila para verlo con fecha/hora exacta o imprimir PDF.",
     preguntas_frecuentes:
-      "• *¿Dónde veo después el historial de gastos o ingresos?* En el resumen del *Cierre de caja* (aparecen listados en *Entradas* y *Salidas / Gastos*) y también en *Configuración → Movimientos de Caja*.",
-    prioridad: 7,
+      "• *¿Los ingresos o retiros en Nequi o Transferencia descuadran mi efectivo físico al cerrar caja?* No; en *Cerrar caja* salen separados en la tarjeta *Movimientos no-venta en otros métodos* y no alteran el *Efectivo en caja*.",
+    prioridad: 9,
+  },
+  {
+    slug: "pos-anticipos-saldos-favor",
+    sistema: "SoftCreate POS",
+    modulo: "POS - Anticipos y Saldos a Favor",
+    ruta_app: "/pos",
+    titulo:
+      "Cómo registrar un anticipo o devolver saldo a favor de un cliente en SoftCreate POS",
+    resumen:
+      "Módulo 'Anticipos' dentro de Vender (`/pos`, `PantallaAnticipos.jsx`): pestañas 'Registrar anticipo' y 'Devolver anticipo' para clientes registrados (nunca Generico), con cualquier método activo excepto Crédito y Mixto, saldo a favor por cliente, ticket automático y registro en Movimientos de caja y Movimientos de anticipos.",
+    keywords: [
+      "anticipo",
+      "anticipos",
+      "saldo a favor",
+      "registrar anticipo",
+      "devolver anticipo",
+      "devolucion anticipo",
+      "abono anticipado",
+      "separar pedido",
+      "cliente con saldo",
+      "pantalla anticipos",
+      "boton anticipos",
+    ],
+    prerrequisitos:
+      "1) Tener una **caja abierta** en *Vender* (`/pos`).\n" +
+      "2) El cliente DEBE estar registrado previamente en *Configuración → Clientes* (`/configuracion/clientes`). El cliente *Generico* está bloqueado para anticipos.",
+    preguntas_diagnosticas:
+      "¿El cliente ya está creado en *Configuración → Clientes*? ¿Vas a *Registrar anticipo* nuevo o a *Devolver anticipo* de un saldo existente?",
+    pasos_detallados:
+      "*(Importante: NO existe `/configuracion/anticipos`. Los anticipos se registran y devuelven desde *Vender* → botón *Anticipos*, y el historial/auditoría con tickets se consulta en *Configuración → Movimientos de anticipos* `/configuracion/movimientosanticipos`).*\n\n" +
+      "ABRIR LA PANTALLA DE ANTICIPOS (en *Vender* `/pos`):\n" +
+      "• *En computador (PC):* haz clic en el botón morado *Anticipos* (ícono de billetera) en la barra inferior.\n" +
+      "• *En celular / tablet:* toca el botón circular `^` abajo al centro → toca *Anticipos*.\n\n" +
+      "A) REGISTRAR UN ANTICIPO (pestaña morada *Registrar anticipo*):\n" +
+      "1. Selecciona el *Método de pago* (aparecen todos los métodos activos **excepto *Credito* y *Mixto***; el seleccionado se resalta en amarillo, por defecto *Efectivo*).\n" +
+      "2. En *Cliente:*, haz clic en el buscador (*Buscar o seleccionar cliente registrado...*), busca por nombre o cédula y **haz clic en el cliente** (si ya tenía saldo a favor, lo verás en el recuadro *Saldo a favor actual:*).\n" +
+      "3. Escribe el valor en *Monto del anticipo:* (debe ser mayor a 0).\n" +
+      "4. *(Opcional)* Escribe el detalle en *Motivo / Observación (opcional):* (ej. 'Anticipo para alisado o pedido').\n" +
+      "5. Haz clic en el botón verde *Registrar anticipo*.\n" +
+      "6. El sistema suma el valor al saldo a favor del cliente, registra el ingreso en caja con ese método de pago, queda auditado en *Movimientos de anticipos* e imprime el *TicketAnticipo* con saldo anterior y saldo nuevo.\n\n" +
+      "B) DEVOLVER UN ANTICIPO (pestaña roja *Devolver anticipo*):\n" +
+      "1. Haz clic en la pestaña *Devolver anticipo*.\n" +
+      "2. Selecciona el *Método de pago* por el cual devuelves el dinero (cualquier método activo excepto *Credito* y *Mixto*).\n" +
+      "3. En *Cliente con saldo:*, elige al cliente (solo salen clientes con saldo disponible > $0). Al seleccionarlo, el campo *Monto a devolver:* se llena automáticamente con todo su saldo disponible (puedes reducirlo para devolución parcial, nunca superarlo).\n" +
+      "4. *(Opcional)* Escribe el motivo en *Motivo / Observación (opcional):*.\n" +
+      "5. Haz clic en el botón rojo *Confirmar devolución*.\n" +
+      "• Nota en pantalla: *si el cliente desea conservar el dinero como saldo a favor para una futura compra, NO registres devolución.*",
+    campos_formulario: [
+      {
+        campo: "Pestañas Registrar anticipo / Devolver anticipo",
+        tipo: "botones morado / rojo",
+        obligatorio: true,
+        valor_defecto: "Registrar anticipo",
+        nota: "Al cambiar de pestaña se limpia el formulario.",
+      },
+      {
+        campo: "Método de pago",
+        tipo: "grilla de botones (resaltado amarillo)",
+        obligatorio: true,
+        valor_defecto: "Efectivo",
+        nota: "Todos los métodos activos EXCEPTO Credito y Mixto.",
+      },
+      {
+        campo: "Cliente: / Cliente con saldo:",
+        tipo: "BuscadorList",
+        obligatorio: true,
+        valor_defecto: "Vacío",
+        nota: "Excluye Generico. En Devolver solo muestra clientes con saldo > $0.",
+      },
+      {
+        campo: "Monto del anticipo: / Monto a devolver:",
+        tipo: "número (step 0.01)",
+        obligatorio: true,
+        valor_defecto: "Vacío (en devolver se precarga el saldo completo)",
+        nota: "Mayor a 0; en devolución no puede superar el saldo disponible.",
+      },
+      {
+        campo: "Motivo / Observación (opcional):",
+        tipo: "textarea",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Se imprime en el comprobante y se ve en Movimientos de anticipos.",
+      },
+    ],
+    trampas_y_errores:
+      "• *No existe `/configuracion/anticipos`:* Los anticipos se registran y devuelven **exclusivamente** desde *Vender* (`/pos`) → botón *Anticipos*. El historial se consulta en *Configuración → Movimientos de anticipos*.\n" +
+      "• *No aparece el cliente en el buscador de Anticipos:* Primero debes crearlo en *Configuración → Clientes* (`/configuracion/clientes`). Además, *Generico* está bloqueado.\n" +
+      "• *No aparecen Credito ni Mixto:* No se permiten para registrar ni devolver anticipos.\n" +
+      "• *Si cancelaron una cita en SoftBook con anticipo:* Decide con el cliente si prefiere devolución (usa *Devolver anticipo*) o dejarlo como saldo a favor para otra fecha (no registres devolución; el saldo queda guardado automáticamente).",
+    preguntas_frecuentes:
+      "• *¿Cómo uso después el anticipo del cliente cuando venga a pagar?* En *Vender* (`/pos`), arma la venta, elige cualquier método de pago (excepto *Credito*), haz clic en el **lápiz azul** junto a *Cliente* y selecciónalo: aparecerá sola la tarjeta *Anticipo disponible* con *Aplicar anticipo* encendido.\n" +
+      "• *¿El anticipo afecta la caja de hoy?* Sí: si fue en *Efectivo* suma a *Anticipos recibidos (Efectivo)* en el cierre de hoy; si fue por *Nequi* u otro método aparece en *Movimientos no-venta en otros métodos*.",
+    prioridad: 10,
+  },
+  {
+    slug: "pos-aplicacion-anticipo-cobro",
+    sistema: "SoftCreate POS",
+    modulo: "POS - Aplicación Automática de Anticipo al Cobrar",
+    ruta_app: "/pos",
+    titulo:
+      "Cómo aplicar automáticamente el anticipo / saldo a favor de un cliente al cobrar una venta",
+    resumen:
+      "En `IngresoCobro.jsx`, al elegir un cliente con saldo a favor mediante el lápiz azul (en cualquier método excepto Crédito), aparece automáticamente la tarjeta 'Anticipo disponible' con el switch 'Aplicar anticipo' activo, descuenta del total para cobrar hoy solo la diferencia y desglosa todo en TicketVenta.",
+    keywords: [
+      "aplicar anticipo",
+      "usar anticipo",
+      "descontar anticipo",
+      "anticipo disponible",
+      "saldo a cobrar hoy",
+      "saldo a favor venta",
+      "cobrar con anticipo",
+      "lapiz azul anticipo",
+      "cubierta 100 anticipo",
+      "ticket anticipo aplicado",
+    ],
+    prerrequisitos:
+      "1) Que el cliente tenga saldo de anticipo disponible (> $0) registrado previamente en *Vender → Anticipos*.\n" +
+      "2) Estar cobrando con un método distinto a *Credito* (Efectivo, Nequi, Transferencia, Tarjeta, Mixto, etc.).",
+    preguntas_diagnosticas:
+      "¿Ya seleccionaste al cliente tocando el *lápiz azul* (`✏️`) junto a *Cliente* en la pantalla de cobro? ¿Qué método de pago elegiste?",
+    pasos_detallados:
+      "1. Arma la venta en *Vender* (`/pos`) y haz clic en el método de pago con el que pagará el excedente (o *Efectivo* si el anticipo cubre todo; **NO elijas *Credito***).\n" +
+      "2. En la pantalla de cobro, haz clic en el **lápiz azul celeste** (`✏️`) junto a *Cliente*, busca al cliente y selecciónalo.\n" +
+      "3. **Detección automática:** Si el cliente tiene saldo a favor, aparece de inmediato la tarjeta *Anticipo disponible* mostrando:\n" +
+      "   • El monto disponible del cliente.\n" +
+      "   • El switch *Aplicar anticipo* **ENCENDIDO automáticamente**.\n" +
+      "   • El campo *Monto a aplicar:* precargado con el máximo posible (`mínimo entre el anticipo y el total de la venta`) y debajo el *Saldo restante cliente*.\n" +
+      "4. *(Opcional)* Puedes editar *Monto a aplicar:* si el cliente solo quiere usar una parte hoy, o apagar el switch *Aplicar anticipo* si prefiere guardarlo para otra compra.\n" +
+      "5. Revisa el bloque de totales: verás *Total venta*, *Anticipo aplicado (-$X)* y *Saldo a cobrar hoy*.\n" +
+      "   • Si *Saldo a cobrar hoy* es `$0`, sale el aviso *'Venta cubierta 100% con anticipo: presiona Cobrar'* y solo debes pulsar *Cobrar (Enter)*.\n" +
+      "   • Si queda un saldo pendiente por pagar hoy, recíbelo normal en *Efectivo*, *Nequi*, *Mixto*, etc., y pulsa *Cobrar (Enter)*.\n" +
+      "6. En el ticket (`TicketVenta`) y al reimprimirlo queda impreso el desglose completo: *TOTAL DE LA VENTA*, *ANTICIPO APLICADO* y *SALDO PAGADO HOY*.",
+    campos_formulario: [
+      {
+        campo: "Cliente (lápiz azul ✏️)",
+        tipo: "buscador",
+        obligatorio: true,
+        valor_defecto: "Vacío",
+        nota: "Indispensable elegir al cliente para que el sistema detecte su saldo de anticipo.",
+      },
+      {
+        campo: "Switch 'Aplicar anticipo'",
+        tipo: "switch ON/OFF",
+        obligatorio: false,
+        valor_defecto: "ON automáticamente si tiene saldo",
+        nota: "Desactívalo si el cliente decide conservar su saldo para después.",
+      },
+      {
+        campo: "Monto a aplicar:",
+        tipo: "número (0 hasta min(saldo, total))",
+        obligatorio: false,
+        valor_defecto: "Máximo aplicable",
+        nota: "Se ajusta solo si excede el saldo o el total de la venta.",
+      },
+    ],
+    trampas_y_errores:
+      "• *'No me sale el anticipo del cliente en la pantalla de cobro':* Revisa 2 cosas: (1) que sí hayas elegido al cliente en el **lápiz azul** (`✏️`) junto a *Cliente*, y (2) que NO estés en método *Credito* (el anticipo no aplica sobre ventas a *Credito*).\n" +
+      "• *Si aplicas descuento, hazlo sin problema:* El máximo aplicable de anticipo se recalcula automáticamente sobre el total con descuento.\n" +
+      "• *Cada venta solo puede tener 1 aplicación de anticipo:* El sistema bloquea duplicaciones en BD.",
+    preguntas_frecuentes:
+      "• *¿Qué pasa si el anticipo del cliente es mayor al total de la venta?* El sistema aplica solo el valor exacto de la venta (`Saldo a cobrar hoy = $0`) y el sobrante queda guardado automáticamente en el saldo a favor del cliente para su próxima compra.",
+    prioridad: 10,
+  },
+  {
+    slug: "pos-movimientos-anticipos",
+    sistema: "SoftCreate POS",
+    modulo: "Movimientos de Anticipos (Auditoría)",
+    ruta_app: "/configuracion/movimientosanticipos",
+    titulo:
+      "Cómo consultar, filtrar y ver comprobantes en Movimientos de anticipos",
+    resumen:
+      "Módulo de auditoría en Configuración → Movimientos de anticipos (`/configuracion/movimientosanticipos`): filtros por fecha, tipo (Todos, Anticipo recibido, Aplicado a venta, Devolución) y cliente, mostrando saldo anterior/nuevo, método de pago y botón clicable 'Ver ticket'. Aclara que `/configuracion/anticipos` NO existe.",
+    keywords: [
+      "movimientos de anticipos",
+      "movimientosanticipos",
+      "historial anticipos",
+      "auditoria anticipos",
+      "configuracion anticipos",
+      "donde veo anticipos",
+      "saldo anterior",
+      "saldo nuevo",
+      "aplicado a venta",
+      "ver ticket anticipo",
+    ],
+    prerrequisitos:
+      "Tener permiso al módulo *Movimientos de anticipos* (asignado automáticamente a roles `superadmin` y `admin`; se puede dar a otros en *Configuración → Usuarios*).",
+    preguntas_diagnosticas:
+      "¿Quieres revisar el historial/auditoría de anticipos por fecha o cliente, o necesitas registrar/devolver un anticipo nuevo en el POS?",
+    pasos_detallados:
+      "1. En el menú lateral izquierdo, haz clic en *Configuración* → tarjeta *Movimientos de anticipos* (`/configuracion/movimientosanticipos`).\n" +
+      "2. Usa los filtros superiores para encontrar lo que necesitas:\n" +
+      "   • *Rango de fechas:* *Todo*, *Últimos 7 días*, *Últimos 30 días*, *Últimos 12 meses*, *Hoy*, *Por día* o *Limpiar*.\n" +
+      "   • *Tipo de movimiento:* botones *Todos*, *Anticipo recibido*, *Aplicado a venta* y *Devolución*.\n" +
+      "   • *Buscador por cliente:* escribe el nombre del cliente.\n" +
+      "3. Revisa en la tabla: *Fecha y hora*, *Cliente*, *Tipo* (badge verde = Anticipo recibido, morado = Aplicado a venta, rojo = Devolución), *Monto*, *Saldo anterior*, *Saldo nuevo*, *Método de pago*, *Usuario / Cajero*, *Observación* y columna *Venta / Ticket*.\n" +
+      "4. Haz clic en el botón verde *Ver ticket* de cualquier fila:\n" +
+      "   • Si fue *Aplicado a venta*, abre el ticket completo de la venta (`TicketModal`) con el desglose del anticipo aplicado.\n" +
+      "   • Si fue *Anticipo recibido* o *Devolución*, abre el comprobante detallado (`TicketMovimientoModal`) con fecha/hora exacta, saldo anterior, saldo nuevo, observación y botón *Imprimir PDF* (desde PC).",
+    campos_formulario: [
+      {
+        campo: "Filtros de fecha + Tipo (Todos / Anticipo recibido / Aplicado a venta / Devolución)",
+        tipo: "botones",
+        obligatorio: false,
+        valor_defecto: "Hoy / Todos",
+        nota: "Filtra la auditoría en tiempo real.",
+      },
+      {
+        campo: "Buscador de cliente",
+        tipo: "texto",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Filtra por nombre de cliente.",
+      },
+    ],
+    trampas_y_errores:
+      "• ⚠️ *NO existe la pantalla `/configuracion/anticipos`:* Fue eliminada a propósito para no duplicar menús. Para **registrar o devolver** anticipos se entra siempre por *Vender* (`/pos`) → botón *Anticipos*; en *Configuración* únicamente existe *Movimientos de anticipos* (`/configuracion/movimientosanticipos`) para auditoría y tickets.\n" +
+      "• *Imprimir PDF solo desde computador (PC):* En celular/tablet puedes ver el comprobante en pantalla, pero la impresión PDF requiere PC.",
+    preguntas_frecuentes:
+      "• *¿Cómo veo qué clientes tienen saldo a favor en este momento?* Desde *Vender* (`/pos`) → botón *Anticipos* → pestaña *Devolver anticipo* → clic en *Cliente con saldo:* (muestra solo clientes con saldo disponible > $0) o buscando en *Movimientos de anticipos* el último *Saldo nuevo* de ese cliente.",
+    prioridad: 9,
+  },
+  {
+    slug: "pos-comprobantes-movimientos-pdf",
+    sistema: "SoftCreate POS",
+    modulo: "Comprobantes Clicables e Impresión PDF (Caja, Anticipos y Abonos)",
+    ruta_app: "/configuracion/movimientoscaja",
+    titulo:
+      "Cómo abrir comprobantes clicables con fecha/hora exacta e imprimir PDF en Movimientos de caja, Movimientos de anticipos y Abonos de Créditos",
+    resumen:
+      "El visor unificado `TicketMovimientoModal` permite abrir el comprobante detallado con fecha y hora exacta (hora Colombia) e imprimir PDF desde PC para cualquier fila en Movimientos de caja, Movimientos de anticipos y Abonos de Créditos.",
+    keywords: [
+      "comprobante",
+      "comprobantes",
+      "comprobante clicable",
+      "reimprimir comprobante",
+      "imprimir pdf",
+      "ticket movimiento",
+      "ticket entrada",
+      "ticket salida",
+      "ticket apertura",
+      "comprobante abono",
+      "reimprimir abono",
+      "comprobante anticipo",
+      "fecha hora exacta",
+    ],
+    prerrequisitos:
+      "Tener acceso al módulo correspondiente (*Movimientos de Caja*, *Movimientos de anticipos* o *Créditos*). Para generar/imprimir el PDF se requiere estar en **computador (PC)**.",
+    preguntas_diagnosticas:
+      "¿De qué módulo necesitas ver o reimprimir el comprobante: *Movimientos de Caja* (venta, entrada, salida, apertura, anticipo), *Movimientos de anticipos* o *Abonos de Créditos*?",
+    pasos_detallados:
+      "1. *En Movimientos de Caja* (*Configuración → Movimientos de Caja*):\n" +
+      "   • TODAS las filas tienen ahora el ícono de recibo (`mdi:receipt-text-outline`) en la columna *Ticket*.\n" +
+      "   • Si es *Venta*: abre el ticket completo de venta (`TicketModal`).\n" +
+      "   • Si es *Ingreso*, *Salida*, *Apertura*, *Anticipo* o *Devolución anticipo*: abre el comprobante (`TicketMovimientoModal`) con **fecha y hora exacta** (`DD-MM-YYYY HH:mm:ss`), cajero/usuario, sucursal, caja, método de pago, monto y descripción/motivo.\n" +
+      "2. *En Movimientos de anticipos* (*Configuración → Movimientos de anticipos*):\n" +
+      "   • Haz clic en el botón *Ver ticket* de cualquier fila: abre el ticket de venta si fue *Aplicado a venta*, o el comprobante de anticipo/devolución con fecha/hora exacta, *Saldo anterior* y *Saldo nuevo*.\n" +
+      "3. *En Abonos de Créditos* (*Configuración → Créditos*):\n" +
+      "   • Haz clic en el ícono de recibo (*Ver ventas a crédito*) de la fila del cliente → cambia a la pestaña *Abonos*.\n" +
+      "   • Haz clic directamente sobre cualquier fila de abono (tiene ícono de recibo, tooltip *'Ver comprobante de abono'*): abre el comprobante con **fecha y hora exacta**, cliente, método de pago, monto abonado, datos vigentes del crédito (*Crédito máx. aprobado* y *Saldo actual*) y observación.\n" +
+      "4. *Imprimir / descargar PDF:* En cualquiera de los 3 comprobantes, haz clic en el botón negro *Imprimir PDF* abajo (disponible desde computador PC).",
+    campos_formulario: [],
+    trampas_y_errores:
+      "• *Aviso en celular o tablet:* Al tocar *Imprimir PDF* en pantallas <= 1024px o dispositivos móviles sale el aviso *'La generación e impresión de PDF solo está disponible desde un computador (PC)'*. La vista previa del comprobante sí funciona en celular.\n" +
+      "• *Fecha y hora exacta:* Todos los comprobantes formatean la fecha y hora exacta en zona horaria Colombia (`DD-MM-YYYY HH:mm:ss`).",
+    preguntas_frecuentes:
+      "• *¿Ahora puedo reimprimir un ticket de una entrada o salida de caja vieja?* Sí, entra a *Configuración → Movimientos de Caja*, filtra la fecha, haz clic en el ícono de recibo de la fila y pulsa *Imprimir PDF* desde tu PC.",
+    prioridad: 9,
+  },
+  {
+    slug: "pos-cuadre-dashboard-cierre-movimientos",
+    sistema: "SoftCreate POS",
+    modulo: "Cuadre Exacto: Dashboard vs Cierre de Caja vs Movimientos de Caja",
+    ruta_app: "/pos",
+    titulo:
+      "Cómo cuadran exactamente el Dashboard, el Cierre de Caja y Movimientos de Caja (con anticipos y entradas/salidas multimétodo)",
+    resumen:
+      "Reglas exactas de cuadre financiero en SoftCreate POS: por qué Ventas Totales del Cierre coincide con Tot. ventas del Dashboard al incluir Anticipos aplicados en ventas hoy, cómo se separa Dinero en caja (Efectivo) de Movimientos no-venta en otros métodos, y qué aparece en Movimientos de Caja.",
+    keywords: [
+      "cuadre",
+      "cuadrar",
+      "cuadre exacto",
+      "dashboard vs cierre",
+      "no cuadra cierre",
+      "movimientos no venta otros metodos",
+      "anticipos aplicados en ventas hoy",
+      "efectivo en caja",
+      "ventas totales cierre",
+      "diferencia dashboard cierre",
+    ],
+    prerrequisitos:
+      "Comparar el mismo rango de fechas/turno entre *Dashboard*, *Cerrar caja* y *Movimientos de Caja*.",
+    preguntas_diagnosticas:
+      "¿Estás comparando *Ventas Totales* del cierre contra *Tot. ventas* del Dashboard, o revisando el *Efectivo en caja* vs movimientos por Nequi/Transferencia?",
+    pasos_detallados:
+      "CÓMO FUNCIONA EL CUADRE EXACTO EN LOS 3 MÓDULOS:\n" +
+      "1. *Tarjeta 'Dinero en caja (Efectivo)' en Cierre de Caja:*\n" +
+      "   • Suma: *Base de caja* + *Ventas (Efectivo)* (neto sin vueltos) + *Entradas (Efectivo)* + *Anticipos recibidos (Efectivo)*.\n" +
+      "   • Resta: *Salidas / Gastos (Efectivo)* + *Devoluciones de anticipos (Efectivo)*.\n" +
+      "   • Resultado = *Efectivo en caja* (exactamente los billetes/monedas físicos que deben estar en tu gaveta).\n" +
+      "2. *Tarjeta 'Ventas Totales' en Cierre de Caja vs 'Tot. ventas' en Dashboard:*\n" +
+      "   • Suma el valor real de cada método cobrado en ventas del turno (neto de vueltos en Efectivo) **MÁS** la línea *Anticipos aplicados en ventas hoy*.\n" +
+      "   • Así, si una clienta dejó un anticipo ayer y hoy compró aplicando ese anticipo, el valor completo de la venta de hoy cuadra 100% entre *Ventas Totales* del cierre y *Tot. ventas* del Dashboard, sin inflar el efectivo físico de hoy ni duplicar el dinero.\n" +
+      "3. *Sección 'Movimientos no-venta en otros métodos' en Cierre de Caja:*\n" +
+      "   • Agrupa en tarjetas aparte cada método digital (ej. *Nequi*, *Transferencia*, *Daviplata*) mostrando *Entradas*, *Anticipos recibidos*, *Salidas / Gastos*, *Devoluciones de anticipos*, detalle línea por línea y *Neto* del método — separado del efectivo físico.\n" +
+      "4. *Movimientos de Caja (`/configuracion/movimientoscaja`) y tabla en vivo del Dashboard:*\n" +
+      "   • Muestran todos los movimientos reales del período con sus 6 etiquetas: *Venta*, *Ingreso*, *Salida*, *Apertura*, *Anticipo* y *Devolución anticipo*, todos clicables para ver comprobante.",
+    campos_formulario: [],
+    trampas_y_errores:
+      "• *Confundir un anticipo recibido hoy con una venta de hoy:* Recibir un anticipo NO es una venta todavía; entra como *Anticipo recibido* en caja (Efectivo o tarjeta de otros métodos). Se cuenta en *Ventas Totales* y *Dashboard* el día en que se confirma la venta y se aplica el anticipo.\n" +
+      "• *Comparar un turno abierto de varios días contra Dashboard en filtro 'Hoy':* Asegúrate de poner en Dashboard y Movimientos de Caja el mismo rango de fechas que muestra el encabezado del cierre (`Corte de caja desde ... Hasta ...`).",
+    preguntas_frecuentes:
+      "• *¿Dónde veo cuánto entró en Nequi por anticipos o ingresos que no fueron ventas?* En *Vender → Cerrar caja*, baja hasta la sección *Movimientos no-venta en otros métodos*: verás la tarjeta de *Nequi* con el detalle exacto y su *Neto*.",
+    prioridad: 9,
   },
   {
     slug: "pos-cierre-conteo-caja",
@@ -820,9 +1147,10 @@ export const POS_CONOCIMIENTO = [
       "¿Ya estás en la pantalla de resumen de *Cierre de caja* o ya pasaste a la pantalla de digitar cuánto efectivo contaste?",
     pasos_detallados:
       "1. En *Vender* (`/pos`), haz clic en *Cerrar caja* (ícono de candado en la barra inferior en PC; o en el menú flotante `^` en celular).\n" +
-      "2. Se abre el resumen con el rango de fechas del turno y dos tarjetas:\n" +
-      "   • *Dinero en caja:* muestra *Base de caja*, *Ventas (Efectivo)*, *Entradas* (con detalle), *Salidas / Gastos* (en rojo con detalle) y el total de efectivo esperado.\n" +
-      "   • *Ventas Totales:* desglose de ventas por cada método de pago y total general.\n" +
+      "2. Se abre el resumen con el rango de fechas del turno, los indicadores superiores (*Ventas Totales* y *Efectivo en caja*) y las tarjetas:\n" +
+      "   • *Dinero en caja (Efectivo):* muestra *Base de caja*, *Ventas (Efectivo)*, *Entradas (Efectivo)* (con detalle), *Anticipos recibidos (Efectivo)* (si hubo), *Salidas / Gastos (Efectivo)* (en rojo con detalle), *Devoluciones de anticipos (Efectivo)* (si hubo) y el total de efectivo físico esperado.\n" +
+      "   • *Ventas Totales:* desglose de ventas por cada método de pago más *Anticipos aplicados en ventas hoy* (si hubo) para cuadrar exactamente con *Tot. ventas* del Dashboard.\n" +
+      "   • *Movimientos no-venta en otros métodos* (si hubo entradas, salidas, anticipos o devoluciones en Nequi, Transferencia u otro método digital): tarjeta por método con su detalle y *Neto*.\n" +
       "3. Haz clic en el botón *Cerrar caja* (abajo) para pasar al conteo físico.\n" +
       "4. En la pantalla de conteo:\n" +
       "   • Verás arriba el *Efectivo esperado en caja*.\n" +
@@ -864,15 +1192,19 @@ export const POS_CONOCIMIENTO = [
     titulo:
       "Cómo crear, editar, buscar y eliminar Productos y activar Controlar stock",
     resumen:
-      "Formulario completo de Productos en `/configuracion/productos`: nombre (mayúsculas), precios, códigos (barras/interno + Generar), Unidad vs Pesado (decimales), Categoría, switch Controlar stock (Sucursal, Almacén, Stock, Stock mínimo, Ubicación) y bloqueo de edición de stock existente.",
+      "Formulario y buscador inteligente de Productos en `/configuracion/productos`: buscador por nombre, código de barras (usando cantidad_codigo) y código interno/creado; creación/edición con precios, Unidad vs Pesado, Categoría, switch Controlar stock y tablas alineadas.",
     keywords: [
       "producto",
       "productos",
       "crear producto",
       "nuevo producto",
       "editar producto",
+      "buscar producto",
+      "buscador productos",
       "codigo de barras",
       "codigo interno",
+      "codigo creado",
+      "cantidad_codigo",
       "generar codigo",
       "controlar stock",
       "maneja inventario",
@@ -888,8 +1220,14 @@ export const POS_CONOCIMIENTO = [
     prerrequisitos:
       "Tener creadas las categorías (opcional, por defecto existe *General*) y al menos una sucursal/almacén si vas a controlar stock.",
     preguntas_diagnosticas:
-      "¿Vas a crear un producto nuevo o modificar uno existente? ¿Quieres llevar control de inventario (stock) para ese producto?",
+      "¿Vas a buscar un producto por nombre/código, crear uno nuevo o modificar uno existente? ¿Quieres llevar control de inventario (stock) para ese producto?",
     pasos_detallados:
+      "BUSCAR PRODUCTOS EN CONFIGURACIÓN → PRODUCTOS (`/configuracion/productos`):\n" +
+      "• En la barra superior (*Buscar por nombre, código de barras o código interno...*), puedes escribir o escanear cualquiera de los 3 datos:\n" +
+      "  - *Código de barras:* si escribes o escaneas solo números con longitud igual o mayor a *Cantidad de codigo* (`cantidad_codigo`, configurado en *Configuración → Empresa → Básico*), prioriza coincidencia exacta/parcial en *Código de barras* y luego código interno y nombre.\n" +
+      "  - *Código interno / creado:* si escribes dígitos cortos o un código alfanumérico con números (ej. `PROD-01`), prioriza *Código interno*, luego código de barras y nombre.\n" +
+      "  - *Nombre:* si escribes texto, prioriza coincidencias por nombre (empieza por / contiene) y luego códigos.\n" +
+      "• Combina los resultados locales y del servidor sin duplicados y muestra la tabla alineada.\n\n" +
       "CREAR UN PRODUCTO:\n" +
       "1. Ve a *Configuración* → tarjeta *Productos* (`/configuracion/productos`).\n" +
       "2. Haz clic en el botón *Nuevo* (`+`) arriba a la derecha.\n" +
@@ -1588,10 +1926,10 @@ export const POS_CONOCIMIENTO = [
       "3. Tarjetas superiores: *Cant. Ventas*, *Tot. ventas*, *Ganancias* y *Tot. Invertido*:\n" +
       "   • *Ganancias* y *Tot. Invertido* aparecen **difuminadas con candado** por privacidad. Haz clic en el botón con candado *Ver ganancias* o *Ver dinero invertido* para revelarlas (requiere permiso del usuario).\n" +
       "4. Debajo ves el gráfico de *Total ventas*, *Top 5* por cantidad vendida, tabla en vivo *Movimientos caja* y *Top 10 PMV* (por monto).\n\n" +
-      "B) MOVIMIENTOS DE CAJA Y REIMPRIMIR TICKET (`/configuracion/movimientoscaja`):\n" +
+      "B) MOVIMIENTOS DE CAJA Y COMPROBANTES CLICABLES (`/configuracion/movimientoscaja`):\n" +
       "1. Ve a *Configuración* → *Movimientos de Caja* (o botón *Flujo de Caja* desde Inicio).\n" +
-      "2. Filtra por fecha (por defecto muestra *Hoy*) y revisa los movimientos (`venta`, `ingreso`, `salida`, `apertura`).\n" +
-      "3. Para ver o reimprimir el ticket de una venta: haz clic en el ícono de *recibo* (`mdi:receipt-text-outline`, tooltip *'Ver venta'*) al final de la fila → se abre la vista previa del ticket → haz clic en *Imprimir PDF* (solo desde PC).\n\n" +
+      "2. Filtra por fecha (por defecto muestra *Hoy*) y revisa los movimientos (`Venta`, `Ingreso`, `Salida`, `Apertura`, `Anticipo`, `Devolución anticipo`).\n" +
+      "3. TODAS las filas tienen ícono de *recibo* (`mdi:receipt-text-outline`) en la columna *Ticket*: si es *Venta* abre el ticket de venta (`TicketModal`); si es *Ingreso*, *Salida*, *Apertura*, *Anticipo* o *Devolución anticipo* abre el comprobante detallado (`TicketMovimientoModal`) con fecha/hora exacta, cajero, sucursal, caja, método de pago, descripción y botón *Imprimir PDF* (solo desde PC).\n\n" +
       "C) MI PERFIL (`/miperfil`):\n" +
       "1. Menú izquierdo → *Mi perfil*.\n" +
       "2. Cambia tu foto tocando el ícono de lápiz sobre el avatar, edita *Nombres*, *Número de Identidad* o *Celular* (*Email* es solo lectura) y haz clic en *GUARDAR CAMBIOS*.\n\n" +
@@ -1616,7 +1954,7 @@ export const POS_CONOCIMIENTO = [
     trampas_y_errores:
       "• *'Ganancias' o 'Tot. Invertido' salen borrosas:* No es un error — haz clic sobre el botón con candado (*Ver ganancias* / *Ver dinero invertido*). Si te dice *No tienes permiso*, pide al administrador que te active ese permiso en *Configuración → Usuarios*.\n" +
       "• *'Le di a Limpiar en fechas y ya no muestra nada':* Al presionar *Limpiar* se borra el rango; selecciona *Hoy*, *Últimos 7 días* o *Todo* para volver a cargar.\n" +
-      "• *Solo las filas tipo 'venta' tienen ícono de recibo:* Los movimientos de apertura, ingreso y salida no abren modal de ticket de venta.",
+      "• *Imprimir PDF desde los comprobantes solo funciona en computador (PC):* En celular o tablet puedes ver la vista previa completa del comprobante, pero al tocar *Imprimir PDF* aparece aviso de que solo está disponible en PC.",
     preguntas_frecuentes:
       "• *¿Cómo sé si una venta tuvo descuento desde Movimientos de Caja?* Mira la columna *Descripción* o abre el ícono de recibo de esa venta: allí aparece el subtotal, el descuento y el total cobrado.",
     prioridad: 7,

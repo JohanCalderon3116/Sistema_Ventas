@@ -1,9 +1,3 @@
--- =============================================================================
--- SoftCreate POS + SoftBook + Verónica — Migración Aditiva 006 (Generada)
--- Semilla completa de 42 módulos verificados 100% en código fuente.
--- Regenerar con: node scripts/sync-veronica-conocimiento.mjs
--- =============================================================================
-
 INSERT INTO public.veronica_conocimiento_sistema (
   slug, sistema, modulo, ruta_app, titulo, resumen, keywords,
   prerrequisitos, preguntas_diagnosticas, pasos_detallados,
@@ -178,10 +172,11 @@ EDITAR UN CRÉDITO EXISTENTE (¡CUIDADO CON EL SALDO!):
 2. ⚠️ **MUY IMPORTANTE:** Si el cliente tiene *Saldo Actual* mayor a $0, **ENCIENDE el switch *¿Crédito antiguo?*** antes de guardar para que aparezca su deuda en *Debe...* y se conserve.
 3. Ajusta el *Cupo Maximo* (o el saldo si hace falta) y clic en *Guardar*.
 
-VER HISTORIAL DE VENTAS FIADAS Y ABONOS (Y REIMPRIMIR TICKET):
+VER HISTORIAL DE VENTAS FIADAS Y ABONOS (Y REIMPRIMIR TICKET/COMPROBANTE PDF):
 1. En la fila del cliente dentro de *Créditos*, haz clic en el ícono de *recibo/factura* (primer ícono en acciones, tooltip *'Ver ventas a crédito'*).
-2. Se abre el historial con 2 pestañas: *Ventas* (cargos fiados) y *Abonos* (pagos realizados).
-3. Haz clic en cualquier venta de la pestaña *Ventas* para ver el ticket detallado y, si estás en **computador (PC)**, clic en *Imprimir PDF*.$pas$,
+2. Se abre el historial con 2 pestañas: *Ventas* (cargos fiados) y *Abonos* (pagos realizados), ambas con filas clicables e ícono de comprobante.
+3. En *Ventas*: haz clic en cualquier fila para abrir el ticket de venta y, desde **computador (PC)**, clic en *Imprimir PDF*.
+4. En *Abonos*: haz clic en cualquier abono (tooltip *'Ver comprobante de abono'*) para abrir el comprobante detallado con **fecha y hora exacta**, cliente, método de pago, monto abonado, datos vigentes del crédito (*Crédito máx. aprobado* y *Saldo actual*), observación y botón *Imprimir PDF* (PC).$pas$,
   $jb$[{"campo":"Clientes:","tipo":"lista desplegable (SelectList)","obligatorio":true,"valor_defecto":"Primer cliente de la lista (usualmente Generico)","nota":"¡Siempre cambiar manualmente al cliente deseado!"},{"campo":"Cupo Maximo","tipo":"número","obligatorio":true,"valor_defecto":"","nota":"Monto máximo permitido a crédito."},{"campo":"¿Crédito antiguo?","tipo":"switch (ON/OFF)","obligatorio":false,"valor_defecto":"OFF (apagado)","nota":"Si se enciende, muestra el campo 'Debe...'. Al EDITAR un crédito con deuda, DEBES encenderlo para no borrar el saldo."},{"campo":"Debe... (visible si ¿Crédito antiguo? = ON)","tipo":"número","obligatorio":true,"valor_defecto":"0","nota":"Deuda actual del cliente; descuenta del Crédito Disponible."}]$jb$::jsonb,
   $tr$• ⚠️ *TRAMPA GRAVE AL EDITAR UN CRÉDITO:* Al abrir *Editar crédito*, el switch *¿Crédito antiguo?* siempre arranca APAGADO. Si cambias el *Cupo Maximo* y das *Guardar* sin prender *¿Crédito antiguo?*, el sistema guarda `saldo_actual = 0` y **borra la deuda que llevaba el cliente**! Siempre enciende *¿Crédito antiguo?* al editar si tiene saldo pendiente.
 • *No se pueden registrar abonos aquí:* Los abonos a crédito NO se hacen en *Configuración → Créditos*, sino en *Vender* (`/pos`) con el botón inferior *Abonar Crédito* (solo en PC y solo en Efectivo).
@@ -294,20 +289,20 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $pas$1. Con los productos ya en el carrito en *Vender* (`/pos`), elige el método de pago en el panel derecho (en celular/tablet, primero toca el botón verde *Cobrar* abajo para mostrar los métodos).
 2. Se abre la pantalla de cobro (la etiqueta fucsia arriba a la derecha indica el método elegido):
    • *(Opcional) Cambiar comprobante:* arriba puedes tocar el botón del comprobante que quieras (ej. *Factura*, *Notas*, *Ticket*).
-   • *(Opcional) Asignar cliente:* haz clic en el *lápiz azul celeste* (`✏️`) al lado de *Cliente*, busca su nombre y selecciónalo.
+   • *(Opcional) Asignar cliente y aplicar anticipo:* haz clic en el *lápiz azul celeste* (`✏️`) al lado de *Cliente*, busca su nombre y selecciónalo. Si ese cliente tiene **anticipo / saldo a favor disponible**, aparecerá automáticamente la tarjeta *Anticipo disponible* con el switch *Aplicar anticipo* encendido y el monto a aplicar precargado (puedes editar el monto o apagar el switch si no lo usará hoy). El sistema calcula *Total venta*, *Anticipo aplicado* y *Saldo a cobrar hoy* (si el anticipo cubre el 100%, muestra *Venta cubierta 100% con anticipo: presiona Cobrar* y no exige dinero extra). Nota: el anticipo NO se muestra si elegiste *Credito*.
    • *(Solo empresa The Gloss Club)* Puedes elegir el *Comisionista:* en el desplegable debajo de Cliente.
    • *(Opcional) Descuento:* escribe en *Descuentos: (% / $)* y presiona el botón verde *Guardar*.
-3. Según el método elegido:
+3. Según el método elegido (sobre el *Saldo a cobrar hoy*):
    • *EN EFECTIVO* (pantalla ancha estilo libro con 2 lados):
-     - *Pago exacto:* si el cliente paga exacto, NO necesitas tocar nada en Recibido; solo haz clic en *Cobrar (Enter)* (o presiona Enter).
+     - *Pago exacto:* si el cliente paga exacto (o el anticipo cubrió el 100%), NO necesitas tocar nada en Recibido; solo haz clic en *Cobrar (Enter)* (o presiona Enter).
      - *Si paga con billete más grande (calcular vuelto):* toca los botones de billetes/monedas en la columna derecha (*Denominaciones*) — cada clic **suma** al campo *Recibido* — o escribe el valor en *Otro monto* y pulsa el botón verde *Agregar* (para reiniciar a $0 usa el botón rojo *Limpiar*). El sistema calcula el *Vuelto* automáticamente.
    • *EN UN SOLO MÉTODO DIGITAL (Nequi, Transferencia, Tarjeta, etc.):*
-     - El valor total ya viene lleno y bloqueado; *Restante* queda en $0. Solo haz clic en *Cobrar (Enter)*.
+     - El saldo a cobrar hoy ya viene lleno y bloqueado; *Restante* queda en $0. Solo haz clic en *Cobrar (Enter)*.
    • *EN PAGO MIXTO (ej. parte Efectivo + parte Nequi):*
      - Aparece un campo numérico por cada método habilitado (excepto *Mixto* y *Credito*).
-     - Escribe cuánto paga en cada método hasta que *Restante* sea `$ 0` (si sobrepasa en Efectivo, calcula *Vuelto*; los métodos digitales NO pueden superar el total).
+     - Escribe cuánto paga en cada método hasta que *Restante* sea `$ 0` (si sobrepasa en Efectivo, calcula *Vuelto*; los métodos digitales NO pueden superar el saldo a cobrar hoy).
 4. Haz clic en el botón verde *Cobrar (Enter)* (o presiona Enter).
-5. Se abre la ventana de impresión del ticket y aparece la tarjeta *¡Cobro Exitoso!* con el *Total de la venta*, *Total pagado* y *Vuelto a entregar* en grande. Presiona *Aceptar y Continuar (Esc)* (o tecla `Esc`).
+5. Se abre la ventana de impresión del ticket (`TicketVenta`, que si hubo anticipo imprime *TOTAL DE LA VENTA*, *ANTICIPO APLICADO* y *SALDO PAGADO HOY*) y aparece la tarjeta *¡Cobro Exitoso!* con el *Total de la venta*, *Total pagado* y *Vuelto a entregar* en grande. Presiona *Aceptar y Continuar (Esc)* (o tecla `Esc`).
 6. Si algún producto quedó en stock mínimo, saldrá un aviso amarillo *Stock bajo* indicando cuántas unidades quedan.$pas$,
   $jb$[{"campo":"Comprobante (botones superiores)","tipo":"botones","obligatorio":true,"valor_defecto":"Comprobante por defecto","nota":"Muestra serie y correlativo actual (ej. F001-386)."},{"campo":"Cliente (lápiz azul celeste)","tipo":"buscador","obligatorio":false,"valor_defecto":"Vacío","nota":"Opcional en contado; obligatorio en crédito."},{"campo":"Otro monto + Agregar / Limpiar (solo Efectivo)","tipo":"número + botones","obligatorio":false,"valor_defecto":"0 (pago exacto)","nota":"Suma al monto Recibido."},{"campo":"Denominaciones (solo Efectivo)","tipo":"botones de billetes/monedas","obligatorio":false,"valor_defecto":"N/A","nota":"Cada clic acumula ese billete al Recibido."},{"campo":"Campos por método (solo Mixto)","tipo":"números","obligatorio":true,"valor_defecto":"Vacíos","nota":"La suma debe dejar Restante en $0."},{"campo":"Botón 'Volver' (abajo a la derecha)","tipo":"acción","obligatorio":false,"valor_defecto":"N/A","nota":"Regresa al carrito sin cobrar ni perder los productos."}]$jb$::jsonb,
   $tr$• *Aviso 'Falta completar el pago, el restante tiene que ser cero':* En *Mixto* te falta dinero por asignar o pusiste más del total en un método que no es Efectivo.
@@ -525,28 +520,319 @@ INSERT INTO public.veronica_conocimiento_sistema (
 ) VALUES (
   $s$pos-entradas-salidas-dinero$s$,
   $sys$SoftCreate POS$sys$,
-  $mod$POS - Entradas y Salidas de Dinero en Caja$mod$,
+  $mod$POS - Entradas y Salidas de Dinero Multimétodo$mod$,
   $rt$/pos$rt$,
-  $tit$Cómo registrar ingresos (entradas) o retiros/gastos (salidas) de efectivo en caja$tit$,
-  $res$Registro de dinero que entra o sale de caja sin ser venta (gastos, domicilios, cambio, aportes), exclusivamente en Efectivo, con ticket imprimible y reflejo inmediato en el cierre.$res$,
-  ARRAY[$kw$ingresar dinero$kw$, $kw$retirar dinero$kw$, $kw$entrada dinero$kw$, $kw$salida dinero$kw$, $kw$gasto caja$kw$, $kw$retiro caja$kw$, $kw$egreso$kw$, $kw$ingreso caja$kw$, $kw$sacar plata$kw$, $kw$meter plata$kw$]::text[],
+  $tit$Cómo registrar ingresos (entradas) o retiros/gastos (salidas) en caja con cualquier método de pago (diseño 2 columnas)$tit$,
+  $res$Registro multimétodo de dinero que entra o sale sin ser venta (gastos, domicilios, transferencias, aportes) en el nuevo diseño de 2 columnas (`PantallaIngresoSalidaDinero`), permitiendo cualquier método activo excepto Crédito y Mixto, con ticket imprimible y reflejo separado en Cierre de Caja.$res$,
+  ARRAY[$kw$ingresar dinero$kw$, $kw$retirar dinero$kw$, $kw$entrada dinero$kw$, $kw$salida dinero$kw$, $kw$multimetodo$kw$, $kw$dos columnas$kw$, $kw$gasto caja$kw$, $kw$gasto nequi$kw$, $kw$retiro caja$kw$, $kw$retiro nequi$kw$, $kw$egreso$kw$, $kw$ingreso caja$kw$, $kw$sacar plata$kw$, $kw$meter plata$kw$]::text[],
   $pre$Tener la caja abierta en *Vender* (`/pos`).$pre$,
-  $diag$¿Vas a ingresar dinero a la caja (entrada) o a sacar/registrar un gasto (salida)? ¿Estás en PC o celular?$diag$,
-  $pas$1. En *Vender* (`/pos`), ubica el botón:
+  $diag$¿Vas a registrar un ingreso (entrada) o un retiro/gasto (salida), y por qué método de pago (Efectivo, Nequi, Transferencia, etc.)?$diag$,
+  $pas$1. En *Vender* (`/pos`), abre la pantalla:
    • *En PC (barra inferior):* botón verde *Ingresar dinero* (flecha abajo) o *Retirar dinero* (flecha arriba).
-   • *En celular/tablet:* toca el botón circular `^` en la parte inferior central → elige *Ingresar dinero* o *Retirar dinero*.
-2. Se abre la pantalla *Ingresar dinero a caja* o *Retirar dinero de caja* con *Efectivo* ya seleccionado en amarillo.
-3. Escribe el valor en *Monto:* (obligatorio, admite decimales).
-4. En *Motivo (Puede ser blanco)*, escribe para qué fue (ej. 'Pago domicilio', 'Compra bolsas', 'Cambio sencillo') — muy recomendado para que aparezca detallado en el cierre.
-5. Haz clic en el botón verde *Registrar*.
-6. Se guarda en caja, abre el cajón monedero (si usas QZ Tray), muestra *'El movimiento de caja quedó registrado correctamente 🙌'* e imprime el ticket de *ENTRADA* o *SALIDA*.$pas$,
-  $jb$[{"campo":"Efectivo","tipo":"botón fijo","obligatorio":true,"valor_defecto":"Efectivo","nota":"Único método disponible."},{"campo":"Monto:","tipo":"número (step 0.01)","obligatorio":true,"valor_defecto":"","nota":"Obligatorio ('Campo requerido')."},{"campo":"Motivo (Puede ser blanco)","tipo":"textarea","obligatorio":false,"valor_defecto":"","nota":"Si se deja vacío, en el cierre aparece 'Sin detalle'."}]$jb$::jsonb,
-  $tr$• *Solo maneja Efectivo:* Estas entradas y salidas siempre afectan el efectivo físico esperado en caja al cerrar turno.
-• *No olvides anotar todos los gastos:* Si sacas dinero sin registrarlo en *Retirar dinero*, al final del turno te saldrá descuadre (diferencia negativa) en el cierre de caja.$tr$,
-  $faq$• *¿Dónde veo después el historial de gastos o ingresos?* En el resumen del *Cierre de caja* (aparecen listados en *Entradas* y *Salidas / Gastos*) y también en *Configuración → Movimientos de Caja*.$faq$,
+   • *En celular/tablet:* toca el botón circular `^` abajo al centro → elige *Ingresar dinero* o *Retirar dinero*.
+2. Se abre la ventana *Ingresar dinero a caja* (acento verde) o *Retirar dinero de caja* (acento rojo) en **diseño de 2 columnas**:
+   • *Columna izquierda (*Método de pago*):* muestra todos los métodos de pago activos de tu empresa **excepto *Credito* y *Mixto*** (con contador `N disponibles` y *Efectivo* preseleccionado por defecto). Haz clic en el método correspondiente (ej. *Efectivo*, *Nequi*, *Transferencia*, *Daviplata*, etc.).
+   • *Columna derecha (formulario):* verifica el cuadro *Método seleccionado:*, escribe el valor en *Monto:* (obligatorio, admite decimales) y escribe el detalle en *Motivo (Puede ser blanco)* (muy recomendado para que salga claro en el cierre y en el comprobante).
+3. Haz clic en el botón *Registrar ingreso* (verde) o *Registrar retiro* (rojo).
+4. El sistema guarda el movimiento, abre el cajón monedero si aplica, muestra confirmación e imprime el ticket de *ENTRADA* o *SALIDA*.
+• *Cómo afecta el Cierre de Caja:* si elegiste *Efectivo*, suma o resta al *Dinero en caja (Efectivo)* físico esperado; si elegiste otro método (ej. *Nequi* o *Transferencia*), aparece agrupado aparte en la sección *Movimientos no-venta en otros métodos* con su *Neto* por método sin descuadrar tu conteo físico de billetes.$pas$,
+  $jb$[{"campo":"Método de pago (columna izquierda)","tipo":"grilla de botones multimétodo","obligatorio":true,"valor_defecto":"Efectivo (o primer método permitido)","nota":"Permite todos los métodos de la empresa EXCEPTO Credito y Mixto."},{"campo":"Monto:","tipo":"número (step 0.01)","obligatorio":true,"valor_defecto":"","nota":"Obligatorio ('Campo requerido')."},{"campo":"Motivo (Puede ser blanco)","tipo":"textarea","obligatorio":false,"valor_defecto":"","nota":"Si queda vacío, en el cierre aparece 'Sin detalle'."},{"campo":"Botón 'Registrar ingreso' / 'Registrar retiro'","tipo":"botón verde / rojo","obligatorio":true,"valor_defecto":"N/A","nota":"Guarda el movimiento e imprime el comprobante."}]$jb$::jsonb,
+  $tr$• *No aparecen 'Credito' ni 'Mixto' en la columna izquierda:* Están excluidos a propósito porque una entrada/salida directa de caja siempre ocurre sobre un método real.
+• *Registrar por error un gasto de Nequi en Efectivo:* Fíjate siempre en el cuadro *Método seleccionado:* arriba del formulario en la columna derecha antes de guardar, porque si queda en *Efectivo* te afectará el conteo físico de caja al cerrar turno.
+• *¿Dónde veo después el comprobante de ese ingreso o retiro?* En *Configuración → Movimientos de Caja*, haciendo clic en el ícono de recibo de esa fila para verlo con fecha/hora exacta o imprimir PDF.$tr$,
+  $faq$• *¿Los ingresos o retiros en Nequi o Transferencia descuadran mi efectivo físico al cerrar caja?* No; en *Cerrar caja* salen separados en la tarjeta *Movimientos no-venta en otros métodos* y no alteran el *Efectivo en caja*.$faq$,
   NULL,
   NULL,
-  7,
+  9,
+  TRUE,
+  NOW()
+)
+ON CONFLICT (slug) DO UPDATE SET
+  sistema = EXCLUDED.sistema,
+  modulo = EXCLUDED.modulo,
+  ruta_app = EXCLUDED.ruta_app,
+  titulo = EXCLUDED.titulo,
+  resumen = EXCLUDED.resumen,
+  keywords = EXCLUDED.keywords,
+  prerrequisitos = EXCLUDED.prerrequisitos,
+  preguntas_diagnosticas = EXCLUDED.preguntas_diagnosticas,
+  pasos_detallados = EXCLUDED.pasos_detallados,
+  campos_formulario = EXCLUDED.campos_formulario,
+  trampas_y_errores = EXCLUDED.trampas_y_errores,
+  preguntas_frecuentes = EXCLUDED.preguntas_frecuentes,
+  captura_guia_url = COALESCE(EXCLUDED.captura_guia_url, public.veronica_conocimiento_sistema.captura_guia_url),
+  captura_guia_caption = COALESCE(EXCLUDED.captura_guia_caption, public.veronica_conocimiento_sistema.captura_guia_caption),
+  prioridad = EXCLUDED.prioridad,
+  activo = TRUE,
+  updated_at = NOW();
+
+INSERT INTO public.veronica_conocimiento_sistema (
+  slug, sistema, modulo, ruta_app, titulo, resumen, keywords,
+  prerrequisitos, preguntas_diagnosticas, pasos_detallados,
+  campos_formulario, trampas_y_errores, preguntas_frecuentes,
+  captura_guia_url, captura_guia_caption, prioridad, activo, updated_at
+) VALUES (
+  $s$pos-anticipos-saldos-favor$s$,
+  $sys$SoftCreate POS$sys$,
+  $mod$POS - Anticipos y Saldos a Favor$mod$,
+  $rt$/pos$rt$,
+  $tit$Cómo registrar un anticipo o devolver saldo a favor de un cliente en SoftCreate POS$tit$,
+  $res$Módulo 'Anticipos' dentro de Vender (`/pos`, `PantallaAnticipos.jsx`): pestañas 'Registrar anticipo' y 'Devolver anticipo' para clientes registrados (nunca Generico), con cualquier método activo excepto Crédito y Mixto, saldo a favor por cliente, ticket automático y registro en Movimientos de caja y Movimientos de anticipos.$res$,
+  ARRAY[$kw$anticipo$kw$, $kw$anticipos$kw$, $kw$saldo a favor$kw$, $kw$registrar anticipo$kw$, $kw$devolver anticipo$kw$, $kw$devolucion anticipo$kw$, $kw$abono anticipado$kw$, $kw$separar pedido$kw$, $kw$cliente con saldo$kw$, $kw$pantalla anticipos$kw$, $kw$boton anticipos$kw$]::text[],
+  $pre$1) Tener una **caja abierta** en *Vender* (`/pos`).
+2) El cliente DEBE estar registrado previamente en *Configuración → Clientes* (`/configuracion/clientes`). El cliente *Generico* está bloqueado para anticipos.$pre$,
+  $diag$¿El cliente ya está creado en *Configuración → Clientes*? ¿Vas a *Registrar anticipo* nuevo o a *Devolver anticipo* de un saldo existente?$diag$,
+  $pas$*(Importante: NO existe `/configuracion/anticipos`. Los anticipos se registran y devuelven desde *Vender* → botón *Anticipos*, y el historial/auditoría con tickets se consulta en *Configuración → Movimientos de anticipos* `/configuracion/movimientosanticipos`).*
+
+ABRIR LA PANTALLA DE ANTICIPOS (en *Vender* `/pos`):
+• *En computador (PC):* haz clic en el botón morado *Anticipos* (ícono de billetera) en la barra inferior.
+• *En celular / tablet:* toca el botón circular `^` abajo al centro → toca *Anticipos*.
+
+A) REGISTRAR UN ANTICIPO (pestaña morada *Registrar anticipo*):
+1. Selecciona el *Método de pago* (aparecen todos los métodos activos **excepto *Credito* y *Mixto***; el seleccionado se resalta en amarillo, por defecto *Efectivo*).
+2. En *Cliente:*, haz clic en el buscador (*Buscar o seleccionar cliente registrado...*), busca por nombre o cédula y **haz clic en el cliente** (si ya tenía saldo a favor, lo verás en el recuadro *Saldo a favor actual:*).
+3. Escribe el valor en *Monto del anticipo:* (debe ser mayor a 0).
+4. *(Opcional)* Escribe el detalle en *Motivo / Observación (opcional):* (ej. 'Anticipo para alisado o pedido').
+5. Haz clic en el botón verde *Registrar anticipo*.
+6. El sistema suma el valor al saldo a favor del cliente, registra el ingreso en caja con ese método de pago, queda auditado en *Movimientos de anticipos* e imprime el *TicketAnticipo* con saldo anterior y saldo nuevo.
+
+B) DEVOLVER UN ANTICIPO (pestaña roja *Devolver anticipo*):
+1. Haz clic en la pestaña *Devolver anticipo*.
+2. Selecciona el *Método de pago* por el cual devuelves el dinero (cualquier método activo excepto *Credito* y *Mixto*).
+3. En *Cliente con saldo:*, elige al cliente (solo salen clientes con saldo disponible > $0). Al seleccionarlo, el campo *Monto a devolver:* se llena automáticamente con todo su saldo disponible (puedes reducirlo para devolución parcial, nunca superarlo).
+4. *(Opcional)* Escribe el motivo en *Motivo / Observación (opcional):*.
+5. Haz clic en el botón rojo *Confirmar devolución*.
+• Nota en pantalla: *si el cliente desea conservar el dinero como saldo a favor para una futura compra, NO registres devolución.*$pas$,
+  $jb$[{"campo":"Pestañas Registrar anticipo / Devolver anticipo","tipo":"botones morado / rojo","obligatorio":true,"valor_defecto":"Registrar anticipo","nota":"Al cambiar de pestaña se limpia el formulario."},{"campo":"Método de pago","tipo":"grilla de botones (resaltado amarillo)","obligatorio":true,"valor_defecto":"Efectivo","nota":"Todos los métodos activos EXCEPTO Credito y Mixto."},{"campo":"Cliente: / Cliente con saldo:","tipo":"BuscadorList","obligatorio":true,"valor_defecto":"Vacío","nota":"Excluye Generico. En Devolver solo muestra clientes con saldo > $0."},{"campo":"Monto del anticipo: / Monto a devolver:","tipo":"número (step 0.01)","obligatorio":true,"valor_defecto":"Vacío (en devolver se precarga el saldo completo)","nota":"Mayor a 0; en devolución no puede superar el saldo disponible."},{"campo":"Motivo / Observación (opcional):","tipo":"textarea","obligatorio":false,"valor_defecto":"","nota":"Se imprime en el comprobante y se ve en Movimientos de anticipos."}]$jb$::jsonb,
+  $tr$• *No existe `/configuracion/anticipos`:* Los anticipos se registran y devuelven **exclusivamente** desde *Vender* (`/pos`) → botón *Anticipos*. El historial se consulta en *Configuración → Movimientos de anticipos*.
+• *No aparece el cliente en el buscador de Anticipos:* Primero debes crearlo en *Configuración → Clientes* (`/configuracion/clientes`). Además, *Generico* está bloqueado.
+• *No aparecen Credito ni Mixto:* No se permiten para registrar ni devolver anticipos.
+• *Si cancelaron una cita en SoftBook con anticipo:* Decide con el cliente si prefiere devolución (usa *Devolver anticipo*) o dejarlo como saldo a favor para otra fecha (no registres devolución; el saldo queda guardado automáticamente).$tr$,
+  $faq$• *¿Cómo uso después el anticipo del cliente cuando venga a pagar?* En *Vender* (`/pos`), arma la venta, elige cualquier método de pago (excepto *Credito*), haz clic en el **lápiz azul** junto a *Cliente* y selecciónalo: aparecerá sola la tarjeta *Anticipo disponible* con *Aplicar anticipo* encendido.
+• *¿El anticipo afecta la caja de hoy?* Sí: si fue en *Efectivo* suma a *Anticipos recibidos (Efectivo)* en el cierre de hoy; si fue por *Nequi* u otro método aparece en *Movimientos no-venta en otros métodos*.$faq$,
+  NULL,
+  NULL,
+  10,
+  TRUE,
+  NOW()
+)
+ON CONFLICT (slug) DO UPDATE SET
+  sistema = EXCLUDED.sistema,
+  modulo = EXCLUDED.modulo,
+  ruta_app = EXCLUDED.ruta_app,
+  titulo = EXCLUDED.titulo,
+  resumen = EXCLUDED.resumen,
+  keywords = EXCLUDED.keywords,
+  prerrequisitos = EXCLUDED.prerrequisitos,
+  preguntas_diagnosticas = EXCLUDED.preguntas_diagnosticas,
+  pasos_detallados = EXCLUDED.pasos_detallados,
+  campos_formulario = EXCLUDED.campos_formulario,
+  trampas_y_errores = EXCLUDED.trampas_y_errores,
+  preguntas_frecuentes = EXCLUDED.preguntas_frecuentes,
+  captura_guia_url = COALESCE(EXCLUDED.captura_guia_url, public.veronica_conocimiento_sistema.captura_guia_url),
+  captura_guia_caption = COALESCE(EXCLUDED.captura_guia_caption, public.veronica_conocimiento_sistema.captura_guia_caption),
+  prioridad = EXCLUDED.prioridad,
+  activo = TRUE,
+  updated_at = NOW();
+
+INSERT INTO public.veronica_conocimiento_sistema (
+  slug, sistema, modulo, ruta_app, titulo, resumen, keywords,
+  prerrequisitos, preguntas_diagnosticas, pasos_detallados,
+  campos_formulario, trampas_y_errores, preguntas_frecuentes,
+  captura_guia_url, captura_guia_caption, prioridad, activo, updated_at
+) VALUES (
+  $s$pos-aplicacion-anticipo-cobro$s$,
+  $sys$SoftCreate POS$sys$,
+  $mod$POS - Aplicación Automática de Anticipo al Cobrar$mod$,
+  $rt$/pos$rt$,
+  $tit$Cómo aplicar automáticamente el anticipo / saldo a favor de un cliente al cobrar una venta$tit$,
+  $res$En `IngresoCobro.jsx`, al elegir un cliente con saldo a favor mediante el lápiz azul (en cualquier método excepto Crédito), aparece automáticamente la tarjeta 'Anticipo disponible' con el switch 'Aplicar anticipo' activo, descuenta del total para cobrar hoy solo la diferencia y desglosa todo en TicketVenta.$res$,
+  ARRAY[$kw$aplicar anticipo$kw$, $kw$usar anticipo$kw$, $kw$descontar anticipo$kw$, $kw$anticipo disponible$kw$, $kw$saldo a cobrar hoy$kw$, $kw$saldo a favor venta$kw$, $kw$cobrar con anticipo$kw$, $kw$lapiz azul anticipo$kw$, $kw$cubierta 100 anticipo$kw$, $kw$ticket anticipo aplicado$kw$]::text[],
+  $pre$1) Que el cliente tenga saldo de anticipo disponible (> $0) registrado previamente en *Vender → Anticipos*.
+2) Estar cobrando con un método distinto a *Credito* (Efectivo, Nequi, Transferencia, Tarjeta, Mixto, etc.).$pre$,
+  $diag$¿Ya seleccionaste al cliente tocando el *lápiz azul* (`✏️`) junto a *Cliente* en la pantalla de cobro? ¿Qué método de pago elegiste?$diag$,
+  $pas$1. Arma la venta en *Vender* (`/pos`) y haz clic en el método de pago con el que pagará el excedente (o *Efectivo* si el anticipo cubre todo; **NO elijas *Credito***).
+2. En la pantalla de cobro, haz clic en el **lápiz azul celeste** (`✏️`) junto a *Cliente*, busca al cliente y selecciónalo.
+3. **Detección automática:** Si el cliente tiene saldo a favor, aparece de inmediato la tarjeta *Anticipo disponible* mostrando:
+   • El monto disponible del cliente.
+   • El switch *Aplicar anticipo* **ENCENDIDO automáticamente**.
+   • El campo *Monto a aplicar:* precargado con el máximo posible (`mínimo entre el anticipo y el total de la venta`) y debajo el *Saldo restante cliente*.
+4. *(Opcional)* Puedes editar *Monto a aplicar:* si el cliente solo quiere usar una parte hoy, o apagar el switch *Aplicar anticipo* si prefiere guardarlo para otra compra.
+5. Revisa el bloque de totales: verás *Total venta*, *Anticipo aplicado (-$X)* y *Saldo a cobrar hoy*.
+   • Si *Saldo a cobrar hoy* es `$0`, sale el aviso *'Venta cubierta 100% con anticipo: presiona Cobrar'* y solo debes pulsar *Cobrar (Enter)*.
+   • Si queda un saldo pendiente por pagar hoy, recíbelo normal en *Efectivo*, *Nequi*, *Mixto*, etc., y pulsa *Cobrar (Enter)*.
+6. En el ticket (`TicketVenta`) y al reimprimirlo queda impreso el desglose completo: *TOTAL DE LA VENTA*, *ANTICIPO APLICADO* y *SALDO PAGADO HOY*.$pas$,
+  $jb$[{"campo":"Cliente (lápiz azul ✏️)","tipo":"buscador","obligatorio":true,"valor_defecto":"Vacío","nota":"Indispensable elegir al cliente para que el sistema detecte su saldo de anticipo."},{"campo":"Switch 'Aplicar anticipo'","tipo":"switch ON/OFF","obligatorio":false,"valor_defecto":"ON automáticamente si tiene saldo","nota":"Desactívalo si el cliente decide conservar su saldo para después."},{"campo":"Monto a aplicar:","tipo":"número (0 hasta min(saldo, total))","obligatorio":false,"valor_defecto":"Máximo aplicable","nota":"Se ajusta solo si excede el saldo o el total de la venta."}]$jb$::jsonb,
+  $tr$• *'No me sale el anticipo del cliente en la pantalla de cobro':* Revisa 2 cosas: (1) que sí hayas elegido al cliente en el **lápiz azul** (`✏️`) junto a *Cliente*, y (2) que NO estés en método *Credito* (el anticipo no aplica sobre ventas a *Credito*).
+• *Si aplicas descuento, hazlo sin problema:* El máximo aplicable de anticipo se recalcula automáticamente sobre el total con descuento.
+• *Cada venta solo puede tener 1 aplicación de anticipo:* El sistema bloquea duplicaciones en BD.$tr$,
+  $faq$• *¿Qué pasa si el anticipo del cliente es mayor al total de la venta?* El sistema aplica solo el valor exacto de la venta (`Saldo a cobrar hoy = $0`) y el sobrante queda guardado automáticamente en el saldo a favor del cliente para su próxima compra.$faq$,
+  NULL,
+  NULL,
+  10,
+  TRUE,
+  NOW()
+)
+ON CONFLICT (slug) DO UPDATE SET
+  sistema = EXCLUDED.sistema,
+  modulo = EXCLUDED.modulo,
+  ruta_app = EXCLUDED.ruta_app,
+  titulo = EXCLUDED.titulo,
+  resumen = EXCLUDED.resumen,
+  keywords = EXCLUDED.keywords,
+  prerrequisitos = EXCLUDED.prerrequisitos,
+  preguntas_diagnosticas = EXCLUDED.preguntas_diagnosticas,
+  pasos_detallados = EXCLUDED.pasos_detallados,
+  campos_formulario = EXCLUDED.campos_formulario,
+  trampas_y_errores = EXCLUDED.trampas_y_errores,
+  preguntas_frecuentes = EXCLUDED.preguntas_frecuentes,
+  captura_guia_url = COALESCE(EXCLUDED.captura_guia_url, public.veronica_conocimiento_sistema.captura_guia_url),
+  captura_guia_caption = COALESCE(EXCLUDED.captura_guia_caption, public.veronica_conocimiento_sistema.captura_guia_caption),
+  prioridad = EXCLUDED.prioridad,
+  activo = TRUE,
+  updated_at = NOW();
+
+INSERT INTO public.veronica_conocimiento_sistema (
+  slug, sistema, modulo, ruta_app, titulo, resumen, keywords,
+  prerrequisitos, preguntas_diagnosticas, pasos_detallados,
+  campos_formulario, trampas_y_errores, preguntas_frecuentes,
+  captura_guia_url, captura_guia_caption, prioridad, activo, updated_at
+) VALUES (
+  $s$pos-movimientos-anticipos$s$,
+  $sys$SoftCreate POS$sys$,
+  $mod$Movimientos de Anticipos (Auditoría)$mod$,
+  $rt$/configuracion/movimientosanticipos$rt$,
+  $tit$Cómo consultar, filtrar y ver comprobantes en Movimientos de anticipos$tit$,
+  $res$Módulo de auditoría en Configuración → Movimientos de anticipos (`/configuracion/movimientosanticipos`): filtros por fecha, tipo (Todos, Anticipo recibido, Aplicado a venta, Devolución) y cliente, mostrando saldo anterior/nuevo, método de pago y botón clicable 'Ver ticket'. Aclara que `/configuracion/anticipos` NO existe.$res$,
+  ARRAY[$kw$movimientos de anticipos$kw$, $kw$movimientosanticipos$kw$, $kw$historial anticipos$kw$, $kw$auditoria anticipos$kw$, $kw$configuracion anticipos$kw$, $kw$donde veo anticipos$kw$, $kw$saldo anterior$kw$, $kw$saldo nuevo$kw$, $kw$aplicado a venta$kw$, $kw$ver ticket anticipo$kw$]::text[],
+  $pre$Tener permiso al módulo *Movimientos de anticipos* (asignado automáticamente a roles `superadmin` y `admin`; se puede dar a otros en *Configuración → Usuarios*).$pre$,
+  $diag$¿Quieres revisar el historial/auditoría de anticipos por fecha o cliente, o necesitas registrar/devolver un anticipo nuevo en el POS?$diag$,
+  $pas$1. En el menú lateral izquierdo, haz clic en *Configuración* → tarjeta *Movimientos de anticipos* (`/configuracion/movimientosanticipos`).
+2. Usa los filtros superiores para encontrar lo que necesitas:
+   • *Rango de fechas:* *Todo*, *Últimos 7 días*, *Últimos 30 días*, *Últimos 12 meses*, *Hoy*, *Por día* o *Limpiar*.
+   • *Tipo de movimiento:* botones *Todos*, *Anticipo recibido*, *Aplicado a venta* y *Devolución*.
+   • *Buscador por cliente:* escribe el nombre del cliente.
+3. Revisa en la tabla: *Fecha y hora*, *Cliente*, *Tipo* (badge verde = Anticipo recibido, morado = Aplicado a venta, rojo = Devolución), *Monto*, *Saldo anterior*, *Saldo nuevo*, *Método de pago*, *Usuario / Cajero*, *Observación* y columna *Venta / Ticket*.
+4. Haz clic en el botón verde *Ver ticket* de cualquier fila:
+   • Si fue *Aplicado a venta*, abre el ticket completo de la venta (`TicketModal`) con el desglose del anticipo aplicado.
+   • Si fue *Anticipo recibido* o *Devolución*, abre el comprobante detallado (`TicketMovimientoModal`) con fecha/hora exacta, saldo anterior, saldo nuevo, observación y botón *Imprimir PDF* (desde PC).$pas$,
+  $jb$[{"campo":"Filtros de fecha + Tipo (Todos / Anticipo recibido / Aplicado a venta / Devolución)","tipo":"botones","obligatorio":false,"valor_defecto":"Hoy / Todos","nota":"Filtra la auditoría en tiempo real."},{"campo":"Buscador de cliente","tipo":"texto","obligatorio":false,"valor_defecto":"","nota":"Filtra por nombre de cliente."}]$jb$::jsonb,
+  $tr$• ⚠️ *NO existe la pantalla `/configuracion/anticipos`:* Fue eliminada a propósito para no duplicar menús. Para **registrar o devolver** anticipos se entra siempre por *Vender* (`/pos`) → botón *Anticipos*; en *Configuración* únicamente existe *Movimientos de anticipos* (`/configuracion/movimientosanticipos`) para auditoría y tickets.
+• *Imprimir PDF solo desde computador (PC):* En celular/tablet puedes ver el comprobante en pantalla, pero la impresión PDF requiere PC.$tr$,
+  $faq$• *¿Cómo veo qué clientes tienen saldo a favor en este momento?* Desde *Vender* (`/pos`) → botón *Anticipos* → pestaña *Devolver anticipo* → clic en *Cliente con saldo:* (muestra solo clientes con saldo disponible > $0) o buscando en *Movimientos de anticipos* el último *Saldo nuevo* de ese cliente.$faq$,
+  NULL,
+  NULL,
+  9,
+  TRUE,
+  NOW()
+)
+ON CONFLICT (slug) DO UPDATE SET
+  sistema = EXCLUDED.sistema,
+  modulo = EXCLUDED.modulo,
+  ruta_app = EXCLUDED.ruta_app,
+  titulo = EXCLUDED.titulo,
+  resumen = EXCLUDED.resumen,
+  keywords = EXCLUDED.keywords,
+  prerrequisitos = EXCLUDED.prerrequisitos,
+  preguntas_diagnosticas = EXCLUDED.preguntas_diagnosticas,
+  pasos_detallados = EXCLUDED.pasos_detallados,
+  campos_formulario = EXCLUDED.campos_formulario,
+  trampas_y_errores = EXCLUDED.trampas_y_errores,
+  preguntas_frecuentes = EXCLUDED.preguntas_frecuentes,
+  captura_guia_url = COALESCE(EXCLUDED.captura_guia_url, public.veronica_conocimiento_sistema.captura_guia_url),
+  captura_guia_caption = COALESCE(EXCLUDED.captura_guia_caption, public.veronica_conocimiento_sistema.captura_guia_caption),
+  prioridad = EXCLUDED.prioridad,
+  activo = TRUE,
+  updated_at = NOW();
+
+INSERT INTO public.veronica_conocimiento_sistema (
+  slug, sistema, modulo, ruta_app, titulo, resumen, keywords,
+  prerrequisitos, preguntas_diagnosticas, pasos_detallados,
+  campos_formulario, trampas_y_errores, preguntas_frecuentes,
+  captura_guia_url, captura_guia_caption, prioridad, activo, updated_at
+) VALUES (
+  $s$pos-comprobantes-movimientos-pdf$s$,
+  $sys$SoftCreate POS$sys$,
+  $mod$Comprobantes Clicables e Impresión PDF (Caja, Anticipos y Abonos)$mod$,
+  $rt$/configuracion/movimientoscaja$rt$,
+  $tit$Cómo abrir comprobantes clicables con fecha/hora exacta e imprimir PDF en Movimientos de caja, Movimientos de anticipos y Abonos de Créditos$tit$,
+  $res$El visor unificado `TicketMovimientoModal` permite abrir el comprobante detallado con fecha y hora exacta (hora Colombia) e imprimir PDF desde PC para cualquier fila en Movimientos de caja, Movimientos de anticipos y Abonos de Créditos.$res$,
+  ARRAY[$kw$comprobante$kw$, $kw$comprobantes$kw$, $kw$comprobante clicable$kw$, $kw$reimprimir comprobante$kw$, $kw$imprimir pdf$kw$, $kw$ticket movimiento$kw$, $kw$ticket entrada$kw$, $kw$ticket salida$kw$, $kw$ticket apertura$kw$, $kw$comprobante abono$kw$, $kw$reimprimir abono$kw$, $kw$comprobante anticipo$kw$, $kw$fecha hora exacta$kw$]::text[],
+  $pre$Tener acceso al módulo correspondiente (*Movimientos de Caja*, *Movimientos de anticipos* o *Créditos*). Para generar/imprimir el PDF se requiere estar en **computador (PC)**.$pre$,
+  $diag$¿De qué módulo necesitas ver o reimprimir el comprobante: *Movimientos de Caja* (venta, entrada, salida, apertura, anticipo), *Movimientos de anticipos* o *Abonos de Créditos*?$diag$,
+  $pas$1. *En Movimientos de Caja* (*Configuración → Movimientos de Caja*):
+   • TODAS las filas tienen ahora el ícono de recibo (`mdi:receipt-text-outline`) en la columna *Ticket*.
+   • Si es *Venta*: abre el ticket completo de venta (`TicketModal`).
+   • Si es *Ingreso*, *Salida*, *Apertura*, *Anticipo* o *Devolución anticipo*: abre el comprobante (`TicketMovimientoModal`) con **fecha y hora exacta** (`DD-MM-YYYY HH:mm:ss`), cajero/usuario, sucursal, caja, método de pago, monto y descripción/motivo.
+2. *En Movimientos de anticipos* (*Configuración → Movimientos de anticipos*):
+   • Haz clic en el botón *Ver ticket* de cualquier fila: abre el ticket de venta si fue *Aplicado a venta*, o el comprobante de anticipo/devolución con fecha/hora exacta, *Saldo anterior* y *Saldo nuevo*.
+3. *En Abonos de Créditos* (*Configuración → Créditos*):
+   • Haz clic en el ícono de recibo (*Ver ventas a crédito*) de la fila del cliente → cambia a la pestaña *Abonos*.
+   • Haz clic directamente sobre cualquier fila de abono (tiene ícono de recibo, tooltip *'Ver comprobante de abono'*): abre el comprobante con **fecha y hora exacta**, cliente, método de pago, monto abonado, datos vigentes del crédito (*Crédito máx. aprobado* y *Saldo actual*) y observación.
+4. *Imprimir / descargar PDF:* En cualquiera de los 3 comprobantes, haz clic en el botón negro *Imprimir PDF* abajo (disponible desde computador PC).$pas$,
+  $jb$[]$jb$::jsonb,
+  $tr$• *Aviso en celular o tablet:* Al tocar *Imprimir PDF* en pantallas <= 1024px o dispositivos móviles sale el aviso *'La generación e impresión de PDF solo está disponible desde un computador (PC)'*. La vista previa del comprobante sí funciona en celular.
+• *Fecha y hora exacta:* Todos los comprobantes formatean la fecha y hora exacta en zona horaria Colombia (`DD-MM-YYYY HH:mm:ss`).$tr$,
+  $faq$• *¿Ahora puedo reimprimir un ticket de una entrada o salida de caja vieja?* Sí, entra a *Configuración → Movimientos de Caja*, filtra la fecha, haz clic en el ícono de recibo de la fila y pulsa *Imprimir PDF* desde tu PC.$faq$,
+  NULL,
+  NULL,
+  9,
+  TRUE,
+  NOW()
+)
+ON CONFLICT (slug) DO UPDATE SET
+  sistema = EXCLUDED.sistema,
+  modulo = EXCLUDED.modulo,
+  ruta_app = EXCLUDED.ruta_app,
+  titulo = EXCLUDED.titulo,
+  resumen = EXCLUDED.resumen,
+  keywords = EXCLUDED.keywords,
+  prerrequisitos = EXCLUDED.prerrequisitos,
+  preguntas_diagnosticas = EXCLUDED.preguntas_diagnosticas,
+  pasos_detallados = EXCLUDED.pasos_detallados,
+  campos_formulario = EXCLUDED.campos_formulario,
+  trampas_y_errores = EXCLUDED.trampas_y_errores,
+  preguntas_frecuentes = EXCLUDED.preguntas_frecuentes,
+  captura_guia_url = COALESCE(EXCLUDED.captura_guia_url, public.veronica_conocimiento_sistema.captura_guia_url),
+  captura_guia_caption = COALESCE(EXCLUDED.captura_guia_caption, public.veronica_conocimiento_sistema.captura_guia_caption),
+  prioridad = EXCLUDED.prioridad,
+  activo = TRUE,
+  updated_at = NOW();
+
+INSERT INTO public.veronica_conocimiento_sistema (
+  slug, sistema, modulo, ruta_app, titulo, resumen, keywords,
+  prerrequisitos, preguntas_diagnosticas, pasos_detallados,
+  campos_formulario, trampas_y_errores, preguntas_frecuentes,
+  captura_guia_url, captura_guia_caption, prioridad, activo, updated_at
+) VALUES (
+  $s$pos-cuadre-dashboard-cierre-movimientos$s$,
+  $sys$SoftCreate POS$sys$,
+  $mod$Cuadre Exacto: Dashboard vs Cierre de Caja vs Movimientos de Caja$mod$,
+  $rt$/pos$rt$,
+  $tit$Cómo cuadran exactamente el Dashboard, el Cierre de Caja y Movimientos de Caja (con anticipos y entradas/salidas multimétodo)$tit$,
+  $res$Reglas exactas de cuadre financiero en SoftCreate POS: por qué Ventas Totales del Cierre coincide con Tot. ventas del Dashboard al incluir Anticipos aplicados en ventas hoy, cómo se separa Dinero en caja (Efectivo) de Movimientos no-venta en otros métodos, y qué aparece en Movimientos de Caja.$res$,
+  ARRAY[$kw$cuadre$kw$, $kw$cuadrar$kw$, $kw$cuadre exacto$kw$, $kw$dashboard vs cierre$kw$, $kw$no cuadra cierre$kw$, $kw$movimientos no venta otros metodos$kw$, $kw$anticipos aplicados en ventas hoy$kw$, $kw$efectivo en caja$kw$, $kw$ventas totales cierre$kw$, $kw$diferencia dashboard cierre$kw$]::text[],
+  $pre$Comparar el mismo rango de fechas/turno entre *Dashboard*, *Cerrar caja* y *Movimientos de Caja*.$pre$,
+  $diag$¿Estás comparando *Ventas Totales* del cierre contra *Tot. ventas* del Dashboard, o revisando el *Efectivo en caja* vs movimientos por Nequi/Transferencia?$diag$,
+  $pas$CÓMO FUNCIONA EL CUADRE EXACTO EN LOS 3 MÓDULOS:
+1. *Tarjeta 'Dinero en caja (Efectivo)' en Cierre de Caja:*
+   • Suma: *Base de caja* + *Ventas (Efectivo)* (neto sin vueltos) + *Entradas (Efectivo)* + *Anticipos recibidos (Efectivo)*.
+   • Resta: *Salidas / Gastos (Efectivo)* + *Devoluciones de anticipos (Efectivo)*.
+   • Resultado = *Efectivo en caja* (exactamente los billetes/monedas físicos que deben estar en tu gaveta).
+2. *Tarjeta 'Ventas Totales' en Cierre de Caja vs 'Tot. ventas' en Dashboard:*
+   • Suma el valor real de cada método cobrado en ventas del turno (neto de vueltos en Efectivo) **MÁS** la línea *Anticipos aplicados en ventas hoy*.
+   • Así, si una clienta dejó un anticipo ayer y hoy compró aplicando ese anticipo, el valor completo de la venta de hoy cuadra 100% entre *Ventas Totales* del cierre y *Tot. ventas* del Dashboard, sin inflar el efectivo físico de hoy ni duplicar el dinero.
+3. *Sección 'Movimientos no-venta en otros métodos' en Cierre de Caja:*
+   • Agrupa en tarjetas aparte cada método digital (ej. *Nequi*, *Transferencia*, *Daviplata*) mostrando *Entradas*, *Anticipos recibidos*, *Salidas / Gastos*, *Devoluciones de anticipos*, detalle línea por línea y *Neto* del método — separado del efectivo físico.
+4. *Movimientos de Caja (`/configuracion/movimientoscaja`) y tabla en vivo del Dashboard:*
+   • Muestran todos los movimientos reales del período con sus 6 etiquetas: *Venta*, *Ingreso*, *Salida*, *Apertura*, *Anticipo* y *Devolución anticipo*, todos clicables para ver comprobante.$pas$,
+  $jb$[]$jb$::jsonb,
+  $tr$• *Confundir un anticipo recibido hoy con una venta de hoy:* Recibir un anticipo NO es una venta todavía; entra como *Anticipo recibido* en caja (Efectivo o tarjeta de otros métodos). Se cuenta en *Ventas Totales* y *Dashboard* el día en que se confirma la venta y se aplica el anticipo.
+• *Comparar un turno abierto de varios días contra Dashboard en filtro 'Hoy':* Asegúrate de poner en Dashboard y Movimientos de Caja el mismo rango de fechas que muestra el encabezado del cierre (`Corte de caja desde ... Hasta ...`).$tr$,
+  $faq$• *¿Dónde veo cuánto entró en Nequi por anticipos o ingresos que no fueron ventas?* En *Vender → Cerrar caja*, baja hasta la sección *Movimientos no-venta en otros métodos*: verás la tarjeta de *Nequi* con el detalle exacto y su *Neto*.$faq$,
+  NULL,
+  NULL,
+  9,
   TRUE,
   NOW()
 )
@@ -585,9 +871,10 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $pre$Tener una caja abierta en *Vender* (`/pos`) y haber registrado todas las ventas, entradas y salidas del turno.$pre$,
   $diag$¿Ya estás en la pantalla de resumen de *Cierre de caja* o ya pasaste a la pantalla de digitar cuánto efectivo contaste?$diag$,
   $pas$1. En *Vender* (`/pos`), haz clic en *Cerrar caja* (ícono de candado en la barra inferior en PC; o en el menú flotante `^` en celular).
-2. Se abre el resumen con el rango de fechas del turno y dos tarjetas:
-   • *Dinero en caja:* muestra *Base de caja*, *Ventas (Efectivo)*, *Entradas* (con detalle), *Salidas / Gastos* (en rojo con detalle) y el total de efectivo esperado.
-   • *Ventas Totales:* desglose de ventas por cada método de pago y total general.
+2. Se abre el resumen con el rango de fechas del turno, los indicadores superiores (*Ventas Totales* y *Efectivo en caja*) y las tarjetas:
+   • *Dinero en caja (Efectivo):* muestra *Base de caja*, *Ventas (Efectivo)*, *Entradas (Efectivo)* (con detalle), *Anticipos recibidos (Efectivo)* (si hubo), *Salidas / Gastos (Efectivo)* (en rojo con detalle), *Devoluciones de anticipos (Efectivo)* (si hubo) y el total de efectivo físico esperado.
+   • *Ventas Totales:* desglose de ventas por cada método de pago más *Anticipos aplicados en ventas hoy* (si hubo) para cuadrar exactamente con *Tot. ventas* del Dashboard.
+   • *Movimientos no-venta en otros métodos* (si hubo entradas, salidas, anticipos o devoluciones en Nequi, Transferencia u otro método digital): tarjeta por método con su detalle y *Neto*.
 3. Haz clic en el botón *Cerrar caja* (abajo) para pasar al conteo físico.
 4. En la pantalla de conteo:
    • Verás arriba el *Efectivo esperado en caja*.
@@ -638,11 +925,18 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $mod$Productos$mod$,
   $rt$/configuracion/productos$rt$,
   $tit$Cómo crear, editar, buscar y eliminar Productos y activar Controlar stock$tit$,
-  $res$Formulario completo de Productos en `/configuracion/productos`: nombre (mayúsculas), precios, códigos (barras/interno + Generar), Unidad vs Pesado (decimales), Categoría, switch Controlar stock (Sucursal, Almacén, Stock, Stock mínimo, Ubicación) y bloqueo de edición de stock existente.$res$,
-  ARRAY[$kw$producto$kw$, $kw$productos$kw$, $kw$crear producto$kw$, $kw$nuevo producto$kw$, $kw$editar producto$kw$, $kw$codigo de barras$kw$, $kw$codigo interno$kw$, $kw$generar codigo$kw$, $kw$controlar stock$kw$, $kw$maneja inventario$kw$, $kw$stock inicial$kw$, $kw$stock minimo$kw$, $kw$pesado$kw$, $kw$granel$kw$, $kw$unidad$kw$, $kw$multiprecios$kw$, $kw$venta_manual$kw$, $kw$no deja editar stock$kw$]::text[],
+  $res$Formulario y buscador inteligente de Productos en `/configuracion/productos`: buscador por nombre, código de barras (usando cantidad_codigo) y código interno/creado; creación/edición con precios, Unidad vs Pesado, Categoría, switch Controlar stock y tablas alineadas.$res$,
+  ARRAY[$kw$producto$kw$, $kw$productos$kw$, $kw$crear producto$kw$, $kw$nuevo producto$kw$, $kw$editar producto$kw$, $kw$buscar producto$kw$, $kw$buscador productos$kw$, $kw$codigo de barras$kw$, $kw$codigo interno$kw$, $kw$codigo creado$kw$, $kw$cantidad_codigo$kw$, $kw$generar codigo$kw$, $kw$controlar stock$kw$, $kw$maneja inventario$kw$, $kw$stock inicial$kw$, $kw$stock minimo$kw$, $kw$pesado$kw$, $kw$granel$kw$, $kw$unidad$kw$, $kw$multiprecios$kw$, $kw$venta_manual$kw$, $kw$no deja editar stock$kw$]::text[],
   $pre$Tener creadas las categorías (opcional, por defecto existe *General*) y al menos una sucursal/almacén si vas a controlar stock.$pre$,
-  $diag$¿Vas a crear un producto nuevo o modificar uno existente? ¿Quieres llevar control de inventario (stock) para ese producto?$diag$,
-  $pas$CREAR UN PRODUCTO:
+  $diag$¿Vas a buscar un producto por nombre/código, crear uno nuevo o modificar uno existente? ¿Quieres llevar control de inventario (stock) para ese producto?$diag$,
+  $pas$BUSCAR PRODUCTOS EN CONFIGURACIÓN → PRODUCTOS (`/configuracion/productos`):
+• En la barra superior (*Buscar por nombre, código de barras o código interno...*), puedes escribir o escanear cualquiera de los 3 datos:
+  - *Código de barras:* si escribes o escaneas solo números con longitud igual o mayor a *Cantidad de codigo* (`cantidad_codigo`, configurado en *Configuración → Empresa → Básico*), prioriza coincidencia exacta/parcial en *Código de barras* y luego código interno y nombre.
+  - *Código interno / creado:* si escribes dígitos cortos o un código alfanumérico con números (ej. `PROD-01`), prioriza *Código interno*, luego código de barras y nombre.
+  - *Nombre:* si escribes texto, prioriza coincidencias por nombre (empieza por / contiene) y luego códigos.
+• Combina los resultados locales y del servidor sin duplicados y muestra la tabla alineada.
+
+CREAR UN PRODUCTO:
 1. Ve a *Configuración* → tarjeta *Productos* (`/configuracion/productos`).
 2. Haz clic en el botón *Nuevo* (`+`) arriba a la derecha.
 3. Llena la columna izquierda:
@@ -1166,10 +1460,10 @@ INSERT INTO public.veronica_conocimiento_sistema (
    • *Ganancias* y *Tot. Invertido* aparecen **difuminadas con candado** por privacidad. Haz clic en el botón con candado *Ver ganancias* o *Ver dinero invertido* para revelarlas (requiere permiso del usuario).
 4. Debajo ves el gráfico de *Total ventas*, *Top 5* por cantidad vendida, tabla en vivo *Movimientos caja* y *Top 10 PMV* (por monto).
 
-B) MOVIMIENTOS DE CAJA Y REIMPRIMIR TICKET (`/configuracion/movimientoscaja`):
+B) MOVIMIENTOS DE CAJA Y COMPROBANTES CLICABLES (`/configuracion/movimientoscaja`):
 1. Ve a *Configuración* → *Movimientos de Caja* (o botón *Flujo de Caja* desde Inicio).
-2. Filtra por fecha (por defecto muestra *Hoy*) y revisa los movimientos (`venta`, `ingreso`, `salida`, `apertura`).
-3. Para ver o reimprimir el ticket de una venta: haz clic en el ícono de *recibo* (`mdi:receipt-text-outline`, tooltip *'Ver venta'*) al final de la fila → se abre la vista previa del ticket → haz clic en *Imprimir PDF* (solo desde PC).
+2. Filtra por fecha (por defecto muestra *Hoy*) y revisa los movimientos (`Venta`, `Ingreso`, `Salida`, `Apertura`, `Anticipo`, `Devolución anticipo`).
+3. TODAS las filas tienen ícono de *recibo* (`mdi:receipt-text-outline`) en la columna *Ticket*: si es *Venta* abre el ticket de venta (`TicketModal`); si es *Ingreso*, *Salida*, *Apertura*, *Anticipo* o *Devolución anticipo* abre el comprobante detallado (`TicketMovimientoModal`) con fecha/hora exacta, cajero, sucursal, caja, método de pago, descripción y botón *Imprimir PDF* (solo desde PC).
 
 C) MI PERFIL (`/miperfil`):
 1. Menú izquierdo → *Mi perfil*.
@@ -1180,7 +1474,7 @@ D) COMISIONISTA (solo empresa The Gloss Club):
   $jb$[{"campo":"Filtros de fecha (Dashboard y Movimientos de Caja)","tipo":"7 botones + calendario","obligatorio":false,"valor_defecto":"Hoy","nota":"Todo, 7 días, 30 días, 12 meses, Hoy, Por día, Limpiar."},{"campo":"Nombres / Número de Identidad / Celular (Mi Perfil)","tipo":"texto / número / número","obligatorio":true,"valor_defecto":"Datos actuales","nota":"Email está deshabilitado (no editable)."}]$jb$::jsonb,
   $tr$• *'Ganancias' o 'Tot. Invertido' salen borrosas:* No es un error — haz clic sobre el botón con candado (*Ver ganancias* / *Ver dinero invertido*). Si te dice *No tienes permiso*, pide al administrador que te active ese permiso en *Configuración → Usuarios*.
 • *'Le di a Limpiar en fechas y ya no muestra nada':* Al presionar *Limpiar* se borra el rango; selecciona *Hoy*, *Últimos 7 días* o *Todo* para volver a cargar.
-• *Solo las filas tipo 'venta' tienen ícono de recibo:* Los movimientos de apertura, ingreso y salida no abren modal de ticket de venta.$tr$,
+• *Imprimir PDF desde los comprobantes solo funciona en computador (PC):* En celular o tablet puedes ver la vista previa completa del comprobante, pero al tocar *Imprimir PDF* aparece aviso de que solo está disponible en PC.$tr$,
   $faq$• *¿Cómo sé si una venta tuvo descuento desde Movimientos de Caja?* Mira la columna *Descripción* o abre el ícono de recibo de esa venta: allí aparece el subtotal, el descuento y el total cobrado.$faq$,
   NULL,
   NULL,
@@ -1488,7 +1782,7 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $rt$/$rt$,
   $tit$Cómo usar la Agenda de SoftBook (vistas Día, Semana, Mes, Lista, filtros, colores y por qué no se ven canceladas)$tit$,
   $res$Operación de la pantalla principal Agenda (`/`): 4 vistas, botón Ver 24h, barra lateral de filtros y KPIs, buscador en vivo, códigos de color/badges y regla clave de citas canceladas ocultas.$res$,
-  ARRAY[$kw$agenda$kw$, $kw$calendario$kw$, $kw$vista dia$kw$, $kw$vista semana$kw$, $kw$vista mes$kw$, $kw$vista lista$kw$, $kw$ver 24h$kw$, $kw$filtros$kw$, $kw$canceladas no salen$kw$, $kw$no veo cita cancelada$kw$, $kw$sobreagendada$kw$, $kw$valoracion$kw$, $kw$bot ia$kw$, $kw$relevo$kw$, $kw$mini calendario$kw$, $kw$buscar cita$kw$]::text[],
+  ARRAY[$kw$agenda$kw$, $kw$calendario$kw$, $kw$vista dia$kw$, $kw$vista semana$kw$, $kw$vista mes$kw$, $kw$vista lista$kw$, $kw$ver 24h$kw$, $kw$filtros$kw$, $kw$canceladas no salen$kw$, $kw$no veo cita cancelada$kw$, $kw$sobreagendada$kw$, $kw$valoracion$kw$, $kw$bot ia$kw$, $kw$relevo$kw$, $kw$mini calendario$kw$, $kw$buscar cita$kw$, $kw$anticipo$kw$, $kw$badge anticipo$kw$, $kw$saldo restante$kw$]::text[],
   $pre$Haber iniciado sesión en SoftBook.$pre$,
   $diag$¿En qué vista estás (*Día*, *Semana*, *Mes* o *Lista*)? ¿Estás buscando una cita específica o no te aparece una cita cancelada/reprogramada?$diag$,
   $pas$NAVEGACIÓN SUPERIOR DE LA AGENDA (`/`):
@@ -1500,7 +1794,8 @@ BARRA LATERAL IZQUIERDA:
 • Selectores: *Ver agenda por*, *Especialista* (con casillas para prender/apagar columnas individuales) y *Estado de la reserva* (*Mostrar todas*, *Agendadas*, *Confirmadas*, *Completadas*, *Canceladas*, *No asistió*).
 • *Mini calendario* para saltar rápido a cualquier día y sección *Herramientas* (*Reconfirmar mañana*, *Lista de espera*, *Importar / Exportar Excel*).
 
-QUÉ SIGNIFICAN LAS ETIQUETAS EN LAS TARJETAS DE CITA:
+QUÉ SIGNIFICAN LAS ETIQUETAS Y BADGES EN LAS TARJETAS DE CITA:
+• *Anticipo $XX.XXX* (badge destacado en Día, Semana, Mes y Lista) = La cita tiene un anticipo informativo registrado (`paid_amount > 0`).
 • `Val.` = Valoración capilar.
 • `Sobreag.` (borde punteado amarillo) = Cita sobreagendada simultánea.
 • `Canc. y reag.` = Cancelada y reagendada automáticamente por el bot Sofía.
@@ -1548,11 +1843,11 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftBook$sys$,
   $mod$Agenda - Agendar Nueva Cita$mod$,
   $rt$/$rt$,
-  $tit$Cómo agendar una Nueva Cita en SoftBook (clienta, combo, duración, horario, citas simultáneas y comisión)$tit$,
-  $res$Flujo completo de 4 pasos del modal 'Agendar nueva cita' (`NewAppointmentModal`): elegir o crear clienta, seleccionar 1 o varios servicios, ajustar duración en combos, elegir fecha/estilista/horario, pago, estado, comisión 40+2 y consentimiento WhatsApp.$res$,
-  ARRAY[$kw$nueva cita$kw$, $kw$agendar cita$kw$, $kw$crear cita$kw$, $kw$combo$kw$, $kw$duracion$kw$, $kw$reducir duracion$kw$, $kw$citas simultaneas$kw$, $kw$fuera de horario$kw$, $kw$consentimiento whatsapp$kw$, $kw$comision 40+2$kw$, $kw$no me deja guardar cita$kw$, $kw$agendar$kw$]::text[],
+  $tit$Cómo agendar una Nueva Cita en SoftBook (clienta, combo, duración, horario, anticipo en Paso 4, citas simultáneas y comisión)$tit$,
+  $res$Flujo completo de 4 pasos del modal 'Agendar nueva cita' (`NewAppointmentModal`): elegir o crear clienta, seleccionar 1 o varios servicios, ajustar duración en combos, elegir fecha/estilista/horario, Paso 4 con Forma de pago, campo Anticipo (sin placeholder y con cálculo de Saldo restante en tiempo real), estado, comisión 40+2 y consentimiento WhatsApp.$res$,
+  ARRAY[$kw$nueva cita$kw$, $kw$agendar cita$kw$, $kw$crear cita$kw$, $kw$combo$kw$, $kw$duracion$kw$, $kw$reducir duracion$kw$, $kw$citas simultaneas$kw$, $kw$fuera de horario$kw$, $kw$consentimiento whatsapp$kw$, $kw$comision 40+2$kw$, $kw$anticipo$kw$, $kw$anticipo cita$kw$, $kw$anticipo paso 4$kw$, $kw$saldo restante$kw$, $kw$no me deja guardar cita$kw$, $kw$agendar$kw$]::text[],
   $pre$Tener rol *Propietaria*, *Administradora* o *Recepción* (el rol *Especialista* no puede crear citas).$pre$,
-  $diag$¿La cita es de un solo bloque o la vas a partir en varias partes? ¿Ya tienes creada a la clienta o la vas a crear ahí mismo?$diag$,
+  $diag$¿La cita es de un solo bloque o la vas a partir en varias partes? ¿Ya tienes creada a la clienta y va a dejar algún anticipo?$diag$,
   $pas$1. En *Agenda* (`/`), haz clic en *Nueva Cita* (`+`) arriba a la derecha, o haz clic directo en un espacio vacío de una especialista en la vista *Día*.
 2. *PASO 1 — Clienta:*
    • Elige una existente en *Seleccionar clienta* (puedes filtrar escribiendo en *Filtrar lista (opcional)*).
@@ -1565,12 +1860,16 @@ INSERT INTO public.veronica_conocimiento_sistema (
    • *(Opcional)* Marca *Permitir citas simultáneas* si necesitas sobreagendar en un horario ya ocupado.
    • Elige *Fecha de la cita* (o botones rápidos *Hoy*, *Mañana*, *+2d*) y *Comisionista / Especialista* (*Cualquier niña disponible* o una puntual).
    • Selecciona la *Hora de inicio* en los cupos disponibles y la(s) especialista(s) en *Niña que atenderá* (o *Elige N niñas* si requiere 2).
-5. *PASO 4 — Pago, estado y WhatsApp:*
-   • *Forma de pago* (por defecto *Por definir*), *Estado inicial* (*Agendada* para que envíe recordatorio 24h, o *Ya confirmada*), *Comisión por este procedimiento (opcional)* (ej. `45000` o formato suma `40+2` = `$42.000`), *Nota / Ficha técnica (opcional)*.
+5. *PASO 4 — Pago, estado y confirmación WhatsApp:*
+   • *Forma de pago* (por defecto *Por definir*).
+   • *Anticipo* (opcional, campo numérico limpio sin placeholder): si la clienta dejó anticipo, digita el monto en pesos. Al escribirlo, debajo aparece automáticamente en verde *Saldo restante: $XX.XXX* en tiempo real (y si la cita está dividida en partes aclara *· Se registra únicamente en Parte 1*). No puede superar el total del procedimiento ni ser negativo.
+   • *Estado inicial de la cita* (*Agendada* para que envíe recordatorio 24h, o *Ya confirmada*).
+   • *Comisión por este procedimiento (opcional)* (ej. `45000` o formato suma `40+2` = `$42.000`) y *Nota / Ficha técnica (opcional)*.
    • Revisa la casilla de autorización de WhatsApp.
-6. Haz clic en *Guardar Cita*. Verás la tarjeta *¡Cita agendada! ✨* con el estado real del envío de confirmación por WhatsApp a la clienta y a la especialista.$pas$,
-  $jb$[{"campo":"Seleccionar clienta / + Nueva clienta","tipo":"select o creación rápida","obligatorio":true,"valor_defecto":"","nota":"Si creas nueva, exige Nombre y Teléfono WhatsApp."},{"campo":"Procedimiento / Ficha técnica","tipo":"select múltiple","obligatorio":true,"valor_defecto":"","nota":"Cada procedimiento puede agregarse 1 vez aquí (para cantidades ×2 se usa Editar cita)."},{"campo":"Duración de la cita","tipo":"select","obligatorio":false,"valor_defecto":"Suma de procedimientos","nota":"Solo aparece si hay 2 o más procedimientos."},{"campo":"Permitir hora fuera de horario / Permitir citas simultáneas","tipo":"checkboxes","obligatorio":false,"valor_defecto":"Desmarcados","nota":"Activar si necesitas forzar fuera de horario o sobreagendar."},{"campo":"Fecha / Especialista / Hora de inicio","tipo":"date + selects","obligatorio":true,"valor_defecto":"Fecha actual","nota":"Calcula disponibilidad real en vivo."},{"campo":"Forma de pago / Estado inicial","tipo":"selects","obligatorio":false,"valor_defecto":"Por definir / Agendada","nota":"'Agendada' programa recordatorio automático."},{"campo":"Comisión (opcional)","tipo":"texto (ej. 45000 o 40+2)","obligatorio":false,"valor_defecto":"Regla automática","nota":"Números menores a 1000 en sumas se multiplican por 1.000."}]$jb$::jsonb,
-  $tr$• *El botón 'Guardar Cita' aparece deshabilitado:* Mira el texto a la izquierda del botón en el pie del modal — ahí te dice exactamente qué falta (ej. *Elige o crea la clienta*, *Elige el procedimiento*, *Elige un horario*).
+6. Haz clic en *Guardar Cita*. Verás la tarjeta *¡Cita agendada! ✨* con el estado real del envío de confirmación por WhatsApp a la clienta y a la especialista, y en la Agenda la cita mostrará el badge *Anticipo $XX.XXX* si registraste uno.$pas$,
+  $jb$[{"campo":"Seleccionar clienta / + Nueva clienta","tipo":"select o creación rápida","obligatorio":true,"valor_defecto":"","nota":"Si creas nueva, exige Nombre y Teléfono WhatsApp."},{"campo":"Procedimiento / Ficha técnica","tipo":"select múltiple","obligatorio":true,"valor_defecto":"","nota":"Cada procedimiento puede agregarse 1 vez aquí (para cantidades ×2 se usa Editar cita)."},{"campo":"Duración de la cita","tipo":"select","obligatorio":false,"valor_defecto":"Suma de procedimientos","nota":"Solo aparece si hay 2 o más procedimientos."},{"campo":"Permitir hora fuera de horario / Permitir citas simultáneas","tipo":"checkboxes","obligatorio":false,"valor_defecto":"Desmarcados","nota":"Activar si necesitas forzar fuera de horario o sobreagendar."},{"campo":"Fecha / Especialista / Hora de inicio","tipo":"date + selects","obligatorio":true,"valor_defecto":"Fecha actual","nota":"Calcula disponibilidad real en vivo."},{"campo":"Forma de pago / Estado inicial","tipo":"selects","obligatorio":false,"valor_defecto":"Por definir / Agendada","nota":"'Agendada' programa recordatorio automático."},{"campo":"Anticipo (Paso 4)","tipo":"número (min 0, sin placeholder)","obligatorio":false,"valor_defecto":"Vacío (0)","nota":"Calcula 'Saldo restante' en vivo; no puede superar el total ni ser negativo. Es informativo para la agenda (el dinero real/devolución se gestiona en SoftCreate POS)."},{"campo":"Comisión (opcional)","tipo":"texto (ej. 45000 o 40+2)","obligatorio":false,"valor_defecto":"Regla automática","nota":"Números menores a 1000 en sumas se multiplican por 1.000."}]$jb$::jsonb,
+  $tr$• *El botón 'Guardar Cita' aparece deshabilitado:* Mira el texto a la izquierda del botón en el pie del modal — ahí te dice exactamente qué falta (ej. *Elige o crea la clienta*, *Elige el procedimiento*, *Elige un horario*, o si el *Anticipo* supera el valor total de la cita).
+• *El anticipo en SoftBook es informativo para la agenda:* Para registrar la entrada real del dinero en caja, devolverlo o aplicarlo como saldo a favor al facturar, gestiónalo también en *SoftCreate POS* (*Vender → Anticipos*).
 • *No salen horas disponibles:* Verifica si el salón está cerrado ese día en *Ajustes*, si la especialista tiene *Día libre* / *Almuerzo fijado*, o si la duración del combo excede la *Salida máx.* (puedes marcar *Permitir hora fuera de horario* o *Permitir citas simultáneas* si corresponde).
 • *No puedo marcar la casilla de WhatsApp:* La clienta no tiene teléfono guardado; agrégaselo en *Clientas*.$tr$,
   $faq$• *¿La clienta recibe WhatsApp apenas guardo la cita?* Sí, si tiene teléfono, casilla de WhatsApp autorizada y tu canal está Activo en *WhatsApp* (además, la especialista también recibe aviso).$faq$,
@@ -1609,9 +1908,9 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftBook$sys$,
   $mod$Agenda - Partir Procedimiento en Partes$mod$,
   $rt$/$rt$,
-  $tit$Cómo partir un procedimiento largo en 2 a 4 partes (mañana/tarde o días distintos) sin duplicar el cobro$tit$,
-  $res$Opción 'Partir procedimiento en partes' dentro de Agendar nueva cita: divide un tratamiento de >= 30 min en 2, 3 o 4 bloques cronológicos (mismo día o días distintos) cobrando 1 sola vez en la Parte 1.$res$,
-  ARRAY[$kw$partir cita$kw$, $kw$partir procedimiento$kw$, $kw$cita dividida$kw$, $kw$partes$kw$, $kw$parte 1$kw$, $kw$parte 2$kw$, $kw$dos dias$kw$, $kw$mañana y tarde$kw$, $kw$split$kw$, $kw$mitad y mitad$kw$]::text[],
+  $tit$Cómo partir un procedimiento largo en 2 a 4 partes (mañana/tarde o días distintos) sin duplicar el cobro ni el anticipo$tit$,
+  $res$Opción 'Partir procedimiento en partes' dentro de Agendar nueva cita: divide un tratamiento de >= 30 min en 2, 3 o 4 bloques cronológicos (mismo día o días distintos) registrando tanto el cobro total como el anticipo 1 sola vez en la Parte 1.$res$,
+  ARRAY[$kw$partir cita$kw$, $kw$partir procedimiento$kw$, $kw$cita dividida$kw$, $kw$partes$kw$, $kw$parte 1$kw$, $kw$parte 2$kw$, $kw$dos dias$kw$, $kw$mañana y tarde$kw$, $kw$split$kw$, $kw$mitad y mitad$kw$, $kw$anticipo cita dividida$kw$]::text[],
   $pre$La duración total del procedimiento seleccionado debe ser de al menos **30 minutos**.$pre$,
   $diag$¿En cuántas partes quieres dividir el procedimiento (2, 3 o 4) y van a ser el mismo día o en días distintos?$diag$,
   $pas$1. Abre *Nueva Cita* (`+`), elige clienta y el procedimiento (o combo).
@@ -1620,11 +1919,12 @@ INSERT INTO public.veronica_conocimiento_sistema (
 4. En cada tarjeta (*Parte 1 de N*, *Parte 2 de N*...):
    • Elige *Fecha*, *Duración de esta parte* (las partes deben sumar exactamente la duración total), *Especialista*, *Tiempo extra* y *Hora de inicio*.
    • Cada parte solo deja elegir horarios **posteriores** al fin de la parte anterior.
-5. Completa pago/estado y haz clic en *Guardar en N partes*.
-• El valor total queda registrado SOLO en la *Parte 1* (las demás quedan en `$0 · Cobro en Parte 1` para no duplicar ingresos) y la clienta recibe 1 solo mensaje unificado con las horas de cada parte.$pas$,
-  $jb$[{"campo":"Partir procedimiento en partes","tipo":"checkbox","obligatorio":false,"valor_defecto":"OFF","nota":"Visible cuando duración >= 30 min."},{"campo":"Duración / Fecha / Especialista / Hora por cada parte","tipo":"tarjetas por parte (2 a 4)","obligatorio":true,"valor_defecto":"División equitativa","nota":"La suma de duraciones debe coincidir con el total y respetar orden cronológico."}]$jb$::jsonb,
+5. En el Paso 4 completa forma de pago, *Anticipo* (si aplica), estado y haz clic en *Guardar en N partes*.
+• Tanto el valor total como el *Anticipo* quedan registrados **ÚNICAMENTE en la Parte 1** (las Partes 2 a 4 quedan en `$0 · Cobro en Parte 1` y `paid_amount = 0` para jamás duplicar ingresos ni anticipos) y la clienta recibe 1 solo mensaje unificado con las horas de cada parte.$pas$,
+  $jb$[{"campo":"Partir procedimiento en partes","tipo":"checkbox","obligatorio":false,"valor_defecto":"OFF","nota":"Visible cuando duración >= 30 min."},{"campo":"Duración / Fecha / Especialista / Hora por cada parte","tipo":"tarjetas por parte (2 a 4)","obligatorio":true,"valor_defecto":"División equitativa","nota":"La suma de duraciones debe coincidir con el total y respetar orden cronológico."},{"campo":"Anticipo (Paso 4)","tipo":"número (sin placeholder)","obligatorio":false,"valor_defecto":"Vacío (0)","nota":"En citas divididas se registra únicamente en Parte 1 para no duplicar."}]$jb$::jsonb,
   $tr$• *Error 'Las partes del procedimiento no pueden cruzarse en horario':* La Parte 2 (o siguiente) debe iniciar después de que termine la parte anterior (incluyendo tiempo extra).
-• *'¿Por qué la Parte 2 sale en $0?':* Es normal para no cobrar doble; desde el detalle de la Parte 2 tienes el botón *Ir a Parte 1 (cobro)*.$tr$,
+• *'¿Por qué la Parte 2 sale en $0 y no deja editar anticipo?':* Es a propósito para no cobrar ni sumar anticipos doble; desde el detalle de la Parte 2 tienes el botón *Ir a Parte 1 (cobro)* donde se gestiona el anticipo y cobro completo.
+• *Al cancelar cualquier parte de una cita dividida con anticipo:* El sistema detecta el anticipo de la Parte 1 y muestra el modal de alerta con el monto exacto para gestionarlo en el POS.$tr$,
   $faq$• *¿Pueden atender especialistas distintas la Parte 1 y la Parte 2?* Sí, cada parte tiene su propio selector de especialista.$faq$,
   NULL,
   NULL,
@@ -1659,25 +1959,28 @@ INSERT INTO public.veronica_conocimiento_sistema (
 ) VALUES (
   $s$softbook-detalle-editar-reprogramar-cancelar$s$,
   $sys$SoftBook$sys$,
-  $mod$Agenda - Detalle, Editar, Abonos, Reprogramar, Cancelar y No Asistió$mod$,
+  $mod$Agenda - Detalle, Editar, Anticipos, Reprogramar, Cancelar y No Asistió$mod$,
   $rt$/$rt$,
-  $tit$Cómo gestionar una cita existente: confirmar, editar servicios/especialista, abono previo, tiempo extra, reprogramar, cancelar y reintentar WhatsApp$tit$,
-  $res$Todas las acciones al hacer clic sobre una cita en la Agenda (`AppointmentDetailModal`, `EditAppointmentServicesModal`, `RescheduleModal`, `BookingReceipt`).$res$,
-  ARRAY[$kw$detalle cita$kw$, $kw$editar cita$kw$, $kw$cambiar especialista$kw$, $kw$agregar servicio$kw$, $kw$tiempo extra$kw$, $kw$abono cita$kw$, $kw$anticipo$kw$, $kw$reprogramar$kw$, $kw$mover cita$kw$, $kw$cancelar cita$kw$, $kw$no asistio$kw$, $kw$confirmar cita$kw$, $kw$reintentar confirmacion$kw$, $kw$editar comision$kw$]::text[],
+  $tit$Cómo gestionar una cita existente: confirmar, editar servicios/especialista, anticipo, tiempo extra, reprogramar, cancelar con alerta de anticipo y reintentar WhatsApp$tit$,
+  $res$Todas las acciones al hacer clic sobre una cita en la Agenda (`AppointmentDetailModal`, `EditAppointmentServicesModal`, `RescheduleModal`, `BookingReceipt`), incluyendo gestión de Anticipo y el aviso obligatorio con el monto al cancelar o marcar No asistió una cita con anticipo.$res$,
+  ARRAY[$kw$detalle cita$kw$, $kw$editar cita$kw$, $kw$cambiar especialista$kw$, $kw$agregar servicio$kw$, $kw$tiempo extra$kw$, $kw$abono cita$kw$, $kw$anticipo$kw$, $kw$editar anticipo$kw$, $kw$cancelar con anticipo$kw$, $kw$devolucion anticipo softbook$kw$, $kw$reprogramar$kw$, $kw$mover cita$kw$, $kw$cancelar cita$kw$, $kw$no asistio$kw$, $kw$confirmar cita$kw$, $kw$reintentar confirmacion$kw$, $kw$editar comision$kw$]::text[],
   $pre$Rol *Propietaria*, *Administradora* o *Recepción* y que la cita no esté cerrada (`Completada`, `Cancelada` o `No asistió`).$pre$,
-  $diag$¿Qué quieres hacer con esa cita: confirmarla, cambiarle la fecha/hora (reprogramar), agregarle otro procedimiento, cambiar de especialista, anotar un abono o cancelarla?$diag$,
+  $diag$¿Qué quieres hacer con esa cita: confirmarla, cambiarle la fecha/hora (reprogramar), agregarle otro procedimiento, cambiar de especialista, registrar/editar el anticipo o cancelarla?$diag$,
   $pas$Haz clic sobre cualquier tarjeta de cita en la Agenda para abrir *Detalle de la cita*:
 
 • *Confirmar cita:* botón *Confirmar* abajo a la derecha (solo si aún está *Agendada*; avisa a las especialistas por WhatsApp).
 • *Editar servicios, cantidades (×2), especialista o notas:* botón *Editar cita* (o *Editar / + Agregar* o *Cambiar*): permite sumar servicios adicionales (incluso repetir uno ya incluido en *Ya incluidos*), crear uno nuevo rápido (*Crear nuevo en catálogo*), ajustar duración en combos o cambiar especialista (notifica por WhatsApp a especialista saliente, entrante y clienta).
 • *Editar comisión de una especialista:* haz clic en el ícono de *lápiz* (`✏️`) al lado del valor de comisión → escribe el monto (ej. `45000` o `40+2`) → *OK* (no disponible si ya está marcada como Pagada).
 • *Tiempo extra en agenda:* en la tarjeta *Tiempo extra en agenda*, elige los minutos en el desplegable y haz clic en *Aplicar*.
-• *Registrar un Abono / Anticipo previo:* clic en *+ Abono* (o *Editar abono*) → escribe *Valor abonado (COP)*, *Método* (por defecto Nequi) y *Referencia* opcional → *Guardar abono*.
+• *Registrar o editar un Anticipo:* en la tarjeta *Anticipo* (disponible en citas normales o en Parte 1 de citas divididas), haz clic en *+ Anticipo* (o *Editar anticipo*) → escribe el valor del anticipo (no puede superar el total), elige el método (por defecto *Nequi*) y *Referencia Nequi / comprobante (opcional)* → clic en *Guardar anticipo*. Muestra *Anticipo: $X · Saldo: $Y* y actualiza el badge en la Agenda.
 • *Reprogramar fecha/hora:* clic en *Reprogramar* → elige nueva fecha (o *Hoy*/*Mañana*), marca opcionalmente *Fuera de horario* o *Permitir citas simultáneas*, selecciona *Nueva hora de inicio*, especialista y *Motivo del cambio* → *Guardar nuevo horario*.
-• *Cancelar cita o marcar No asistió:* botones rojos *Cancelar cita* o *No asistió*. ⚠️ **Se ejecutan de inmediato SIN ventana de confirmación** (y *No asistió* suma al contador de inasistencias de la clienta).
+• *Cancelar cita o marcar No asistió:* botones rojos *Cancelar cita* o *No asistió*.
+  - **SI LA CITA TIENE ANTICIPO REGISTRADO (`paid_amount > 0`, incluso en Parte 1 de cita dividida):** se abre un modal de aviso (*Confirmar cancelación con anticipo* o *Esta cita tiene un anticipo registrado*) mostrando el **monto exacto del anticipo** y recordando gestionar la **devolución** o conservar el **saldo a favor** directamente en **SoftCreate POS** (*Sistema_Ventas*), con botones *Volver* y *Sí, cancelar cita* / *Sí, marcar No asistió*.
+  - **SI LA CITA NO TIENE ANTICIPO:** se ejecuta de inmediato sin modal de confirmación (y *No asistió* suma al contador de inasistencias de la clienta).
 • *Estado del WhatsApp de confirmación:* abajo aparece el acuse (*aceptó*, *entregado*, *leído*, *falló*). Solo si falló sin `meta_message_id` y la cita sigue futura en el mismo horario, aparece *Reintentar confirmación*.$pas$,
-  $jb$[{"campo":"Valor abonado / Método / Referencia (Abono)","tipo":"número / select / texto","obligatorio":false,"valor_defecto":"Nequi","nota":"Registra abono previo y calcula saldo pendiente."},{"campo":"Nueva fecha / Nueva hora de inicio / Motivo (Reprogramar)","tipo":"date / select / select","obligatorio":true,"valor_defecto":"Clienta pidió cambiar de hora","nota":"Notifica a especialistas por WhatsApp."}]$jb$::jsonb,
-  $tr$• ⚠️ *'Cancelar cita' y 'No asistió' NO piden confirmación:* Ten cuidado de no hacer clic por accidente porque se aplican de una vez.
+  $jb$[{"campo":"Valor del anticipo / Método / Referencia (Anticipo)","tipo":"número / select / texto","obligatorio":false,"valor_defecto":"Nequi","nota":"Registra el anticipo informativo en la agenda y calcula el saldo restante."},{"campo":"Nueva fecha / Nueva hora de inicio / Motivo (Reprogramar)","tipo":"date / select / select","obligatorio":true,"valor_defecto":"Clienta pidió cambiar de hora","nota":"Notifica a especialistas por WhatsApp."}]$jb$::jsonb,
+  $tr$• ⚠️ *'Cancelar cita' y 'No asistió' solo piden confirmación si la cita tiene anticipo:* Si la cita NO tiene anticipo se cancela al instante; si SÍ tiene anticipo abre la alerta con el monto para recordarte gestionarlo en *SoftCreate POS* (*Vender → Anticipos*).
+• *Cancelar en SoftBook NO devuelve dinero automáticamente en el POS:* En SoftBook el anticipo es informativo para la agenda; si la clienta pide reembolso ve a *SoftCreate POS → Vender → Anticipos → Devolver anticipo*, y si lo deja para otra cita no registres devolución para mantener su saldo a favor.
 • *No me deja cambiar de especialista al editar cita:* Hay 2 razones: (1) la cita tiene un *Relevo* activo (debes pulsar primero *Quitar relevo* en el detalle), o (2) esa especialista ya tiene su comisión marcada como *Pagada*.
 • *Error de cruce al agregar más servicios (`EXTEND_SERVICES_CONFLICT`):* La nueva duración choca con otra cita o con el almuerzo fijado; en el aviso amarillo puedes pulsar *Mantener horario actual* si quieres agregar el servicio sin alargar el bloque.
 • *Al reprogramar desde la app:* Se avisa a las especialistas por WhatsApp, pero el acuse de confirmación inicial queda con la nota *'Este envío corresponde al horario anterior'*.$tr$,
@@ -1718,20 +2021,20 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $mod$Agenda - Completar Cita y Registrar Pago$mod$,
   $rt$/$rt$,
   $tit$Cómo completar una cita y registrar el pago final (Finalizar y cobrar)$tit$,
-  $res$Modal 'Completar cita y registrar pago' (`FinalizeModal`): estados Pagado completo, Abonado, Pendiente o Cortesía/Pauta, 8 métodos de pago, comprobante Nequi y acceso directo a agregar procedimientos extra.$res$,
-  ARRAY[$kw$completar cita$kw$, $kw$finalizar cita$kw$, $kw$cobrar cita$kw$, $kw$pagar cita$kw$, $kw$registrar pago$kw$, $kw$pagado completo$kw$, $kw$abonado$kw$, $kw$cortesia$kw$, $kw$pauta$kw$, $kw$comprobante nequi$kw$]::text[],
+  $res$Modal 'Completar cita y registrar pago' (`FinalizeModal`): muestra Anticipo previo y Saldo pendiente, estados Pagado completo, Anticipo / Pago parcial, Pendiente o Cortesía/Pauta, 8 métodos de pago, comprobante Nequi y acceso directo a agregar procedimientos extra.$res$,
+  ARRAY[$kw$completar cita$kw$, $kw$finalizar cita$kw$, $kw$cobrar cita$kw$, $kw$pagar cita$kw$, $kw$registrar pago$kw$, $kw$pagado completo$kw$, $kw$anticipo pago parcial$kw$, $kw$abonado$kw$, $kw$cortesia$kw$, $kw$pauta$kw$, $kw$comprobante nequi$kw$]::text[],
   $pre$Abrir el detalle de una cita activa en Agenda (rol distinto a Especialista).$pre$,
-  $diag$¿La clienta pagó completo, dejó solo un abono, quedó pendiente o fue cortesía? ¿Agregó algún procedimiento extra durante la cita?$diag$,
+  $diag$¿La clienta pagó completo, dejó solo un anticipo/pago parcial, quedó pendiente o fue cortesía? ¿Agregó algún procedimiento extra durante la cita?$diag$,
   $pas$1. Haz clic sobre la cita en la Agenda → clic en el botón principal *Completar y cobrar* abajo a la derecha.
-2. *(Si la clienta se hizo algo adicional al final)* Toca el enlace *¿Se agregó otro procedimiento? Editar* para añadirlo antes de cobrar y volver automáticamente aquí.
+2. Arriba verás el resumen del procedimiento (y si ya tenía anticipo previo, aparece en verde *Anticipo previo: $X · Saldo pendiente: $Y*). Si la clienta se hizo algo adicional al final, toca el enlace *¿Se agregó otro procedimiento? Editar* para añadirlo antes de cobrar y volver automáticamente aquí.
 3. Configura el pago:
-   • *Estado del pago:* elige *Pagado completo* (por defecto), *Abonado* (te muestra *Monto total abonado*), *Pendiente* o *Cortesía / Pauta*.
+   • *Estado del pago:* elige *Pagado completo* (por defecto), *Anticipo / Pago parcial* (te muestra *Monto total de anticipo (COP)*), *Pendiente* o *Cortesía / Pauta*.
    • *Forma de pago:* elige entre *Nequi*, *Efectivo*, *Crédito*, *Transferencia*, *Daviplata*, *Tarjeta*, *Descuento* o *Pauta*.
    • *(Opcional)* Escribe *Comprobante o referencia Nequi* y *Nota final*.
 4. Haz clic en *Confirmar finalización*. La cita pasa a *Completada* (morado) y se actualiza el Resumen de caja y Comisiones.$pas$,
-  $jb$[{"campo":"Estado del pago","tipo":"select","obligatorio":true,"valor_defecto":"Pagado completo","nota":"Pagado completo, Abonado, Pendiente, Cortesía / Pauta."},{"campo":"Forma de pago","tipo":"select","obligatorio":true,"valor_defecto":"Método de la cita o Nequi","nota":"8 métodos disponibles."},{"campo":"Monto total abonado (solo si Estado = Abonado)","tipo":"número","obligatorio":false,"valor_defecto":"Abono previo","nota":"¡Escribir el valor total abonado; si queda vacío guarda $0!"},{"campo":"Comprobante o referencia Nequi / Nota final","tipo":"textos","obligatorio":false,"valor_defecto":"","nota":"Opcionales."}]$jb$::jsonb,
-  $tr$• *Dejar vacío 'Monto total abonado' cuando eliges 'Abonado':* El modal no bloquea el envío y guardaría `$0` abonado. Escribe siempre el monto real recibido.$tr$,
-  $faq$• *¿Si ya tenía un abono previo y ahora paga el resto, qué debo elegir?* Deja *Estado del pago* en *Pagado completo* — el sistema registra automáticamente el total pagado completo.$faq$,
+  $jb$[{"campo":"Estado del pago","tipo":"select","obligatorio":true,"valor_defecto":"Pagado completo","nota":"Pagado completo, Anticipo / Pago parcial, Pendiente, Cortesía / Pauta."},{"campo":"Forma de pago","tipo":"select","obligatorio":true,"valor_defecto":"Método de la cita o Nequi","nota":"8 métodos disponibles."},{"campo":"Monto total de anticipo (solo si Estado = Anticipo / Pago parcial)","tipo":"número","obligatorio":false,"valor_defecto":"Anticipo previo","nota":"¡Escribir el valor total recibido; si queda vacío guarda $0!"},{"campo":"Comprobante o referencia Nequi / Nota final","tipo":"textos","obligatorio":false,"valor_defecto":"","nota":"Opcionales."}]$jb$::jsonb,
+  $tr$• *Dejar vacío 'Monto total de anticipo' cuando eliges 'Anticipo / Pago parcial':* El modal no bloquea el envío y guardaría `$0` recibido. Escribe siempre el monto real recibido.$tr$,
+  $faq$• *¿Si ya tenía un anticipo previo y ahora paga el saldo restante, qué debo elegir?* Deja *Estado del pago* en *Pagado completo* — el sistema registra automáticamente el total pagado completo.$faq$,
   NULL,
   NULL,
   8,

@@ -44,7 +44,19 @@ import {
   MAX_ESTADOS_POR_MES,
   selectNextWhatsAppStatus,
 } from "../_shared/status_scheduler.js";
-import { runVeronicaTurn } from "../_shared/veronica_agent.js";
+import {
+  construirMensajeActualizacionDueno,
+  construirReporteRealEnvioActualizacion,
+  construirVistaPreviaExactaActualizacion,
+  filtrarCambiosPorSistemas,
+  hasContextualUpdateNotifyConfirmation,
+  hasContextualUpdatePreviewConfirmation,
+  hasExplicitUpdateNotifyOrder,
+  hasExplicitUpdatePreviewOrder,
+  normalizeSistemaCambio,
+  resolverDestinatariosActualizacion,
+  runVeronicaTurn,
+} from "../_shared/veronica_agent.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -970,7 +982,21 @@ serve(async (req) => {
       }
 
       let recentMessages: any[] = [];
-      if (!dryRunNoDb && conversacion?.id) {
+      if (
+        isSimulatedRequest &&
+        dryRunNoDb &&
+        Array.isArray(payload?.mock_recent_messages)
+      ) {
+        recentMessages = payload.mock_recent_messages
+          .slice(-10)
+          .map((m: any) => ({
+            direccion:
+              m?.direccion ||
+              (m?.role === "assistant" ? "outbound" : "inbound"),
+            contenido: String(m?.contenido ?? m?.content ?? "").trim(),
+          }))
+          .filter((m: any) => m.contenido);
+      } else if (!dryRunNoDb && conversacion?.id) {
         const { data: histRows } = await supabase
           .from("veronica_mensajes")
           .select("id, direccion, contenido, created_at")
@@ -1035,6 +1061,332 @@ serve(async (req) => {
       const resendKey = Deno.env.get("RESEND_API_KEY") ?? "";
       const skipRealExternalSideEffects =
         dryRunNoDb || (isSimulatedRequest && !payload?.send_real_whatsapp);
+      let ultimaActualizacionEstudiadaEnTurno: any = null;
+      let articulosEstudiadosEnTurno: any[] = [];
+
+      function extractJsonFromAiText(rawText: string) {
+        const cleaned = String(rawText || "")
+          .replace(/^```(?:json)?/i, "")
+          .replace(/```$/i, "")
+          .trim();
+        const start = cleaned.indexOf("{");
+        const end = cleaned.lastIndexOf("}");
+        if (start === -1 || end === -1 || end <= start) return null;
+        try {
+          return JSON.parse(cleaned.slice(start, end + 1));
+        } catch {
+          return null;
+        }
+      }
+
+      function slugifyKb(text: string): string {
+        return String(text || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 64);
+      }
+
+      function hasSubstantiveChangeDetailInMessage(rawText: string): boolean {
+        const clean = normalizeSearchText(rawText);
+        if (!clean) return false;
+        const stopTokens = new Set([
+          "hola",
+          "vero",
+          "veronica",
+          "ya",
+          "termine",
+          "acabe",
+          "listo",
+          "hice",
+          "subi",
+          "aplique",
+          "aplicados",
+          "quedaron",
+          "hay",
+          "con",
+          "las",
+          "los",
+          "la",
+          "el",
+          "un",
+          "una",
+          "unos",
+          "unas",
+          "de",
+          "del",
+          "al",
+          "a",
+          "en",
+          "por",
+          "para",
+          "que",
+          "y",
+          "o",
+          "se",
+          "me",
+          "mi",
+          "actualizacion",
+          "actualizaciones",
+          "actualizar",
+          "actualizate",
+          "estudia",
+          "estudiar",
+          "cambios",
+          "cambio",
+          "mejoras",
+          "mejora",
+          "ajustes",
+          "ajuste",
+          "novedades",
+          "nuevos",
+          "nueva",
+          "nuevas",
+          "nuevo",
+          "avisales",
+          "avisale",
+          "avisarles",
+          "avisar",
+          "avisa",
+          "diles",
+          "dile",
+          "notifica",
+          "notificales",
+          "notificar",
+          "cuentales",
+          "informales",
+          "mandales",
+          "enviales",
+          "clientes",
+          "cliente",
+          "duenos",
+          "dueno",
+          "empresa",
+          "empresas",
+          "todos",
+          "todas",
+          "favor",
+          "porfa",
+          "sistema",
+          "sistemas",
+          "general",
+          "generales",
+          "softcreate",
+          "softbook",
+          "pos",
+        ]);
+        const meaningful = clean
+          .split(" ")
+          .filter((tok) => tok.length >= 3 && !stopTokens.has(tok));
+        return meaningful.length >= 2;
+      }
+
+      function isSubstantiveChangeReport(
+        rawToolText: string,
+        rawInboundText = "",
+      ): boolean {
+        if (!hasSubstantiveChangeDetailInMessage(rawToolText)) return false;
+        if (rawInboundText && !hasSubstantiveChangeDetailInMessage(rawInboundText)) {
+          return false;
+        }
+        return true;
+      }
+
+      async function obtenerConteoConocimientoActivo() {
+        const { data: rows } = await supabase
+          .from("veronica_conocimiento_sistema")
+          .select("slug, sistema")
+          .eq("activo", true);
+        const slugMap = new Map<string, string>();
+        for (const r of rows || []) {
+          slugMap.set(String(r.slug), String(r.sistema));
+        }
+        for (const a of articulosEstudiadosEnTurno) {
+          if (a?.slug && a?.sistema) {
+            slugMap.set(String(a.slug), String(a.sistema));
+          }
+        }
+        let softbook = 0;
+        let pos = 0;
+        let general = 0;
+        for (const sys of slugMap.values()) {
+          if (sys === "SoftBook") softbook++;
+          else if (sys === "SoftCreate POS") pos++;
+          else general++;
+        }
+        return {
+          total: slugMap.size,
+          softbook,
+          pos,
+          general,
+        };
+      }
+
+      async function estructurarCambiosReportadosPorJohan(
+        cambiosTexto: string,
+        tituloOpcional = "",
+      ) {
+        const promptSistema = [
+          "Eres el estructurador de actualizaciones de Verónica (SoftCreate).",
+          "A partir ÚNICAMENTE de lo que Johan describió (NO inventes funcionalidades extra), devuelve un JSON válido sin markdown con:",
+          "{",
+          '  "titulo": "Título breve de la actualización",',
+          '  "cambios": [',
+          '    { "orden": 1, "sistema": "SoftBook" | "SoftCreate POS" | "General", "titulo": "Título claro para clientes/dueños", "detalle": "Explicación clara del cambio reportado" }',
+          "  ],",
+          '  "articulos_conocimiento": [',
+          "    {",
+          '      "slug": "slug-kebab-case",',
+          '      "sistema": "SoftCreate POS" | "SoftBook" | "SoftCreate General",',
+          '      "modulo": "Módulo afectado",',
+          '      "ruta_app": "/ruta-si-aplica",',
+          '      "titulo": "Cómo usar ...",',
+          '      "resumen": "Resumen claro",',
+          '      "keywords": ["palabra1", "palabra2"],',
+          '      "prerrequisitos": "Prerrequisitos si aplica",',
+          '      "preguntas_diagnosticas": "Preguntas útiles",',
+          '      "pasos_detallados": "Pasos detallados y claros para explicar al cliente",',
+          '      "campos_formulario": [],',
+          '      "trampas_y_errores": "Advertencias o cuidados",',
+          '      "preguntas_frecuentes": "Preguntas frecuentes",',
+          '      "prioridad": 9',
+          "    }",
+          "  ]",
+          "}",
+        ].join("\n");
+
+        let parsed: any = null;
+        try {
+          const resp = await aiRouter.complete({
+            systemPrompt: promptSistema,
+            messages: [
+              {
+                role: "user",
+                content: `Título sugerido: ${tituloOpcional || "(generar uno breve)"}\nCambios reportados por Johan:\n${cambiosTexto}`,
+              },
+            ],
+            responseMimeType: "application/json",
+          });
+          parsed = extractJsonFromAiText(resp.text);
+        } catch {}
+
+        const normText = normalizeSearchText(cambiosTexto);
+        const sistemaInferido = normText.includes("softbook")
+          ? normText.includes("pos")
+            ? "General"
+            : "SoftBook"
+          : normText.includes("pos") ||
+              /cierre|caja|venta|producto|credito|anticipo|inventario|excel/.test(
+                normText,
+              )
+            ? "SoftCreate POS"
+            : "General";
+
+        const cambiosRaw =
+          Array.isArray(parsed?.cambios) && parsed.cambios.length > 0
+            ? parsed.cambios
+            : [
+                {
+                  orden: 1,
+                  sistema: sistemaInferido,
+                  titulo: tituloOpcional || "Nueva mejora disponible",
+                  detalle: cambiosTexto.trim(),
+                },
+              ];
+
+        const cambios = cambiosRaw.map((c: any, idx: number) => ({
+          orden: idx + 1,
+          sistema: normalizeSistemaCambio(c.sistema || sistemaInferido),
+          titulo: String(c.titulo || `Mejora ${idx + 1}`).trim(),
+          detalle: String(c.detalle || cambiosTexto).trim(),
+        }));
+
+        const sistemasAfectados = Array.from(
+          new Set(cambios.map((c: any) => c.sistema)),
+        );
+
+        const articulosRaw = Array.isArray(parsed?.articulos_conocimiento)
+          ? parsed.articulos_conocimiento
+          : [];
+
+        let articulos = articulosRaw
+          .filter((a: any) => a && a.titulo && a.pasos_detallados)
+          .map((a: any) => {
+            const sysNorm = normalizeSistemaCambio(a.sistema || cambios[0]?.sistema);
+            const kbSys =
+              sysNorm === "General" ? "SoftCreate General" : sysNorm;
+            const prefix = kbSys === "SoftBook" ? "softbook-" : "pos-";
+            const rawSlug = slugifyKb(a.slug || a.titulo || "novedad");
+            const slug = rawSlug.startsWith(prefix)
+              ? rawSlug
+              : `${prefix}${rawSlug}`;
+            return {
+              slug,
+              sistema: kbSys,
+              modulo: String(a.modulo || a.titulo).trim(),
+              ruta_app: String(a.ruta_app || "").trim(),
+              titulo: String(a.titulo).trim(),
+              resumen: String(a.resumen || a.titulo).trim(),
+              keywords: Array.isArray(a.keywords)
+                ? a.keywords.map((k: any) => String(k).trim()).filter(Boolean)
+                : normalizeSearchText(a.titulo)
+                    .split(" ")
+                    .filter((w) => w.length >= 3),
+              prerrequisitos: String(a.prerrequisitos || "").trim(),
+              preguntas_diagnosticas: String(
+                a.preguntas_diagnosticas || "",
+              ).trim(),
+              pasos_detallados: String(a.pasos_detallados).trim(),
+              campos_formulario: Array.isArray(a.campos_formulario)
+                ? a.campos_formulario
+                : [],
+              trampas_y_errores: String(a.trampas_y_errores || "").trim(),
+              preguntas_frecuentes: String(a.preguntas_frecuentes || "").trim(),
+              prioridad: Math.max(1, Math.min(10, Number(a.prioridad || 9))),
+            };
+          });
+
+        if (articulos.length === 0) {
+          articulos = cambios.map((c: any) => {
+            const kbSys =
+              c.sistema === "General" ? "SoftCreate General" : c.sistema;
+            const prefix = kbSys === "SoftBook" ? "softbook-" : "pos-";
+            return {
+              slug: `${prefix}${slugifyKb(c.titulo)}`,
+              sistema: kbSys,
+              modulo: c.titulo,
+              ruta_app: "",
+              titulo: c.titulo,
+              resumen: c.detalle,
+              keywords: normalizeSearchText(`${c.titulo} ${c.detalle}`)
+                .split(" ")
+                .filter((w) => w.length >= 3)
+                .slice(0, 12),
+              prerrequisitos: "",
+              preguntas_diagnosticas: "",
+              pasos_detallados: c.detalle,
+              campos_formulario: [],
+              trampas_y_errores: "",
+              preguntas_frecuentes: "",
+              prioridad: 9,
+            };
+          });
+        }
+
+        const tituloFinal =
+          String(tituloOpcional || parsed?.titulo || "").trim() ||
+          cambios[0]?.titulo ||
+          "Actualización registrada por Johan";
+
+        return {
+          titulo: tituloFinal,
+          sistemasAfectados,
+          cambios,
+          articulos,
+        };
+      }
 
       async function sendPdfToWhatsAppWithFallback({
         toPhone,
@@ -1551,14 +1903,24 @@ serve(async (req) => {
             normCaption,
           );
 
-        const clsRes = imageBase64
-          ? await classifyAndInspectInboundImage({
+        let clsRes: any = { ok: false, result: null, error: "NO_IMAGE_BYTES" };
+        if (imageBase64) {
+          clsRes = await classifyAndInspectInboundImage({
+            imageBase64,
+            mimeType,
+            caption: inbound.textBody,
+            aiRouter,
+          });
+          if (!clsRes.ok) {
+            await new Promise((r) => setTimeout(r, 1200));
+            clsRes = await classifyAndInspectInboundImage({
               imageBase64,
               mimeType,
               caption: inbound.textBody,
               aiRouter,
-            })
-          : { ok: false, result: null, error: "NO_IMAGE_BYTES" };
+            });
+          }
+        }
 
         const classified = clsRes.ok ? clsRes.result : null;
         imageClassifiedAs = classified?.tipo_imagen || null;
@@ -1798,12 +2160,21 @@ serve(async (req) => {
             );
           let visualSummary = "";
           if (!isStatusMediaOrder) {
-            const clsJohan = await classifyAndInspectInboundImage({
+            let clsJohan = await classifyAndInspectInboundImage({
               imageBase64: downloaded.base64,
               mimeType: downloaded.mimeType,
               caption: inbound.textBody,
               aiRouter,
             });
+            if (!clsJohan.ok) {
+              await new Promise((r) => setTimeout(r, 1200));
+              clsJohan = await classifyAndInspectInboundImage({
+                imageBase64: downloaded.base64,
+                mimeType: downloaded.mimeType,
+                caption: inbound.textBody,
+                aiRouter,
+              });
+            }
             if (clsJohan.ok && clsJohan.result) {
               imageClassifiedAs = clsJohan.result.tipo_imagen || null;
               visualSummary = formatVisualSummary(clsJohan.result);
@@ -3545,6 +3916,606 @@ serve(async (req) => {
           return {
             ok: true,
             actualizado: patch,
+          };
+        },
+
+        async estudiarActualizacionesAdmin(args: any = {}) {
+          const rawCambios = String(
+            args?.cambios_reportados_por_johan || "",
+          ).trim();
+          const tituloOpcional = String(args?.titulo_opcional || "").trim();
+
+          if (isSubstantiveChangeReport(rawCambios, inbound.textBody)) {
+            const estructurado = await estructurarCambiosReportadosPorJohan(
+              rawCambios,
+              tituloOpcional,
+            );
+            articulosEstudiadosEnTurno = [
+              ...articulosEstudiadosEnTurno,
+              ...estructurado.articulos,
+            ];
+
+            if (!dryRunNoDb && estructurado.articulos.length > 0) {
+              const kbPayload = estructurado.articulos.map((a: any) => ({
+                slug: a.slug,
+                sistema: a.sistema,
+                modulo: a.modulo,
+                ruta_app: a.ruta_app || "",
+                titulo: a.titulo,
+                resumen: a.resumen || a.titulo,
+                keywords: Array.isArray(a.keywords) ? a.keywords : [],
+                prerrequisitos: a.prerrequisitos || "",
+                preguntas_diagnosticas: a.preguntas_diagnosticas || "",
+                pasos_detallados: a.pasos_detallados,
+                campos_formulario: Array.isArray(a.campos_formulario)
+                  ? a.campos_formulario
+                  : [],
+                trampas_y_errores: a.trampas_y_errores || "",
+                preguntas_frecuentes: a.preguntas_frecuentes || "",
+                prioridad: Number(a.prioridad || 9),
+                activo: true,
+                updated_at: new Date().toISOString(),
+              }));
+              await supabase
+                .from("veronica_conocimiento_sistema")
+                .upsert(kbPayload, { onConflict: "slug" });
+            }
+
+            let actualizacionGuardada: any = {
+              id: Date.now(),
+              titulo: estructurado.titulo,
+              sistemas_afectados: estructurado.sistemasAfectados,
+              cambios: estructurado.cambios,
+              estado: "estudiada",
+              origen: "whatsapp_johan",
+              estudiada_at: new Date().toISOString(),
+            };
+
+            if (!dryRunNoDb) {
+              const { data: insAct, error: insErr } = await supabase
+                .from("veronica_actualizaciones")
+                .insert({
+                  titulo: estructurado.titulo,
+                  sistemas_afectados: estructurado.sistemasAfectados,
+                  cambios: estructurado.cambios,
+                  estado: "estudiada",
+                  origen: "whatsapp_johan",
+                  estudiada_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                })
+                .select("*")
+                .single();
+              if (insErr) {
+                return {
+                  ok: false,
+                  hayNovedades: false,
+                  clientesNotificados: 0,
+                  error: insErr.message,
+                };
+              }
+              if (insAct) actualizacionGuardada = insAct;
+            }
+
+            ultimaActualizacionEstudiadaEnTurno = actualizacionGuardada;
+            const conteo = await obtenerConteoConocimientoActivo();
+            const johanYaOrdenoAvisar =
+              hasExplicitUpdateNotifyOrder(inbound.textBody) ||
+              hasContextualUpdateNotifyConfirmation(
+                inbound.textBody,
+                recentMessages,
+              );
+
+            return {
+              ok: true,
+              hayNovedades: true,
+              origen: "whatsapp_johan",
+              guardadoEnBd: !dryRunNoDb,
+              clientesNotificados: 0,
+              articulosActualizados: estructurado.articulos.map((a: any) => ({
+                slug: a.slug,
+                sistema: a.sistema,
+                titulo: a.titulo,
+              })),
+              actualizacion: {
+                id: actualizacionGuardada.id,
+                titulo: actualizacionGuardada.titulo,
+                sistemas_afectados: actualizacionGuardada.sistemas_afectados,
+                total_cambios: Array.isArray(actualizacionGuardada.cambios)
+                  ? actualizacionGuardada.cambios.length
+                  : 0,
+                cambios: actualizacionGuardada.cambios,
+                estado: "estudiada",
+              },
+              conteoConocimiento: conteo,
+              ...(johanYaOrdenoAvisar
+                ? {
+                    siguiente_accion_obligatoria:
+                      "Johan YA ordenó avisar a los clientes/dueños en este mismo mensaje. Llama INMEDIATAMENTE ahora mismo a notificar_actualizaciones_duenos_admin con confirmacion_envio_a_duenos: true para despachar ESTA actualización recién estudiada sin pedir doble confirmación.",
+                  }
+                : {
+                    resumenTexto: [
+                      `✅ Listo Johan, estudié y guardé esta actualización (*${actualizacionGuardada.titulo}*) 🧠🚀`,
+                      `• Cambios estudiados: ${actualizacionGuardada.cambios.length} (${actualizacionGuardada.sistemas_afectados.join(" + ")})`,
+                      `• Base de conocimiento activa: *${conteo.total} módulos* (*${conteo.softbook}* SoftBook · *${conteo.pos}* SoftCreate POS · *${conteo.general}* General).`,
+                      "• 0 mensajes enviados a clientes todavía. Cuando me digas, les aviso a los dueños.",
+                    ].join("\n"),
+                  }),
+            };
+          }
+
+          let actualizacionPendiente: any = null;
+          const forceEmptyMock =
+            isSimulatedRequest &&
+            dryRunNoDb &&
+            Boolean(payload?.mock_sin_actualizaciones_pendientes);
+          const overrideMock =
+            isSimulatedRequest &&
+            dryRunNoDb &&
+            payload?.mock_actualizacion_override
+              ? payload.mock_actualizacion_override
+              : null;
+
+          if (overrideMock) {
+            actualizacionPendiente = overrideMock;
+          } else if (!forceEmptyMock) {
+            const { data: rowPend } = await supabase
+              .from("veronica_actualizaciones")
+              .select("*")
+              .in("estado", ["pendiente_estudiar", "estudiada"])
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            actualizacionPendiente = rowPend || null;
+          }
+
+          const conteo = await obtenerConteoConocimientoActivo();
+
+          if (!actualizacionPendiente) {
+            const { data: ultimaNotif } = await supabase
+              .from("veronica_actualizaciones")
+              .select("id, titulo, notificada_at")
+              .eq("estado", "notificada")
+              .order("notificada_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            return {
+              ok: false,
+              hayNovedades: false,
+              clientesNotificados: 0,
+              error: "SIN_ACTUALIZACIONES_PENDIENTES",
+              conteoConocimiento: conteo,
+              ultimaNotificada: ultimaNotif || null,
+              instruccion:
+                "NO inventes novedades ni recicles cambios ya notificados. Dile claramente a Johan que no ves actualizaciones nuevas pendientes en BD desde la última notificada, y pídele que te cuente por aquí qué cambió o que corra npm run veronica:sync -- --auto.",
+              resumenTexto:
+                "🔍 Johan, revisé la BD y no veo ninguna actualización nueva pendiente por estudiar ni notificar. Cuéntame por aquí qué cambiaste o corre `npm run veronica:sync -- --auto` para estudiarlo primero antes de avisar a los dueños 💜",
+            };
+          }
+
+          if (!dryRunNoDb && actualizacionPendiente.id) {
+            await supabase
+              .from("veronica_actualizaciones")
+              .update({
+                estado: "estudiada",
+                estudiada_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", actualizacionPendiente.id);
+          }
+
+          actualizacionPendiente = {
+            ...actualizacionPendiente,
+            estado: "estudiada",
+            estudiada_at: new Date().toISOString(),
+          };
+          ultimaActualizacionEstudiadaEnTurno = actualizacionPendiente;
+
+          const listaCambios = Array.isArray(actualizacionPendiente.cambios)
+            ? actualizacionPendiente.cambios
+            : [];
+          const resumenCambios = listaCambios
+            .map((c: any, idx: number) => `${idx + 1}. [${c.sistema}] *${c.titulo}*`)
+            .join("\n");
+          const johanYaOrdenoAvisar =
+            hasExplicitUpdateNotifyOrder(inbound.textBody) ||
+            hasContextualUpdateNotifyConfirmation(
+              inbound.textBody,
+              recentMessages,
+            );
+
+          return {
+            ok: true,
+            hayNovedades: true,
+            origen: actualizacionPendiente.origen || "codigo_sync",
+            clientesNotificados: 0,
+            actualizacion: {
+              id: actualizacionPendiente.id,
+              titulo: actualizacionPendiente.titulo,
+              sistemas_afectados: actualizacionPendiente.sistemas_afectados,
+              total_cambios: listaCambios.length,
+              cambios: listaCambios,
+              estado: "estudiada",
+            },
+            conteoConocimiento: conteo,
+            ...(johanYaOrdenoAvisar
+              ? {
+                  siguiente_accion_obligatoria:
+                    "Johan YA dio la orden de avisarles a los dueños/clientes en este mismo mensaje. Llama AHORA MISMO a notificar_actualizaciones_duenos_admin con confirmacion_envio_a_duenos: true para despachar esta actualización.",
+                }
+              : {
+                  resumenTexto: [
+                    `✅ Listo Johan, ya estudié la actualización #${actualizacionPendiente.id}: *${actualizacionPendiente.titulo}* 🧠✨`,
+                    `• Base de conocimiento activa en BD: *${conteo.total} módulos* (*${conteo.softbook}* SoftBook · *${conteo.pos}* SoftCreate POS · *${conteo.general}* General).`,
+                    `• Cambios estudiados (${listaCambios.length}):`,
+                    resumenCambios,
+                    "",
+                    "Quedo lista ⚡ (0 envíos a clientes todavía). Cuando me digas, les aviso a los dueños.",
+                  ].join("\n"),
+                }),
+          };
+        },
+
+        async notificarActualizacionesDuenosAdmin(args: any = {}) {
+          const soloVistaPrevia =
+            Boolean(args?.solo_vista_previa) ||
+            hasExplicitUpdatePreviewOrder(inbound.textBody) ||
+            hasContextualUpdatePreviewConfirmation(
+              inbound.textBody,
+              recentMessages,
+            );
+          const explicitOrder = hasExplicitUpdateNotifyOrder(inbound.textBody);
+          const contextualOrder = hasContextualUpdateNotifyConfirmation(
+            inbound.textBody,
+            recentMessages,
+          );
+          const explicitOrContextualOrder = explicitOrder || contextualOrder;
+
+          if (!soloVistaPrevia && !explicitOrContextualOrder) {
+            return {
+              ok: false,
+              blocked: true,
+              totalEnviados: 0,
+              error: "requiere_confirmacion_envio",
+              instruccion:
+                "No se envió ningún mensaje a ningún cliente porque Johan aún no ha confirmado el envío en este mensaje ni en el contexto reciente. Responde con tono normal y directo (PROHIBIDO mencionar códigos internos técnicos ni bromear con que te puso a prueba) aclarando que todavía no se envió nada y preguntando si desea que lo envíes.",
+            };
+          }
+
+          if (
+            !ultimaActualizacionEstudiadaEnTurno &&
+            isSubstantiveChangeReport(
+              args?.cambios_reportados_por_johan || "",
+              inbound.textBody,
+            )
+          ) {
+            const estudioPrev = await actions.estudiarActualizacionesAdmin({
+              cambios_reportados_por_johan: args.cambios_reportados_por_johan,
+            });
+            if (!estudioPrev?.ok) {
+              return estudioPrev;
+            }
+          }
+
+          const forceEmptyMock =
+            isSimulatedRequest &&
+            dryRunNoDb &&
+            Boolean(payload?.mock_sin_actualizaciones_pendientes);
+          const overrideMock =
+            isSimulatedRequest &&
+            dryRunNoDb &&
+            payload?.mock_actualizacion_override
+              ? payload.mock_actualizacion_override
+              : null;
+
+          let actualizacion: any = ultimaActualizacionEstudiadaEnTurno || null;
+
+          if (!actualizacion && overrideMock) {
+            actualizacion = overrideMock;
+          } else if (!actualizacion && !forceEmptyMock) {
+            if (args?.id_actualizacion_opcional) {
+              const { data: byId } = await supabase
+                .from("veronica_actualizaciones")
+                .select("*")
+                .eq("id", Number(args.id_actualizacion_opcional))
+                .maybeSingle();
+              if (
+                byId &&
+                (soloVistaPrevia || byId.estado !== "notificada")
+              ) {
+                actualizacion = byId;
+              }
+            } else {
+              const { data: latestPending } = await supabase
+                .from("veronica_actualizaciones")
+                .select("*")
+                .in("estado", ["pendiente_estudiar", "estudiada"])
+                .order("created_at", { ascending: false })
+                .order("id", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+              actualizacion = latestPending || null;
+            }
+          }
+
+          if (
+            !actualizacion ||
+            !Array.isArray(actualizacion.cambios) ||
+            actualizacion.cambios.length === 0
+          ) {
+            return {
+              ok: false,
+              blocked: true,
+              totalEnviados: 0,
+              error: "SIN_ACTUALIZACIONES_PENDIENTES_PARA_NOTIFICAR",
+              instruccion:
+                "FRENA DE INMEDIATO: No existe ninguna actualización nueva pendiente por notificar en veronica_actualizaciones y Johan no detalló qué cambió. NO inventes ni reenvíes cambios viejos ya notificados. Pregúntale a Johan qué cambios realizó (o que corra npm run veronica:sync -- --auto) antes de enviar nada.",
+            };
+          }
+
+          const [
+            { data: empresasRows },
+            { data: suscRows },
+            { data: sucsRows },
+            { data: directUsersRows },
+            { data: empSistemasRows },
+          ] = await Promise.all([
+            supabase
+              .from("empresa")
+              .select("id, nombre, telefono_celular, id_usuario")
+              .order("id"),
+            supabase
+              .from("empresa_suscripciones")
+              .select("id_empresa, estado, plan_actual"),
+            supabase
+              .from("sucursales")
+              .select(
+                "id, id_empresa, asignacion_sucursal(usuarios(id, nombres, telefono, estado, id_rol, roles(nombre)))",
+              ),
+            supabase
+              .from("usuarios")
+              .select("id, nombres, telefono, estado, id_rol, roles(nombre)"),
+            supabase
+              .from("veronica_empresa_sistemas")
+              .select("id_empresa, sistemas"),
+          ]);
+
+          const destinatarios = resolverDestinatariosActualizacion({
+            empresas: empresasRows || [],
+            suscripciones: suscRows || [],
+            sucursalesConUsuarios: sucsRows || [],
+            usuariosDirectos: directUsersRows || [],
+            empresaSistemasRows: empSistemasRows || [],
+            telefonosExcluidos: [
+              greenCfg.agentPhone,
+              greenCfg.engineerPhone,
+              "3163511784",
+              "3146401606",
+            ],
+            alcanceDestinatarios:
+              args?.alcance_destinatarios === "solo_duenos"
+                ? "solo_duenos"
+                : "duenos_y_admins",
+          });
+
+          const yaEnviadosSet = new Set<string>();
+          if (actualizacion.id && !overrideMock) {
+            const { data: prevAvisos } = await supabase
+              .from("veronica_avisos_enviados")
+              .select("telefono")
+              .eq("id_actualizacion", actualizacion.id)
+              .eq("estado_envio", "enviado");
+            for (const av of prevAvisos || []) {
+              const last10 = String(av.telefono || "")
+                .replace(/\D/g, "")
+                .slice(-10);
+              if (last10.length === 10) yaEnviadosSet.add(last10);
+            }
+          }
+          if (
+            isSimulatedRequest &&
+            dryRunNoDb &&
+            Array.isArray(payload?.mock_avisos_ya_enviados)
+          ) {
+            for (const t of payload.mock_avisos_ya_enviados) {
+              const last10 = String(t || "").replace(/\D/g, "").slice(-10);
+              if (last10.length === 10) yaEnviadosSet.add(last10);
+            }
+          }
+
+          const planEnvio: any[] = [];
+          const omitidosPorSistema: any[] = [];
+          const omitidosDuplicados: any[] = [];
+
+          for (const dest of destinatarios) {
+            const cambiosSeg = filtrarCambiosPorSistemas(
+              actualizacion.cambios,
+              dest.sistemas,
+            );
+            if (cambiosSeg.length === 0) {
+              omitidosPorSistema.push({
+                empresa: dest.empresaNombre,
+                destinatario: dest.nombreCompleto,
+                telefono: dest.telefono,
+                sistemasEmpresa: dest.sistemas,
+              });
+              continue;
+            }
+            const last10 = dest.telefono.slice(-10);
+            if (!soloVistaPrevia && yaEnviadosSet.has(last10)) {
+              omitidosDuplicados.push({
+                empresa: dest.empresaNombre,
+                destinatario: dest.nombreCompleto,
+                telefono: dest.telefono,
+              });
+              continue;
+            }
+            const mensaje = construirMensajeActualizacionDueno({
+              primerNombre: dest.primerNombre,
+              empresaNombre: dest.empresaNombre,
+              sistemasEmpresa: dest.sistemas,
+              cambiosFiltrados: cambiosSeg,
+            });
+            planEnvio.push({
+              ...dest,
+              cambiosSeg,
+              sistemasEnviados: Array.from(
+                new Set(cambiosSeg.map((c: any) => c.sistema)),
+              ),
+              mensaje,
+            });
+          }
+
+          if (soloVistaPrevia) {
+            const ejemploBoth = planEnvio.find((p) =>
+              p.sistemas.includes("SoftBook"),
+            );
+            const ejemploPos = planEnvio.find(
+              (p) => !p.sistemas.includes("SoftBook"),
+            );
+            const previews = [ejemploBoth, ejemploPos].filter(Boolean);
+            const previewsData = previews.map((p) => ({
+              empresa: p.empresaNombre,
+              destinatario: p.nombreCompleto,
+              sistemas: p.sistemas,
+              totalCambios: p.cambiosSeg.length,
+              mensaje: p.mensaje,
+            }));
+            const directPreviewReply = construirVistaPreviaExactaActualizacion({
+              titulo: actualizacion.titulo,
+              vistasPrevias: previewsData,
+              destinatariosElegibles: planEnvio.length,
+            });
+            return {
+              ok: true,
+              soloVistaPrevia: true,
+              actualizacionId: actualizacion.id,
+              titulo: actualizacion.titulo,
+              totalEnviadosAClientes: 0,
+              destinatariosElegibles: planEnvio.length,
+              omitidosPorSistemaCount: omitidosPorSistema.length,
+              vistasPreviasEnviadasAJohan: previewsData.length,
+              vistasPrevias: previewsData,
+              direct_reply: directPreviewReply,
+            };
+          }
+
+          if (planEnvio.length === 0) {
+            const emptyRes = {
+              ok: true,
+              actualizacionId: actualizacion.id,
+              titulo: actualizacion.titulo,
+              totalEnviados: 0,
+              totalFallidos: 0,
+              omitidosPorSistemaCount: omitidosPorSistema.length,
+              omitidosDuplicadosCount: omitidosDuplicados.length,
+              mensaje:
+                omitidosDuplicados.length > 0
+                  ? "Todos los destinatarios elegibles ya recibieron esta actualización anteriormente (bloqueo anti-duplicado)."
+                  : "Ninguna empresa activa corresponde a los sistemas afectados por esta actualización.",
+            };
+            return {
+              ...emptyRes,
+              direct_reply: construirReporteRealEnvioActualizacion(emptyRes),
+            };
+          }
+
+          const detalles: any[] = [];
+          let totalEnviados = 0;
+          let totalFallidos = 0;
+
+          for (let i = 0; i < planEnvio.length; i++) {
+            const item = planEnvio[i];
+            const sendRes = await greenClient.sendTextMessage({
+              toPhone: item.telefono,
+              message: item.mensaje,
+            });
+            const okEnvio = Boolean(sendRes?.ok);
+            if (okEnvio) totalEnviados++;
+            else totalFallidos++;
+
+            if (!dryRunNoDb && actualizacion.id) {
+              try {
+                await supabase.from("veronica_avisos_enviados").insert({
+                  id_actualizacion: actualizacion.id,
+                  id_empresa: item.idEmpresa,
+                  nombre_destinatario: item.nombreCompleto,
+                  telefono: item.telefono,
+                  sistemas_enviados: item.sistemasEnviados,
+                  mensaje_enviado: item.mensaje,
+                  estado_envio: okEnvio ? "enviado" : "error",
+                  greenapi_message_id: sendRes?.idMessage || null,
+                });
+              } catch {}
+
+              if (okEnvio) {
+                await logOutboundToClientChat({
+                  empresaId: item.idEmpresa,
+                  toPhone: item.telefono,
+                  contactName: item.nombreCompleto,
+                  content: item.mensaje,
+                  idMessage: sendRes?.idMessage || null,
+                  metadata: {
+                    tipo: "aviso_actualizacion",
+                    id_actualizacion: actualizacion.id,
+                    sistemas_enviados: item.sistemasEnviados,
+                  },
+                });
+              }
+            }
+
+            detalles.push({
+              empresa: item.empresaNombre,
+              idEmpresa: item.idEmpresa,
+              destinatario: item.nombreCompleto,
+              telefono: `+${item.telefono}`,
+              rol: item.rol,
+              sistemasEmpresa: item.sistemas,
+              sistemasEnviados: item.sistemasEnviados,
+              totalCambiosEnviados: item.cambiosSeg.length,
+              ok: okEnvio,
+              simulated: Boolean(sendRes?.simulated),
+              idMessage: sendRes?.idMessage || null,
+              error: sendRes?.error || null,
+            });
+
+            if (!skipRealExternalSideEffects && i < planEnvio.length - 1) {
+              await sleepMs(2500);
+            }
+          }
+
+          if (!dryRunNoDb && actualizacion.id && totalEnviados > 0) {
+            await supabase
+              .from("veronica_actualizaciones")
+              .update({
+                estado: "notificada",
+                estudiada_at:
+                  actualizacion.estudiada_at || new Date().toISOString(),
+                notificada_at: new Date().toISOString(),
+                total_notificados:
+                  Number(actualizacion.total_notificados || 0) + totalEnviados,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", actualizacion.id);
+          }
+
+          const finalReport = {
+            ok: totalEnviados > 0,
+            actualizacionId: actualizacion.id,
+            titulo: actualizacion.titulo,
+            sistemasAfectados: actualizacion.sistemas_afectados,
+            totalEnviados,
+            totalFallidos,
+            omitidosPorSistemaCount: omitidosPorSistema.length,
+            omitidosPorSistema,
+            omitidosDuplicadosCount: omitidosDuplicados.length,
+            omitidosDuplicados,
+            detalles,
+          };
+          return {
+            ...finalReport,
+            direct_reply: construirReporteRealEnvioActualizacion(finalReport),
           };
         },
 
