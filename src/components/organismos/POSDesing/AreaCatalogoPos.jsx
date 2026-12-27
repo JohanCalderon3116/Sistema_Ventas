@@ -89,7 +89,11 @@ function formatearNombreVisible(texto = "") {
 }
 
 function esProductoManual(producto) {
-  return String(producto?.nombre ?? "").trim().toUpperCase() === "VENTA_MANUAL";
+  return (
+    String(producto?.nombre ?? "")
+      .trim()
+      .toUpperCase() === "VENTA_MANUAL"
+  );
 }
 
 function formatearCantidadVendida(valor) {
@@ -213,7 +217,9 @@ export const AreaCatalogoPos = () => {
 
     productosDisponibles.forEach((p) => {
       porId.set(p.id, p);
-      const key = String(p.nombre ?? "").trim().toUpperCase();
+      const key = String(p.nombre ?? "")
+        .trim()
+        .toUpperCase();
       if (key && !porNombre.has(key)) {
         porNombre.set(key, p);
       }
@@ -278,7 +284,12 @@ export const AreaCatalogoPos = () => {
         codigoNorm.includes(filtroNormalizado)
       );
     });
-  }, [categoriaActiva, productosDisponibles, filtroNormalizado, categoriaPorId]);
+  }, [
+    categoriaActiva,
+    productosDisponibles,
+    filtroNormalizado,
+    categoriaPorId,
+  ]);
 
   const handleAgregarProductoRapido = (producto) => {
     if (!producto || isInsertandoVenta) return;
@@ -324,7 +335,9 @@ export const AreaCatalogoPos = () => {
 
   const obtenerNombreCategoria = (prod) => {
     if (categoriaActiva) return categoriaActiva.nombre;
-    return categoriaPorId.get(prod.id_categoria)?.nombre || prod.categoria || "";
+    return (
+      categoriaPorId.get(prod.id_categoria)?.nombre || prod.categoria || ""
+    );
   };
 
   const mostrarResultadosBusquedaGlobal =
@@ -354,9 +367,7 @@ export const AreaCatalogoPos = () => {
               </span>
               <Icon
                 icon={
-                  mostrarTodosTop
-                    ? "lucide:chevron-up"
-                    : "lucide:chevron-down"
+                  mostrarTodosTop ? "lucide:chevron-up" : "lucide:chevron-down"
                 }
                 width="13"
                 height="13"
@@ -419,9 +430,7 @@ export const AreaCatalogoPos = () => {
                     </TileStatusSlot>
                   </TileTopRow>
 
-                  <TileName>
-                    {formatearNombreVisible(producto.nombre)}
-                  </TileName>
+                  <TileName>{formatearNombreVisible(producto.nombre)}</TileName>
 
                   <TileFooter>
                     <TilePrice>
@@ -625,7 +634,9 @@ export const AreaCatalogoPos = () => {
                   </CategoryRowInfo>
 
                   <CategoryRowRight>
-                    <CategoryCountPill>{cat.cantidadProductos}</CategoryCountPill>
+                    <CategoryCountPill>
+                      {cat.cantidadProductos}
+                    </CategoryCountPill>
                     <Icon icon="lucide:chevron-right" width="15" height="15" />
                   </CategoryRowRight>
                 </CategoryRow>
@@ -755,7 +766,9 @@ const ToggleTopBtn = styled.button`
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
   &:hover {
     border-color: #10b981;
     color: #10b981;
@@ -825,11 +838,7 @@ const ProductTile = styled.button`
     $added ? "rgba(16, 185, 129, 0.15)" : theme.bgcards};
   border: 1px solid
     ${({ theme, $added, $inCart }) =>
-      $added
-        ? "#10B981"
-        : $inCart
-          ? "rgba(16, 185, 129, 0.55)"
-          : theme.color2};
+      $added ? "#10B981" : $inCart ? "rgba(16, 185, 129, 0.55)" : theme.color2};
   color: ${({ theme }) => theme.text};
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
   transition:
@@ -1072,7 +1081,9 @@ const FilterInputWrap = styled.div`
   color: ${({ theme }) => theme.colorSubtitle};
   width: 96px;
   flex-shrink: 0;
-  transition: border-color 0.15s ease, width 0.16s ease;
+  transition:
+    border-color 0.15s ease,
+    width 0.16s ease;
 
   &:focus-within {
     border-color: #10b981;
