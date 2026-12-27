@@ -40,7 +40,6 @@ export function ChristmasProvider({ children }) {
     detectPerformanceTier(),
   );
 
-  // Sync URL query parameters on mount and popstate (non-invasive, works outside Router too)
   useEffect(() => {
     if (typeof window === "undefined") return;
     syncFromUrlSearch(window.location.search);
@@ -50,7 +49,6 @@ export function ChristmasProvider({ children }) {
     return () => window.removeEventListener("popstate", onPopState);
   }, [syncFromUrlSearch]);
 
-  // Refresh Bogota clock every 60s so midnight transitions (e.g. Jan 6 -> Jan 7) auto-deactivate cleanly
   useEffect(() => {
     const interval = setInterval(() => {
       setNowTick(new Date());
@@ -58,7 +56,6 @@ export function ChristmasProvider({ children }) {
     return () => clearInterval(interval);
   }, []);
 
-  // Respect prefers-reduced-motion dynamically
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -71,7 +68,6 @@ export function ChristmasProvider({ children }) {
     return () => mq.removeListener(handleChange);
   }, []);
 
-  // Pause animations when tab is hidden
   useEffect(() => {
     if (typeof document === "undefined") return;
     const handleVisibility = () => setIsPageVisible(!document.hidden);
@@ -80,7 +76,6 @@ export function ChristmasProvider({ children }) {
       document.removeEventListener("visibilitychange", handleVisibility);
   }, []);
 
-  // Re-evaluate performance tier on viewport resize (throttled)
   useEffect(() => {
     if (typeof window === "undefined") return;
     let rafId = null;
@@ -112,8 +107,6 @@ export function ChristmasProvider({ children }) {
   const isChristmasActive = calendar.isSeasonActive && userEnabled;
   const shouldAnimate = isChristmasActive && isPageVisible && !reducedMotion;
 
-  // Dynamic runtime browser tab favicon swap (0 changes to index.html / PWA static config;
-  // automatically restores original SoftCreate favicon after Jan 6, 2027!)
   useEffect(() => {
     if (typeof document === "undefined") return undefined;
     const svgLink = document.querySelector('link[rel="icon"]');

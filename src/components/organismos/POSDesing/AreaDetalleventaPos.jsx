@@ -63,7 +63,6 @@ export const AreaDetalleventaPos = () => {
     return items.reduce((acc, item) => acc + (Number(item.cantidad) || 0), 0);
   }, [items]);
 
-  // Operational priority: tell decorative layer when POS has active line items
   useEffect(() => {
     setPosActiveSale(Boolean(items && items.length > 0));
     return () => setPosActiveSale(false);
@@ -221,13 +220,17 @@ export const AreaDetalleventaPos = () => {
             <PosChristmasEmptyState />
           ) : (
             <div className="lottie-monochrome">
-              <Lottieanimation animacion={animaciovacio} alto="180" ancho="180" />
+              <Lottieanimation
+                animacion={animaciovacio}
+                alto="180"
+                ancho="180"
+              />
             </div>
           )}
           <span className="empty-title">Sin productos en la venta actual</span>
           <span className="empty-sub">
-            Escanea un código, busca arriba o selecciona un producto del catálogo
-            rápido
+            Escanea un código, busca arriba o selecciona un producto del
+            catálogo rápido
           </span>
         </EmptyCartState>
       )}
@@ -417,7 +420,9 @@ const Itemventa = styled.section`
   flex-direction: column;
   gap: 12px;
   box-sizing: border-box;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 
   &:hover {
     border-color: ${({ theme }) =>

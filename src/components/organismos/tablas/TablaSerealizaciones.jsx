@@ -212,6 +212,8 @@ const Container = styled.div`
       display: flex;
       margin: auto;
       justify-content: center;
+      align-items: center;
+      text-align: center;
     }
     @media (max-width: 768px) {
       font-size: 0.8em;
@@ -243,6 +245,7 @@ const Container = styled.div`
         }
         td {
           text-align: center;
+          vertical-align: middle;
           padding: 0.5em;
           border-bottom: 1px solid rgba(161, 161, 161, 0.32);
 

@@ -6,13 +6,6 @@ import { ChristmasDevBar } from "./ChristmasDevBar";
 import { ChristmasShowcase } from "../characters/ChristmasShowcase";
 import { ChristmasAmbientWorldLayer } from "../scenes/ChristmasAmbientWorldLayer";
 
-/**
- * Global purely-decorative mount placed inside Router context.
- * - Keeps URL query ?christmasPreview=... & ?christmasShowcase=1 synced
- * - Renders route-aware ambient ChristmasSnow for authenticated pages
- *   (Login renders its own z-index:1 ChristmasSnow behind .card inside LoginTemplate)
- * - Renders the collapsible dev-only ChristmasDevBar and ?christmasShowcase=1 gallery
- */
 export function ChristmasGlobalLayer() {
   const location = useLocation();
   const syncFromUrlSearch = useChristmasStore((s) => s.syncFromUrlSearch);

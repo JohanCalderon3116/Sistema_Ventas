@@ -5,7 +5,11 @@ function normalizeCssColor(rawColor) {
   if (!rawColor || typeof rawColor !== "string") return null;
   const trimmed = rawColor.trim();
   if (!trimmed) return null;
-  if (trimmed.includes(",") && !trimmed.startsWith("rgb") && !trimmed.startsWith("hsl")) {
+  if (
+    trimmed.includes(",") &&
+    !trimmed.startsWith("rgb") &&
+    !trimmed.startsWith("hsl")
+  ) {
     return `rgb(${trimmed})`;
   }
   return trimmed;
@@ -104,7 +108,6 @@ export function Btn1({
     "cerrar sesión",
   ].includes(normalizedTitle);
 
-  // Resolver fondo y color de texto con contraste garantizado en Modo Claro y Modo Oscuro
   let resolvedBg = rawBg;
   let resolvedText = rawText;
   let resolvedBorder = isDarkTheme
@@ -120,14 +123,12 @@ export function Btn1({
     resolvedText = "#FFFFFF";
     resolvedBorder = "transparent";
   } else if (!resolvedBg) {
-    // Botón secundario/superficie por defecto (ej. métodos de pago en POS)
     resolvedBg = isDarkTheme ? "#0D0D0D" : "#F7F7F8";
     resolvedText = isDarkTheme ? "#FFFFFF" : "#111111";
     resolvedBorder = isDarkTheme
       ? "rgba(255, 255, 255, 0.10)"
       : "rgba(17, 17, 17, 0.12)";
   } else if (isMonochromePrimaryBg(resolvedBg)) {
-    // Botón primario monocromático: en modo oscuro es blanco con texto negro, en modo claro es negro con texto blanco
     if (isDarkTheme) {
       resolvedBg = "#FFFFFF";
       resolvedText = "#050505";
@@ -203,7 +204,8 @@ const Container = styled.button`
   padding: 10px 20px;
   border-radius: 10px;
   background-color: ${(props) => props.$bgcolor};
-  border: 1px solid ${(props) => props.$borderColor || "rgba(128, 128, 128, 0.18)"};
+  border: 1px solid
+    ${(props) => props.$borderColor || "rgba(128, 128, 128, 0.18)"};
   cursor: pointer;
   transition:
     transform 0.18s ease-out,

@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { IoIosArrowDown } from "react-icons/io";
+
 export function Selector({ color, state, funcion, texto1, texto2 }) {
   return (
     <Container $color={color} onClick={funcion}>
@@ -7,34 +8,33 @@ export function Selector({ color, state, funcion, texto1, texto2 }) {
         <span>{texto1}</span>
         <span>{texto2}</span>
       </div>
-      <span className={state?"open":"close"}>{<IoIosArrowDown/>}</span>
+      <span className={state ? "open" : "close"}>{<IoIosArrowDown />}</span>
     </Container>
   );
 }
 const Container = styled.div`
- display: flex;
- justify-content:space-between;
- align-items: center;
- cursor: pointer;
- border: 2px solid ${(props) => props.$color};
- border-radius: 10px;
- padding: 10px;
- gap: 10px;
- transition: 0.3s;
- font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  border: 2px solid ${(props) => props.$color};
+  border-radius: 10px;
+  padding: 10px;
+  gap: 10px;
+  transition: 0.3s;
+  font-weight: 600;
 
- box-shadow: 4px 9px 20px -12px ${(props) => props.$color};
- .open{
+  box-shadow: 4px 9px 20px -12px ${(props) => props.$color};
+  .open {
     transition: 0.3s;
     transform: rotate(0deg);
- }
- .close{
+  }
+  .close {
     transition: 0.3s;
     transform: rotate(180deg);
- }
- &:hover {
+  }
+  &:hover {
     background-color: ${(props) => props.$color};
     color: #fff;
   }
-
 `;

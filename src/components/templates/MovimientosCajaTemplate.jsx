@@ -1,3 +1,4 @@
+import { useState } from "react";
 import styled, { useTheme } from "styled-components";
 import { Title } from "../atomos/Titles";
 import { TablaMovimientosCaja } from "../organismos/tablas/TablaMovimientosCaja";
@@ -8,6 +9,7 @@ import { DateRangeFilterMovCajas } from "../organismos/DashboardDesign/DateRange
 import { useMovCajaStore } from "../../store/MovCajaStore";
 import { useVentasStore } from "../../store/VentasStore";
 import { TicketModal } from "../moleculas/TicketModal";
+import { TicketMovimientoModal } from "../moleculas/TicketMovimientoModal";
 import { PageHeaderHolidayBadge } from "../../christmas";
 
 export const MovimientosCajaTemplate = () => {
@@ -16,13 +18,17 @@ export const MovimientosCajaTemplate = () => {
     useMostrarMovimientosCajaXEmpresYFechaQueryStack(fechaInicio, fechaFin);
   const { dataempresa } = useEmpresaStore();
   const { abrirTicket } = useVentasStore();
+  const [movimientoTicket, setMovimientoTicket] = useState(null);
   const theme = useTheme();
 
   return (
     <Container>
       <section className="area1">
-        <PageHeaderHolidayBadge moduleKey="movimientoscaja" label="Flujo de Caja" />
-        <Title>Movimientos de caja por fecha</Title>{" "}
+        <PageHeaderHolidayBadge
+          moduleKey="movimientoscaja"
+          label="Flujo de Caja"
+        />
+        <Title>Movimientos de caja por fecha</Title>
       </section>
       <ActionsContainer>
         <DateRangeFilterMovCajas></DateRangeFilterMovCajas>
@@ -40,10 +46,17 @@ export const MovimientosCajaTemplate = () => {
             data={dataMovCajasxEmpres}
             dataempresa={dataempresa}
             onVerVenta={abrirTicket}
+            onVerMovimiento={setMovimientoTicket}
           ></TablaMovimientosCaja>
         )}
       </section>
       <TicketModal></TicketModal>
+      <TicketMovimientoModal
+        isOpen={Boolean(movimientoTicket)}
+        onClose={() => setMovimientoTicket(null)}
+        categoria="caja"
+        movimiento={movimientoTicket}
+      />
     </Container>
   );
 };

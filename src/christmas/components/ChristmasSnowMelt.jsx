@@ -106,12 +106,6 @@ const VARIANTS = {
   },
 };
 
-/**
- * Organic sculpted snow bank with subtle icy underside shading and slow
- * glistening melt droplets along the top border of a card or form.
- * Parent element must have `position: relative` (no overflow: hidden).
- * Completely pointer-events: none; zero impact on layout, focus, or clicks.
- */
 export function ChristmasSnowMelt({ variant = "card" }) {
   const { isChristmasActive, shouldAnimate, isDark } = useChristmas();
   const uid = useId().replace(/:/g, "");
@@ -156,16 +150,16 @@ export function ChristmasSnowMelt({ variant = "card" }) {
           </linearGradient>
         </defs>
 
-        {/* Sculpted organic snow drift along card top edge */}
         <path
           d={spec.mainSnowPath}
           fill={`url(#${snowGradId})`}
-          stroke={isDark ? "rgba(224, 242, 254, 0.42)" : "rgba(148, 163, 184, 0.52)"}
+          stroke={
+            isDark ? "rgba(224, 242, 254, 0.42)" : "rgba(148, 163, 184, 0.52)"
+          }
           strokeWidth="0.9"
           strokeLinejoin="round"
         />
 
-        {/* Crisp top snow crest specular highlight */}
         <path
           d={spec.highlightPath}
           fill="none"
@@ -175,7 +169,6 @@ export function ChristmasSnowMelt({ variant = "card" }) {
           opacity={isDark ? 0.92 : 0.95}
         />
 
-        {/* Delicate crystalline frost glints */}
         {spec.glints.map((g, idx) => (
           <GlintGroup
             key={idx}
@@ -191,7 +184,6 @@ export function ChristmasSnowMelt({ variant = "card" }) {
           </GlintGroup>
         ))}
 
-        {/* Slow glistening melting droplets */}
         {shouldAnimate &&
           spec.droplets.map((d, idx) => (
             <DropletGroup
@@ -204,7 +196,9 @@ export function ChristmasSnowMelt({ variant = "card" }) {
               <path
                 d={`M${d.cx} ${d.cy - 1.5} C${d.cx} ${d.cy - 1.5}, ${d.cx + 2.3} ${d.cy + 2.0}, ${d.cx + 2.3} ${d.cy + 3.6} A2.3 2.3 0 1 1 ${d.cx - 2.3} ${d.cy + 3.6} C${d.cx - 2.3} ${d.cy + 2.0}, ${d.cx} ${d.cy - 1.5}, ${d.cx} ${d.cy - 1.5} Z`}
                 fill={`url(#${dropGradId})`}
-                stroke={isDark ? "rgba(255,255,255,0.45)" : "rgba(96,165,250,0.45)"}
+                stroke={
+                  isDark ? "rgba(255,255,255,0.45)" : "rgba(96,165,250,0.45)"
+                }
                 strokeWidth="0.45"
               />
               <circle

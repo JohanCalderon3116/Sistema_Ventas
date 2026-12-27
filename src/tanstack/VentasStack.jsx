@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useVentasStore } from "../store/VentasStore";
+import { useAnticiposStore } from "../store/AnticiposStore";
 import { useUsuariosStore } from "../store/UsuariosStore";
 import { useCierreCajaStore } from "../store/CierreCajaStore";
 import { toast } from "sonner";
@@ -56,16 +58,19 @@ export const useConfirmarVentasMutationStack = ({
   imprimirConVentanaEmergente,
 }) => {
   const queryClient = useQueryClient();
+  const confirmandoRef = useRef(false);
   const {
     tipocobro,
     restante,
     idventa,
     vuelto,
+    montoAnticipoAplicado,
     confirmarVenta,
     editarComisionistaVenta,
     valoresPago,
     resetState,
   } = useVentasStore();
+  const { aplicarAnticipoVenta } = useAnticiposStore();
   const { datausuarios, usuariosItemSelect } = useUsuariosStore();
   const { dataempresa } = useEmpresaStore();
   const { itemSelectComprobanteSelect } = useSerealizacionesStore();
@@ -87,105 +92,155 @@ export const useConfirmarVentasMutationStack = ({
   const { mostrarResumenVenta } = useResumenVentaStore();
   const theme = useTheme();
   async function ConfirmarVenta() {
+    if (confirmandoRef.current) return;
     if (restante === 0) {
-      if (queryClient.isFetching({ queryKey: ["mostrar detalle venta"] }) > 0) {
-        throw new Error("La venta se está actualizando, intenta de nuevo");
-      }
-      const pagadoNeto = redondear(
-        Object.entries(valoresPago).reduce(
-          (acc, [tipo, monto]) =>
-            acc + (tipo === "Efectivo" ? monto - vuelto : monto),
-          0,
-        ),
-      );
-      if (Math.abs(pagadoNeto - totalAPagar) > 0.5) {
-        throw new Error("El pago no coincide con el total, vuelve a intentar");
-      }
-      const hayDescuento = valorDescuento > 0;
-      const detalleDescuento = hayDescuento
-        ? tipoDescuento === "porcentaje"
-          ? ` | Descuento tipo porcentaje: ${porcentajeDescuento}% (-${valorDescuento}) | Valor real de la venta: ${total} | Total cobrado: ${totalAPagar}`
-          : ` | Descuento tipo dinero: -${valorDescuento} | Valor real de la venta: ${total} | Total cobrado: ${totalAPagar}`
-        : "";
-      const pventas = {
-        _id_venta: idventa,
-        _id_usuario: datausuarios?.id,
-        _vuelto: vuelto,
-        _id_tipo_comprobante: itemSelectComprobanteSelect?.id_tipo_comprobante,
-        _serie: itemSelectComprobanteSelect?.serie,
-        _id_sucursal: dataCierreCaja?.caja?.id_sucursal,
-        _id_cliente: cliproItemSelect?.id ?? null,
-        _fecha: fechaActual,
-        _monto_total: totalAPagar,
-      };
-      const responseVentaConfirmada = await confirmarVenta(pventas);
-      if (dataempresa?.id === 7382 && usuariosItemSelect?.id) {
-        await editarComisionistaVenta({
-          id: idventa,
-          id_comisionista: usuariosItemSelect?.id,
-        });
-      }
-      let movimientosInsertados = 0;
-      for (const [tipo, monto] of Object.entries(valoresPago)) {
-        const montoNetoCaja =
-          tipo === "Efectivo" ? redondear(monto - vuelto) : redondear(monto);
-        if (montoNetoCaja > 0) {
-          const metodoPago = dataMetodosPago.find(
-            (item) => item.nombre === tipo,
-          );
-          const pmovcaja = {
-            fecha_movimiento: fechaActual,
-            tipo_movimiento: "venta",
-            monto: montoNetoCaja,
-            id_metodo_pago: metodoPago?.id,
-            descripcion: `Pago de venta con ${tipo}${detalleDescuento}`,
-            id_usuario: datausuarios?.id,
-            id_cierre_caja: dataCierreCaja?.id,
-            id_venta: idventa,
-            vuelto: 0,
-          };
-          await insertarMovcaja(pmovcaja);
-          movimientosInsertados++;
+      confirmandoRef.current = true;
+      try {
+        if (
+          queryClient.isFetching({ queryKey: ["mostrar detalle venta"] }) > 0
+        ) {
+          throw new Error("La venta se está actualizando, intenta de nuevo");
         }
-      }
-      if (movimientosInsertados === 0 && totalAPagar === 0 && hayDescuento) {
-        const metodoPago =
-          dataMetodosPago.find((item) => item.nombre === tipocobro) ||
-          dataMetodosPago.find((item) => item.nombre === "Efectivo") ||
-          dataMetodosPago[0];
-        if (metodoPago) {
-          await insertarMovcaja({
-            fecha_movimiento: fechaActual,
-            tipo_movimiento: "venta",
-            monto: 0,
-            id_metodo_pago: metodoPago.id,
-            descripcion: `Pago de venta con ${tipocobro || metodoPago.nombre}${detalleDescuento}`,
-            id_usuario: datausuarios?.id,
-            id_cierre_caja: dataCierreCaja?.id,
-            id_venta: idventa,
-            vuelto: 0,
+        const anticipoAplicado = redondear(
+          Math.max(0, Number(montoAnticipoAplicado) || 0),
+        );
+        if (anticipoAplicado > totalAPagar + 0.01) {
+          throw new Error("El anticipo aplicado no puede superar el total");
+        }
+        const saldoACobrarHoy = redondear(
+          Math.max(0, totalAPagar - anticipoAplicado),
+        );
+        const pagadoNeto = redondear(
+          Object.entries(valoresPago).reduce(
+            (acc, [tipo, monto]) =>
+              acc + (tipo === "Efectivo" ? monto - vuelto : monto),
+            0,
+          ),
+        );
+        if (Math.abs(pagadoNeto - saldoACobrarHoy) > 0.5) {
+          throw new Error(
+            "El pago no coincide con el saldo a cobrar, vuelve a intentar",
+          );
+        }
+        const hayDescuento = valorDescuento > 0;
+        const detalleDescuento = hayDescuento
+          ? tipoDescuento === "porcentaje"
+            ? ` | Descuento tipo porcentaje: ${porcentajeDescuento}% (-${valorDescuento}) | Valor real de la venta: ${total} | Total cobrado: ${totalAPagar}`
+            : ` | Descuento tipo dinero: -${valorDescuento} | Valor real de la venta: ${total} | Total cobrado: ${totalAPagar}`
+          : "";
+        const detalleAnticipo =
+          anticipoAplicado > 0
+            ? ` | Anticipo aplicado: -${anticipoAplicado} | Saldo cobrado hoy: ${saldoACobrarHoy}`
+            : "";
+        const pventas = {
+          _id_venta: idventa,
+          _id_usuario: datausuarios?.id,
+          _vuelto: vuelto,
+          _id_tipo_comprobante:
+            itemSelectComprobanteSelect?.id_tipo_comprobante,
+          _serie: itemSelectComprobanteSelect?.serie,
+          _id_sucursal: dataCierreCaja?.caja?.id_sucursal,
+          _id_cliente: cliproItemSelect?.id ?? null,
+          _fecha: fechaActual,
+          _monto_total: totalAPagar,
+        };
+        const responseVentaConfirmada = await confirmarVenta(pventas);
+        if (dataempresa?.id === 7382 && usuariosItemSelect?.id) {
+          await editarComisionistaVenta({
+            id: idventa,
+            id_comisionista: usuariosItemSelect?.id,
           });
         }
+        if (anticipoAplicado > 0) {
+          await aplicarAnticipoVenta({
+            _id_empresa: dataempresa?.id,
+            _id_cliente: cliproItemSelect?.id,
+            _id_venta: idventa,
+            _monto: anticipoAplicado,
+            _id_usuario: datausuarios?.id,
+            _id_cierre_caja: dataCierreCaja?.id,
+            _observacion: responseVentaConfirmada?.nro_comprobante
+              ? `Aplicado a venta ${responseVentaConfirmada.nro_comprobante}`
+              : "Aplicado a venta",
+          });
+        }
+        let movimientosInsertados = 0;
+        if (saldoACobrarHoy > 0) {
+          for (const [tipo, monto] of Object.entries(valoresPago)) {
+            const montoNetoCaja =
+              tipo === "Efectivo"
+                ? redondear(monto - vuelto)
+                : redondear(monto);
+            if (montoNetoCaja > 0) {
+              const metodoPago = dataMetodosPago.find(
+                (item) => item.nombre === tipo,
+              );
+              const pmovcaja = {
+                fecha_movimiento: fechaActual,
+                tipo_movimiento: "venta",
+                monto: montoNetoCaja,
+                id_metodo_pago: metodoPago?.id,
+                descripcion: `Pago de venta con ${tipo}${detalleDescuento}${detalleAnticipo}`,
+                id_usuario: datausuarios?.id,
+                id_cierre_caja: dataCierreCaja?.id,
+                id_venta: idventa,
+                vuelto: 0,
+              };
+              await insertarMovcaja(pmovcaja);
+              movimientosInsertados++;
+            }
+          }
+        }
+        if (
+          movimientosInsertados === 0 &&
+          totalAPagar === 0 &&
+          hayDescuento &&
+          anticipoAplicado === 0
+        ) {
+          const metodoPago =
+            dataMetodosPago.find((item) => item.nombre === tipocobro) ||
+            dataMetodosPago.find((item) => item.nombre === "Efectivo") ||
+            dataMetodosPago[0];
+          if (metodoPago) {
+            await insertarMovcaja({
+              fecha_movimiento: fechaActual,
+              tipo_movimiento: "venta",
+              monto: 0,
+              id_metodo_pago: metodoPago.id,
+              descripcion: `Pago de venta con ${tipocobro || metodoPago.nombre}${detalleDescuento}`,
+              id_usuario: datausuarios?.id,
+              id_cierre_caja: dataCierreCaja?.id,
+              id_venta: idventa,
+              vuelto: 0,
+            });
+          }
+        }
+        if (saldoACobrarHoy > 0) {
+          try {
+            await abrirCaja();
+          } catch (e) {
+            console.error(e);
+          }
+        }
+        dataImpresorasXCaja?.state
+          ? await imprimirDirectoTicket()
+          : await imprimirConVentanaEmergente(responseVentaConfirmada);
+        const totalPagado = Object.values(valoresPago).reduce(
+          (acc, curr) => acc + curr,
+          0,
+        );
+        mostrarResumenVenta({
+          total: totalAPagar,
+          vuelto,
+          restante,
+          totalPagado: redondear(totalPagado + anticipoAplicado),
+        });
+        await new Promise((r) =>
+          requestAnimationFrame(() => setTimeout(r, 50)),
+        );
+      } finally {
+        confirmandoRef.current = false;
       }
-      try {
-        await abrirCaja();
-      } catch (e) {
-        console.error(e);
-      }
-      dataImpresorasXCaja?.state
-        ? await imprimirDirectoTicket()
-        : await imprimirConVentanaEmergente(responseVentaConfirmada);
-      const totalPagado = Object.values(valoresPago).reduce(
-        (acc, curr) => acc + curr,
-        0,
-      );
-      mostrarResumenVenta({
-        total: totalAPagar,
-        vuelto,
-        restante,
-        totalPagado,
-      });
-      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50)));
     } else {
       toast.warning("Falta completar el pago, el restante tiene que ser cero");
     }
@@ -268,6 +323,13 @@ export const useConfirmarVentasMutationStack = ({
       queryClient.invalidateQueries({
         queryKey: ["mostrar movimientos caja por fecha"],
       });
+      queryClient.invalidateQueries({ queryKey: ["mostrar anticipos"] });
+      queryClient.invalidateQueries({
+        queryKey: ["mostrar movimientos anticipos"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["mostrar movimientos no venta otros metodos cierre"],
+      });
       queryClient.invalidateQueries({ queryKey: ["mostrar total inventario"] });
       toast.success("😁🎉 Venta generada correctamente");
       document.getElementById("input-buscador-pos")?.focus();
@@ -281,11 +343,7 @@ export const useConfirmarVentasMutationStack = ({
 export const useInsertarVentasConDetalleVentasMutationStack = (buscadorRef) => {
   const { dataStockXAlmacenesYProducto, setStateModal } = useStockStore();
   const queryClien = useQueryClient();
-  const {
-    insertarVentas,
-    setIdventa,
-    setCantidadInput,
-  } = useVentasStore();
+  const { insertarVentas, setIdventa, setCantidadInput } = useVentasStore();
   const { almacenSelelctItem } = useAlmacenesStore();
   const fechaActual = useFormattedDate();
   const { datausuarios } = useUsuariosStore();
@@ -682,7 +740,11 @@ export const useMostrarProductosMasVendidosPosQueryStack = () => {
         const nombreNorm = String(item?.nombre_producto ?? "")
           .trim()
           .toUpperCase();
-        if (!nombreNorm || nombreNorm === "VENTA_MANUAL" || vistos.has(nombreNorm)) {
+        if (
+          !nombreNorm ||
+          nombreNorm === "VENTA_MANUAL" ||
+          vistos.has(nombreNorm)
+        ) {
           return;
         }
         vistos.add(nombreNorm);

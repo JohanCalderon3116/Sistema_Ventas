@@ -2,8 +2,16 @@ import styled from "styled-components";
 import { Icon } from "@iconify/react";
 import { ProfileRoleMiniVignette } from "../../../christmas";
 
-export function CardModos({ title, subtitle, img, bgcolor, funcion, christmasRole }) {
-  const isIconName = typeof img === "string" && !img.startsWith("http") && !img.startsWith("/");
+export function CardModos({
+  title,
+  subtitle,
+  img,
+  bgcolor,
+  funcion,
+  christmasRole,
+}) {
+  const isIconName =
+    typeof img === "string" && !img.startsWith("http") && !img.startsWith("/");
 
   return (
     <Container $bgcolor={bgcolor} onClick={funcion}>
@@ -23,11 +31,7 @@ export function CardModos({ title, subtitle, img, bgcolor, funcion, christmasRol
               <Icon icon={img} className="role-icon" />
             </div>
           ) : (
-            <img
-              className="character-image"
-              src={img}
-              alt={title}
-            />
+            <img className="character-image" src={img} alt={title} />
           )}
         </article>
       </section>

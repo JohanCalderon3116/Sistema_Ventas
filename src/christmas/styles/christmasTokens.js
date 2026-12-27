@@ -1,9 +1,3 @@
-/**
- * Purely decorative Christmas palette tokens.
- * NEVER overrides SoftCreate POS Light (#EEEEF0 / #F7F7F8) or Dark (#050505 / #0D0D0D) backgrounds.
- * Holiday color comes strictly from illustrations, logos, badges, snow highlights, and animations.
- */
-
 export const CHRISTMAS_COLORS = {
   brandPurpleLight: "#A78BFA",
   brandPurple: "#8B5CF6",

@@ -29,8 +29,6 @@ function readInitialDevBarFlag() {
 }
 
 function readInitialPreviewFromEnvironment() {
-  // Production builds ALWAYS obey the real America/Bogota clock strictly
-  // (Dec 1, 2026 – Jan 6, 2027, auto-restoring on Jan 7, 2027) with zero dev overrides.
   if (!IS_DEV || typeof window === "undefined") {
     return { previewKey: null, customDate: null };
   }
@@ -47,23 +45,26 @@ function readInitialPreviewFromEnvironment() {
     if (urlPreview) {
       window.sessionStorage.setItem(PREVIEW_SESSION_KEY, urlPreview);
       window.sessionStorage.removeItem(CUSTOM_DATE_SESSION_KEY);
-      return { previewKey: urlPreview, customDate: null, isAutoDevPreview: false };
+      return {
+        previewKey: urlPreview,
+        customDate: null,
+        isAutoDevPreview: false,
+      };
     }
 
     if (validUrlDate) {
       window.sessionStorage.removeItem(PREVIEW_SESSION_KEY);
       window.sessionStorage.setItem(CUSTOM_DATE_SESSION_KEY, validUrlDate);
-      return { previewKey: null, customDate: validUrlDate, isAutoDevPreview: false };
+      return {
+        previewKey: null,
+        customDate: validUrlDate,
+        isAutoDevPreview: false,
+      };
     }
 
-    // Clear stale session overrides when visiting a clean URL without query params
-    // so the real America/Bogota system clock is always respected accurately
-    // (active Dec 1 – Dec 31 every year, automatically off on Jan 1).
     window.sessionStorage.removeItem(PREVIEW_SESSION_KEY);
     window.sessionStorage.removeItem(CUSTOM_DATE_SESSION_KEY);
-  } catch {
-    // Ignore storage access errors in restricted environments
-  }
+  } catch {}
 
   return { previewKey: null, customDate: null, isAutoDevPreview: false };
 }
@@ -73,12 +74,11 @@ const initialShowcase = readInitialShowcaseFromUrl();
 const initialDevBar = readInitialDevBarFlag();
 
 export const useChristmasStore = create((set) => ({
-  // Runs automatically across the full holiday season (Dec 1, 2026 – Jan 6, 2027)
   userEnabled: true,
   previewKey: initialPreview.previewKey,
   customDate: initialPreview.customDate,
   isAutoDevPreview: Boolean(initialPreview.isAutoDevPreview),
-  // Hidden by default in both DEV and PROD; only shown in DEV with ?christmasDev=1
+
   showDevBar: initialDevBar,
   showcaseOpen: initialShowcase,
   posActiveSale: false,
@@ -106,9 +106,7 @@ export const useChristmasStore = create((set) => ({
           window.sessionStorage.removeItem(PREVIEW_SESSION_KEY);
         }
         window.sessionStorage.removeItem(CUSTOM_DATE_SESSION_KEY);
-      } catch {
-        // Ignore storage errors
-      }
+      } catch {}
     }
   },
 
@@ -131,9 +129,7 @@ export const useChristmasStore = create((set) => ({
         } else {
           window.sessionStorage.removeItem(CUSTOM_DATE_SESSION_KEY);
         }
-      } catch {
-        // Ignore storage errors
-      }
+      } catch {}
     }
   },
 
@@ -178,8 +174,6 @@ export const useChristmasStore = create((set) => ({
           showDevBar: devTriggered ? true : s.showDevBar,
         }));
       }
-    } catch {
-      // Ignore malformed URL params
-    }
+    } catch {}
   },
 }));

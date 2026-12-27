@@ -81,153 +81,155 @@ export const TicketModalCredito = () => {
         topClearance={46}
       >
         <Ticket onClick={(e) => e.stopPropagation()}>
-        <CloseButton onClick={cerrarTicketCredito}>✕</CloseButton>
+          <CloseButton onClick={cerrarTicketCredito}>✕</CloseButton>
 
-        {isLoading || !data ? (
-          <LoaderContainer>
-            <BeatLoader color={theme.text} size={8} />
-          </LoaderContainer>
-        ) : (
-          <>
-            {data.logo && (
-              <LogoBox>
-                <img src={data.logo} alt="logo" />
-              </LogoBox>
-            )}
+          {isLoading || !data ? (
+            <LoaderContainer>
+              <BeatLoader color={theme.text} size={8} />
+            </LoaderContainer>
+          ) : (
+            <>
+              {data.logo && (
+                <LogoBox>
+                  <img src={data.logo} alt="logo" />
+                </LogoBox>
+              )}
 
-            <EmpresaNombre>{data.nombre_empresa}</EmpresaNombre>
-            <EmpresaInfo>
-              {data.direccion_empresa ? `${data.direccion_empresa} - ` : ""}
-              {data.pais}
-            </EmpresaInfo>
+              <EmpresaNombre>{data.nombre_empresa}</EmpresaNombre>
+              <EmpresaInfo>
+                {data.direccion_empresa ? `${data.direccion_empresa} - ` : ""}
+                {data.pais}
+              </EmpresaInfo>
 
-            <ComprobanteBox>
-              <strong>{data.nombre_comprobante}</strong>
-              <span>{data.nro_comprobante}</span>
-            </ComprobanteBox>
+              <ComprobanteBox>
+                <strong>{data.nombre_comprobante}</strong>
+                <span>{data.nro_comprobante}</span>
+              </ComprobanteBox>
 
-            <Divider $dashed />
+              <Divider $dashed />
 
-            <InfoRow>
-              <span>FECHA</span>
-              <span>
-                {data.fecha} {data.hora}
-              </span>
-            </InfoRow>
-            <InfoRow>
-              <span>CAJERO: </span>
-              <span>{data.nombre_usuario}</span>
-            </InfoRow>
-            {(Number(data.id_empresa) === 7382 ||
-              Number(dataempresa?.id) === 7382) && (
               <InfoRow>
-                <span>COMIS: </span>
-                <span>{data.nombre_comisionista || "-"}</span>
+                <span>FECHA</span>
+                <span>
+                  {data.fecha} {data.hora}
+                </span>
               </InfoRow>
-            )}
+              <InfoRow>
+                <span>CAJERO: </span>
+                <span>{data.nombre_usuario}</span>
+              </InfoRow>
+              {(Number(data.id_empresa) === 7382 ||
+                Number(dataempresa?.id) === 7382) && (
+                <InfoRow>
+                  <span>COMIS: </span>
+                  <span>{data.nombre_comisionista || "-"}</span>
+                </InfoRow>
+              )}
 
-            <Divider $dashed />
+              <Divider $dashed />
 
-            <SectionLabel>CLIENTE</SectionLabel>
-            <InfoRow>
-              <span>NOMBRE</span>
-              <span>{data.nombre_cliente}</span>
-            </InfoRow>
-            <InfoRow>
-              <span>C.C</span>
-              <span>{data.cc}</span>
-            </InfoRow>
-            <InfoRow>
-              <span>DIRECCIÓN</span>
-              <span>{data.direccion_cliente}</span>
-            </InfoRow>
+              <SectionLabel>CLIENTE</SectionLabel>
+              <InfoRow>
+                <span>NOMBRE</span>
+                <span>{data.nombre_cliente}</span>
+              </InfoRow>
+              <InfoRow>
+                <span>C.C</span>
+                <span>{data.cc}</span>
+              </InfoRow>
+              <InfoRow>
+                <span>DIRECCIÓN</span>
+                <span>{data.direccion_cliente}</span>
+              </InfoRow>
 
-            <Divider $dashed />
+              <Divider $dashed />
 
-            <ProductosTable>
-              <thead>
-                <tr>
-                  <th>C</th>
-                  <th>DESCRIPCIÓN</th>
-                  <th>P.UN</th>
-                  <th>TOT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.productos?.map((p, i) => (
-                  <tr key={i}>
-                    <td>{p.cantidad}</td>
-                    <td>{p.descripcion}</td>
-                    <td>{formatMoney(p.precio_venta)}</td>
-                    <td>{formatMoney(p.subtotal)}</td>
+              <ProductosTable>
+                <thead>
+                  <tr>
+                    <th>C</th>
+                    <th>DESCRIPCIÓN</th>
+                    <th>P.UN</th>
+                    <th>TOT</th>
                   </tr>
-                ))}
-              </tbody>
-            </ProductosTable>
+                </thead>
+                <tbody>
+                  {data.productos?.map((p, i) => (
+                    <tr key={i}>
+                      <td>{p.cantidad}</td>
+                      <td>{p.descripcion}</td>
+                      <td>{formatMoney(p.precio_venta)}</td>
+                      <td>{formatMoney(p.subtotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </ProductosTable>
 
-            <TotalesBox>
-              <InfoRow>
-                <span>SUBTOTAL</span>
-                <span>{formatMoney(resumenDescuento.totalOriginal)}</span>
-              </InfoRow>
-              <DescuentoRow $activo={resumenDescuento.hayDescuento}>
-                <span>
-                  {resumenDescuento.descuentoPorcentaje > 0
-                    ? `DESCUENTO (${resumenDescuento.descuentoPorcentaje}%)`
-                    : "DESCUENTO"}
-                </span>
-                <span>
-                  {resumenDescuento.hayDescuento
-                    ? `- ${formatMoney(resumenDescuento.descuentoValor)}`
-                    : formatMoney(0)}
-                </span>
-              </DescuentoRow>
-              <TotalRow>
-                <span>TOTAL</span>
-                <span>{formatMoney(resumenDescuento.montoTotal)}</span>
-              </TotalRow>
-            </TotalesBox>
+              <TotalesBox>
+                <InfoRow>
+                  <span>SUBTOTAL</span>
+                  <span>{formatMoney(resumenDescuento.totalOriginal)}</span>
+                </InfoRow>
+                <DescuentoRow $activo={resumenDescuento.hayDescuento}>
+                  <span>
+                    {resumenDescuento.descuentoPorcentaje > 0
+                      ? `DESCUENTO (${resumenDescuento.descuentoPorcentaje}%)`
+                      : "DESCUENTO"}
+                  </span>
+                  <span>
+                    {resumenDescuento.hayDescuento
+                      ? `- ${formatMoney(resumenDescuento.descuentoValor)}`
+                      : formatMoney(0)}
+                  </span>
+                </DescuentoRow>
+                <TotalRow>
+                  <span>TOTAL</span>
+                  <span>{formatMoney(resumenDescuento.montoTotal)}</span>
+                </TotalRow>
+              </TotalesBox>
 
-            <SonTexto>
-              SON {writtenNumber(Math.round(data.monto_total)).toUpperCase()}{" "}
-              PESOS
-            </SonTexto>
+              <SonTexto>
+                SON {writtenNumber(Math.round(data.monto_total)).toUpperCase()}{" "}
+                PESOS
+              </SonTexto>
 
-            <Divider $dashed />
+              <Divider $dashed />
 
-            <SectionLabel>FORMA DE PAGO</SectionLabel>
-            {data.formas_pago?.length > 1 && <strong>Mixto</strong>}
-            {data.formas_pago?.map((fp, i) => (
-              <InfoRow key={i}>
-                <span>{fp.metodo?.toUpperCase()}</span>
-                <span>{formatMoney(fp.monto)}</span>
-              </InfoRow>
-            ))}
+              <SectionLabel>FORMA DE PAGO</SectionLabel>
+              {data.formas_pago?.length > 1 && <strong>Mixto</strong>}
+              {data.formas_pago?.map((fp, i) => (
+                <InfoRow key={i}>
+                  <span>{fp.metodo?.toUpperCase()}</span>
+                  <span>{formatMoney(fp.monto)}</span>
+                </InfoRow>
+              ))}
 
-            {data.vuelto > 0 && (
-              <InfoRow>
-                <span>VUELTO</span>
-                <span>{formatMoney(data.vuelto)}</span>
-              </InfoRow>
-            )}
+              {data.vuelto > 0 && (
+                <InfoRow>
+                  <span>VUELTO</span>
+                  <span>{formatMoney(data.vuelto)}</span>
+                </InfoRow>
+              )}
 
-            <Divider $dashed />
+              <Divider $dashed />
 
-            <PiePagina>{data.pie_pagina || "- - SoftCreate POS"}</PiePagina>
+              <PiePagina>{data.pie_pagina || "- - SoftCreate POS"}</PiePagina>
 
-            <PdfButtonContainer>
-              <PdfButton
-                type="button"
-                onClick={handleGenerarPdf}
-                disabled={generandoPdf}
-              >
-                <Icon icon="mdi:file-pdf-box" width="18" height="18" />
-                <span>{generandoPdf ? "Generando PDF..." : "Imprimir PDF"}</span>
-              </PdfButton>
-            </PdfButtonContainer>
-          </>
-        )}
-      </Ticket>
+              <PdfButtonContainer>
+                <PdfButton
+                  type="button"
+                  onClick={handleGenerarPdf}
+                  disabled={generandoPdf}
+                >
+                  <Icon icon="mdi:file-pdf-box" width="18" height="18" />
+                  <span>
+                    {generandoPdf ? "Generando PDF..." : "Imprimir PDF"}
+                  </span>
+                </PdfButton>
+              </PdfButtonContainer>
+            </>
+          )}
+        </Ticket>
       </ModalChristmasCardShell>
     </Overlay>
   );
@@ -424,7 +426,9 @@ const PdfButton = styled.button`
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.2s ease, transform 0.15s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.15s ease;
   &:hover:not(:disabled) {
     opacity: 0.9;
     transform: translateY(-1px);

@@ -5,16 +5,8 @@ import { userAuth } from "../context/AuthContext";
 import { useAuthStore } from "../store/AuthStore";
 import { Spinner1 } from "../components/moleculas/Spinner1";
 
-// Respaldo: si tras cerrar sesión el Login no llegara a montarse, se libera el overlay.
 const TIEMPO_MAXIMO_OVERLAY_SALIDA_MS = 2500;
 
-/**
- * Compuerta de autenticación:
- * - Mientras Supabase verifica la sesión NO renderiza ni Home ni Login,
- *   sino el Spinner1 con el fondo y colores del tema activo.
- * - Durante el cierre de sesión superpone Spinner1 para que el cambio
- *   sea suave y fluido respetando el tema.
- */
 export const AuthGate = ({ children }) => {
   const { user, isCheckingAuth } = userAuth();
   const isSigningOut = useAuthStore((state) => state.isSigningOut);

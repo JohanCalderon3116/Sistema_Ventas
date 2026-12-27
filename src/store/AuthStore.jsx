@@ -20,6 +20,7 @@ import { useMetodosPagoStore } from "./MetodosPagoStore";
 import { useMovCajaStore } from "./MovCajaStore";
 import { useStockStore } from "./StockStore";
 import { useDashboardStore } from "./DashboardStore";
+import { useAnticiposStore } from "./AnticiposStore";
 
 const DURACION_TRANSICION_SALIDA_MS = 250;
 
@@ -71,6 +72,7 @@ export const limpiarEstadoSesion = () => {
     catidadInput: 1,
     restante: 0,
     vuelto: 0,
+    montoAnticipoAplicado: 0,
     valoresPago: {},
     isTicketOpen: false,
     idVentaSeleccionada: null,
@@ -168,12 +170,29 @@ export const limpiarEstadoSesion = () => {
     fechaFin: null,
     totalVentasMetodoPago: 0,
     totalVentasEfectivo: 0,
+    totalAnticiposAplicadosVentas: 0,
     totalAperturaCaja: 0,
     totalGastosVariosCaja: 0,
     totalIngresosVariosCaja: 0,
+    totalAnticiposEfectivoCaja: 0,
+    totalDevolucionesAnticiposEfectivoCaja: 0,
     totalEfectivoCajaSinVentas: 0,
     totalEfectivoTotalCaja: 0,
     montoEfectivo: 0,
+  });
+
+  useAnticiposStore.setState({
+    statePantallaAnticipos: false,
+    tabActiva: "registrar",
+    buscador: "",
+    buscadorMovimientos: "",
+    tipoMovimientoFiltro: "todos",
+    clienteFiltroId: null,
+    fechaInicio: null,
+    fechaFin: null,
+    dataAnticipos: [],
+    dataMovimientosAnticipos: [],
+    anticipoItemSelect: null,
   });
 
   useStockStore.setState({

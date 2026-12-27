@@ -1,10 +1,3 @@
-// =============================================================================
-// Motor de Rotación Inteligente y Control Mensual de Estados de WhatsApp
-// (Límite estricto Green API: máximo 100 estados por mes calendario).
-// Rota entre textos promocionales, testimonios, imágenes y videos sin repetir
-// seguido y alternando entre SoftCreate POS y SoftBook.
-// =============================================================================
-
 import { obtenerFechaColombia } from "./billing_engine.js";
 
 export const MAX_ESTADOS_POR_MES = 100;
@@ -15,7 +8,10 @@ export function selectNextWhatsAppStatus({
   limiteMensual = MAX_ESTADOS_POR_MES,
   ahora = new Date(),
 } = {}) {
-  const cap = Math.min(MAX_ESTADOS_POR_MES, Math.max(1, Number(limiteMensual) || MAX_ESTADOS_POR_MES));
+  const cap = Math.min(
+    MAX_ESTADOS_POR_MES,
+    Math.max(1, Number(limiteMensual) || MAX_ESTADOS_POR_MES),
+  );
   const co = obtenerFechaColombia(ahora);
 
   const enviadosMes = (historialMes || []).filter(
@@ -55,13 +51,14 @@ export function selectNextWhatsAppStatus({
     };
   }
 
-  // Historial reciente ordenado del más reciente al más antiguo
   const ordenReciente = [...enviadosMes].sort(
     (a, b) => Date.parse(b.publicado_at || 0) - Date.parse(a.publicado_at || 0),
   );
   const last1 = ordenReciente[0] || null;
   const last2 = ordenReciente[1] || null;
-  const recentIds = new Set(ordenReciente.slice(0, 3).map((r) => Number(r.id_estado_banco)));
+  const recentIds = new Set(
+    ordenReciente.slice(0, 3).map((r) => Number(r.id_estado_banco)),
+  );
   const lastTwoWereText =
     last1 &&
     last2 &&
@@ -71,7 +68,9 @@ export function selectNextWhatsAppStatus({
   const nowMs = ahora.getTime();
   let pool = elegibles.filter((item) => !recentIds.has(Number(item.id)));
   if (pool.length === 0) {
-    pool = elegibles.filter((item) => Number(item.id) !== Number(last1?.id_estado_banco));
+    pool = elegibles.filter(
+      (item) => Number(item.id) !== Number(last1?.id_estado_banco),
+    );
   }
   if (pool.length === 0) {
     pool = elegibles;
@@ -80,7 +79,6 @@ export function selectNextWhatsAppStatus({
   const scored = pool.map((item) => {
     let score = 0;
 
-    // 1. Nunca publicado tiene máxima frescura
     if (!item.ultimo_publicado_en || Number(item.veces_publicado || 0) === 0) {
       score += 180;
     } else {
@@ -91,29 +89,30 @@ export function selectNextWhatsAppStatus({
       score += Math.min(140, hoursSince * 1.2);
     }
 
-    // 2. Balanceo por número de veces publicado
     score -= Number(item.veces_publicado || 0) * 18;
 
-    // 3. Variar categoría (texto vs testimonio vs imagen vs video)
     if (last1 && item.categoria !== last1.categoria) {
       score += 55;
     }
-    if (lastTwoWereText && (item.categoria === "imagen" || item.categoria === "video")) {
+    if (
+      lastTwoWereText &&
+      (item.categoria === "imagen" || item.categoria === "video")
+    ) {
       score += 45;
     }
 
-    // 4. Alternar producto (SoftCreate POS vs SoftBook vs SoftCreate)
     if (last1 && item.producto !== last1.producto) {
       score += 35;
     }
 
-    // 5. Prioridad editorial
     score += Number(item.prioridad || 1) * 6;
 
     return { item, score };
   });
 
-  scored.sort((a, b) => b.score - a.score || Number(a.item.id) - Number(b.item.id));
+  scored.sort(
+    (a, b) => b.score - a.score || Number(a.item.id) - Number(b.item.id),
+  );
   const winner = scored[0].item;
 
   return {

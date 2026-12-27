@@ -28,6 +28,7 @@ import { ConfiguracionTicket } from "../pages/ConfiguracionTicket";
 import { Perfil } from "../pages/Perfil";
 import { Creditos } from "../pages/Creditos";
 import { MovimientosCaja } from "../pages/MovimientosCaja";
+import { MovimientosAnticipos } from "../pages/MovimientosAnticipos";
 
 export function Myroutes() {
   const location = useLocation();
@@ -99,6 +100,16 @@ export function Myroutes() {
             <Layout>
               <ProtectedRoute accesby="authenticated">
                 <MovimientosCaja></MovimientosCaja>
+              </ProtectedRoute>
+            </Layout>
+          }
+        />
+        <Route
+          path="/configuracion/movimientosanticipos"
+          element={
+            <Layout>
+              <ProtectedRoute accesby="authenticated">
+                <MovimientosAnticipos></MovimientosAnticipos>
               </ProtectedRoute>
             </Layout>
           }

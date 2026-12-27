@@ -74,7 +74,9 @@ export const ProductVisualBadge = ({
           icon={visual.icon}
           width={iconSize}
           height={iconSize}
-          fallback={<EmojiFallback $size={iconSize}>{visual.emoji}</EmojiFallback>}
+          fallback={
+            <EmojiFallback $size={iconSize}>{visual.emoji}</EmojiFallback>
+          }
         />
       )}
     </BadgeFrame>
@@ -92,7 +94,9 @@ const BadgeFrame = styled.div`
   background: ${({ $bg }) => $bg};
   border: 1px solid ${({ $border }) => $border};
   overflow: hidden;
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
 `;
 
 const RealImage = styled.img`

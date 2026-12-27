@@ -5,15 +5,18 @@ import {
   RegistrarProductos,
   TablaProductos,
   Title,
+  useEmpresaStore,
   useProductosStore,
 } from "../../index";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Confetti from "react-confetti-boom";
 import { Toaster } from "sonner";
 import { Icon } from "@iconify/react";
 import { PageHeaderHolidayBadge } from "../../christmas";
+import { filtrarProductosConfig } from "../../utils/productosSearch";
 
 export const ProductosTemplate = () => {
+  const { dataempresa } = useEmpresaStore();
   const {
     dataProductos,
     setBuscador,
@@ -25,7 +28,34 @@ export const ProductosTemplate = () => {
   const [accion, setAccion] = useState("");
   const [dataSelect, setdataSelect] = useState([]);
   const [isExploding, setIsExploding] = useState(false);
-  const dataAMostrar = buscador.trim() ? resultadosBusqueda : dataProductos;
+
+  const dataAMostrar = useMemo(() => {
+    const texto = String(buscador || "").trim();
+    if (!texto) return dataProductos || [];
+
+    const combinados = [];
+    const vistos = new Set();
+    for (const item of [
+      ...(dataProductos || []),
+      ...(resultadosBusqueda || []),
+    ]) {
+      if (!item?.id || vistos.has(item.id)) continue;
+      vistos.add(item.id);
+      combinados.push(item);
+    }
+
+    return filtrarProductosConfig(
+      combinados,
+      texto,
+      dataempresa?.cantidad_codigo,
+    );
+  }, [
+    buscador,
+    dataProductos,
+    resultadosBusqueda,
+    dataempresa?.cantidad_codigo,
+  ]);
+
   function nuevoRegistro() {
     setOpenRegistro(!openRegistro);
     setAccion("Nuevo");
@@ -33,6 +63,7 @@ export const ProductosTemplate = () => {
     setIsExploding(false);
     generarCodigo();
   }
+
   return (
     <Container>
       <Toaster richColors position="top-center"></Toaster>
@@ -44,8 +75,11 @@ export const ProductosTemplate = () => {
         state={openRegistro}
       ></RegistrarProductos>
       <section className="area1">
-        <PageHeaderHolidayBadge moduleKey="productos" label="Catálogo Navidad 2026" />
-        <Title>Productos</Title>{" "}
+        <PageHeaderHolidayBadge
+          moduleKey="productos"
+          label="Catálogo Navidad 2026"
+        />
+        <Title>Productos</Title>
         <Btn1
           funcion={nuevoRegistro}
           bgcolor="#18181B"
@@ -56,7 +90,11 @@ export const ProductosTemplate = () => {
         />
       </section>
       <section className="area2">
-        <Buscador setBuscador={setBuscador}></Buscador>
+        <Buscador
+          value={buscador}
+          setBuscador={setBuscador}
+          placeholder="Buscar por nombre, código de barras o código interno..."
+        ></Buscador>
       </section>
       <section className="main">
         {isExploding && <Confetti></Confetti>}
@@ -65,11 +103,12 @@ export const ProductosTemplate = () => {
           SetopenRegistro={setOpenRegistro}
           setAccion={setAccion}
           setdataSelect={setdataSelect}
-        ></TablaProductos>{" "}
+        ></TablaProductos>
       </section>
     </Container>
   );
 };
+
 const Container = styled.div`
   height: calc(100vh - 30px);
   padding: 15px;

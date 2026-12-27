@@ -5,15 +5,6 @@ import { useChristmas } from "../context/ChristmasContext";
 import { SantaCharacter } from "../characters/SantaCharacter";
 import { SPRING_BOUNCY, SPRING_SOFT } from "../characters/rig/motionPhysics";
 
-/**
- * Full Santa-on-Form Choreographed Lifecycle:
- * 1. walkIn   -> Santa walks in from the outer right corner of the form
- * 2. climb    -> Santa grips and clambers up onto the snowy top rim
- * 3. sitWave  -> Santa sits dangling his boots and waves cheerfully
- * 4. talk     -> Santa talks with real Duolingo visemes, head nods, gestures & speech bubble
- * 5. farewell -> Santa waves goodbye and steps gracefully off-stage
- * 6. rest     -> Serene breathing pause before his next visit!
- */
 const SANTA_FORM_BEATS = [
   { id: "walkIn", durationMs: 1600 },
   { id: "climb", durationMs: 1850 },
@@ -31,10 +22,6 @@ const SANTA_LOGIN_PHRASES = [
   "¡La Navidad está llena de sorpresas!",
 ];
 
-/**
- * Anchored cleanly onto the outer top-right rim of the Login form card.
- * Completely pointer-events: none; never alters card height, fields, or buttons.
- */
 export function LoginSantaPerch() {
   const { isChristmasActive, calendar, shouldAnimate, isDark, phaseId } =
     useChristmas();
@@ -79,7 +66,6 @@ export function LoginSantaPerch() {
 
   if (!isChristmasActive) return null;
 
-  // Under prefers-reduced-motion, keep Santa calmly sitting & smiling on the card rim
   const beat = shouldAnimate
     ? SANTA_FORM_BEATS[beatIndex]?.id || "sitWave"
     : "sitWave";
@@ -137,7 +123,6 @@ export function LoginSantaPerch() {
 
   return (
     <PerchAnchor aria-hidden="true" data-christmas-santa-perch={beat}>
-      {/* Side-aligned decorative speech bubble (never clips top viewport or garland!) */}
       <AnimatePresence mode="wait">
         {beat === "talk" && (
           <SideBubble
@@ -192,8 +177,6 @@ const PerchAnchor = styled.div`
   align-items: center;
   gap: 8px;
 
-  /* On narrow mobile screens, anchor Santa cleanly on the top-left of the card
-     so he never collides with the fixed top-right theme toggle button! */
   @media (max-width: 640px) {
     top: -66px;
     left: 12px;

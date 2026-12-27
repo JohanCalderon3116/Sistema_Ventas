@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "cierrecaja";
 
 export async function MostrarCierreCajaAperturada(p) {

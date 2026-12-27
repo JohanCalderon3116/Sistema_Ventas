@@ -1,12 +1,3 @@
-// =============================================================================
-// Generador de migración SQL 006_seed_veronica_conocimiento.sql y verificador
-// de integridad de la base de conocimiento de Verónica (SoftCreate POS + SoftBook).
-// Uso:
-//   node scripts/sync-veronica-conocimiento.mjs
-// Genera supabase/migrations/006_seed_veronica_conocimiento.sql con dollar-quoting
-// seguro (cero errores de escape) listo para aplicar con Supabase CLI.
-// =============================================================================
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,11 +9,18 @@ const ROOT = path.resolve(__dirname, "..");
 
 const ALL_ENTRIES = [...POS_CONOCIMIENTO, ...SOFTBOOK_CONOCIMIENTO];
 
-// Validaciones estrictas
 const seenSlugs = new Set();
 for (const entry of ALL_ENTRIES) {
-  if (!entry.slug || !entry.sistema || !entry.modulo || !entry.titulo || !entry.pasos_detallados) {
-    throw new Error(`Entrada incompleta: ${JSON.stringify(entry).slice(0, 120)}`);
+  if (
+    !entry.slug ||
+    !entry.sistema ||
+    !entry.modulo ||
+    !entry.titulo ||
+    !entry.pasos_detallados
+  ) {
+    throw new Error(
+      `Entrada incompleta: ${JSON.stringify(entry).slice(0, 120)}`,
+    );
   }
   if (seenSlugs.has(entry.slug)) {
     throw new Error(`Slug duplicado: ${entry.slug}`);
@@ -112,8 +110,15 @@ for (const e of ALL_ENTRIES) {
 
 lines.push("NOTIFY pgrst, 'reload schema';", "");
 
-const outPath = path.join(ROOT, "supabase", "migrations", "006_seed_veronica_conocimiento.sql");
+const outPath = path.join(
+  ROOT,
+  "supabase",
+  "migrations",
+  "006_seed_veronica_conocimiento.sql",
+);
 fs.writeFileSync(outPath, lines.join("\n"), "utf8");
 
 console.log(`✅ Generado ${outPath}`);
-console.log(`   Total entradas: ${ALL_ENTRIES.length} (${POS_CONOCIMIENTO.length} POS/General + ${SOFTBOOK_CONOCIMIENTO.length} SoftBook)`);
+console.log(
+  `   Total entradas: ${ALL_ENTRIES.length} (${POS_CONOCIMIENTO.length} POS/General + ${SOFTBOOK_CONOCIMIENTO.length} SoftBook)`,
+);

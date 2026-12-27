@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import styled, { useTheme } from "styled-components";
 import { VolverBtn } from "../../../moleculas/VolverBtn";
 import { Btn1 } from "../../../moleculas/Btn1";
@@ -15,6 +15,7 @@ import {
   useMostrarEfectivoSinVentasMovCajasQueryStack,
   useMostrarVentasMetodoPagoMovCajaQueryStack,
   useMostrarDetalleEfectivoSinVentasMovCajasQueryStack,
+  useMostrarMovimientosNoVentaOtrosMetodosCierreQueryStack,
 } from "../../../../tanstack/MovimientosCajaStack";
 import {
   CardSnowMeltCap,
@@ -39,9 +40,12 @@ export const PantallaCierreCaja = () => {
   const {
     totalVentasMetodoPago,
     totalVentasEfectivo,
+    totalAnticiposAplicadosVentas,
     totalAperturaCaja,
     totalGastosVariosCaja,
     totalIngresosVariosCaja,
+    totalAnticiposEfectivoCaja,
+    totalDevolucionesAnticiposEfectivoCaja,
     totalEfectivoTotalCaja,
   } = useMovCajaStore();
   const { dataempresa } = useEmpresaStore();
@@ -55,13 +59,63 @@ export const PantallaCierreCaja = () => {
     useMostrarVentasMetodoPagoMovCajaQueryStack();
   const { isLoading: isLoading3, data: dataDetalleMovs } =
     useMostrarDetalleEfectivoSinVentasMovCajasQueryStack();
-  const isLoading = isLoading1 || isLoading2 || isLoading3;
+  const { isLoading: isLoading4, data: dataOtrosMetodos = [] } =
+    useMostrarMovimientosNoVentaOtrosMetodosCierreQueryStack();
+  const isLoading = isLoading1 || isLoading2 || isLoading3 || isLoading4;
   const formatearDescripcion = (descripcion) =>
     !descripcion || descripcion === "-" ? "Sin detalle" : descripcion;
   const entradasDetalle =
     dataDetalleMovs?.filter((m) => m.tipo_movimiento === "ingreso") ?? [];
+  const anticiposDetalle =
+    dataDetalleMovs?.filter((m) => m.tipo_movimiento === "anticipo") ?? [];
   const salidasDetalle =
     dataDetalleMovs?.filter((m) => m.tipo_movimiento === "salida") ?? [];
+  const devolucionesAnticiposDetalle =
+    dataDetalleMovs?.filter(
+      (m) => m.tipo_movimiento === "devolucion_anticipo",
+    ) ?? [];
+  const ventasMetodosCobro =
+    dataventasmetodospago?.filter(
+      (item) =>
+        String(item?.metodo_pago || "")
+          .trim()
+          .toLowerCase() !== "anticipo aplicado",
+    ) ?? [];
+  const resumenOtrosMetodos = useMemo(() => {
+    const mapa = new Map();
+    for (const mov of dataOtrosMetodos || []) {
+      const metodo = mov.metodo_pago || "Otro";
+      if (!mapa.has(metodo)) {
+        mapa.set(metodo, {
+          metodo_pago: metodo,
+          entradas: 0,
+          anticipos: 0,
+          salidas: 0,
+          devoluciones: 0,
+          neto: 0,
+          movimientos: [],
+        });
+      }
+      const grupo = mapa.get(metodo);
+      const monto = Number(mov.monto) || 0;
+      const tipo = String(mov.tipo_movimiento || "").toLowerCase();
+      if (tipo === "ingreso") {
+        grupo.entradas += monto;
+        grupo.neto += monto;
+      } else if (tipo === "anticipo") {
+        grupo.anticipos += monto;
+        grupo.neto += monto;
+      } else if (tipo === "salida") {
+        grupo.salidas += monto;
+        grupo.neto -= monto;
+      } else if (tipo === "devolucion_anticipo") {
+        grupo.devoluciones += monto;
+        grupo.neto -= monto;
+      }
+      grupo.movimientos.push({ ...mov, monto, tipo });
+    }
+    return Array.from(mapa.values());
+  }, [dataOtrosMetodos]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -123,7 +177,7 @@ export const PantallaCierreCaja = () => {
         <Tablas>
           <Tabla>
             <CardSnowMeltCap />
-            <h4>Dinero en caja</h4>
+            <h4>Dinero en caja (Efectivo)</h4>
             <ul>
               <li>
                 Base de caja:
@@ -146,7 +200,7 @@ export const PantallaCierreCaja = () => {
                 </span>
               </li>
               <li className="conDetalle">
-                Entradas:
+                Entradas (Efectivo):
                 <span>
                   {FormatearNumeroDinero(
                     totalIngresosVariosCaja,
@@ -174,8 +228,43 @@ export const PantallaCierreCaja = () => {
                   ))}
                 </DetalleList>
               )}
+              {(totalAnticiposEfectivoCaja > 0 ||
+                anticiposDetalle.length > 0) && (
+                <>
+                  <li className="conDetalle">
+                    Anticipos recibidos (Efectivo):
+                    <span className="anticipo">
+                      +
+                      {FormatearNumeroDinero(
+                        totalAnticiposEfectivoCaja,
+                        dataempresa?.currency,
+                        dataempresa?.iso,
+                      )}
+                    </span>
+                  </li>
+                  {anticiposDetalle.length > 0 && (
+                    <DetalleList>
+                      {anticiposDetalle.map((mov) => (
+                        <li key={mov.id}>
+                          <span className="concepto">
+                            {formatearDescripcion(mov.descripcion)}
+                          </span>
+                          <span className="monto ingreso">
+                            +
+                            {FormatearNumeroDinero(
+                              mov.monto,
+                              dataempresa?.currency,
+                              dataempresa?.iso,
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </DetalleList>
+                  )}
+                </>
+              )}
               <li className="conDetalle">
-                Salidas / Gastos:
+                Salidas / Gastos (Efectivo):
                 <span className="gasto">
                   -
                   {FormatearNumeroDinero(
@@ -204,6 +293,41 @@ export const PantallaCierreCaja = () => {
                   ))}
                 </DetalleList>
               )}
+              {(totalDevolucionesAnticiposEfectivoCaja > 0 ||
+                devolucionesAnticiposDetalle.length > 0) && (
+                <>
+                  <li className="conDetalle">
+                    Devoluciones de anticipos (Efectivo):
+                    <span className="gasto">
+                      -
+                      {FormatearNumeroDinero(
+                        totalDevolucionesAnticiposEfectivoCaja,
+                        dataempresa?.currency,
+                        dataempresa?.iso,
+                      )}
+                    </span>
+                  </li>
+                  {devolucionesAnticiposDetalle.length > 0 && (
+                    <DetalleList>
+                      {devolucionesAnticiposDetalle.map((mov) => (
+                        <li key={mov.id}>
+                          <span className="concepto">
+                            {formatearDescripcion(mov.descripcion)}
+                          </span>
+                          <span className="monto gasto">
+                            -
+                            {FormatearNumeroDinero(
+                              mov.monto,
+                              dataempresa?.currency,
+                              dataempresa?.iso,
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </DetalleList>
+                  )}
+                </>
+              )}
               <li className="total">
                 <Divider />
                 {FormatearNumeroDinero(
@@ -219,7 +343,7 @@ export const PantallaCierreCaja = () => {
             <CardSnowMeltCap />
             <h4>Ventas Totales</h4>
             <ul>
-              {dataventasmetodospago?.map((item, index) => (
+              {ventasMetodosCobro.map((item, index) => (
                 <li key={index}>
                   En {item?.metodo_pago}:
                   <span>
@@ -231,6 +355,18 @@ export const PantallaCierreCaja = () => {
                   </span>
                 </li>
               ))}
+              {totalAnticiposAplicadosVentas > 0 && (
+                <li>
+                  Anticipos aplicados en ventas hoy:
+                  <span className="anticipo">
+                    {FormatearNumeroDinero(
+                      totalAnticiposAplicadosVentas,
+                      dataempresa?.currency,
+                      dataempresa?.iso,
+                    )}
+                  </span>
+                </li>
+              )}
               <li className="total">
                 <Divider />
                 {FormatearNumeroDinero(
@@ -244,6 +380,105 @@ export const PantallaCierreCaja = () => {
           <DivisionY />
         </Tablas>
       </Resumen>
+      {resumenOtrosMetodos.length > 0 && (
+        <OtrosMetodosSection>
+          <h4>Movimientos no-venta en otros métodos</h4>
+          <OtrosMetodosGrid>
+            {resumenOtrosMetodos.map((grupo) => (
+              <OtroMetodoCard key={grupo.metodo_pago}>
+                <div className="head">
+                  <strong>{grupo.metodo_pago}</strong>
+                  <span className={grupo.neto >= 0 ? "neto pos" : "neto neg"}>
+                    Neto:{" "}
+                    {FormatearNumeroDinero(
+                      grupo.neto,
+                      dataempresa?.currency,
+                      dataempresa?.iso,
+                    )}
+                  </span>
+                </div>
+                <ul>
+                  {grupo.entradas > 0 && (
+                    <li>
+                      Entradas:
+                      <span className="pos">
+                        +
+                        {FormatearNumeroDinero(
+                          grupo.entradas,
+                          dataempresa?.currency,
+                          dataempresa?.iso,
+                        )}
+                      </span>
+                    </li>
+                  )}
+                  {grupo.anticipos > 0 && (
+                    <li>
+                      Anticipos recibidos:
+                      <span className="anticipo">
+                        +
+                        {FormatearNumeroDinero(
+                          grupo.anticipos,
+                          dataempresa?.currency,
+                          dataempresa?.iso,
+                        )}
+                      </span>
+                    </li>
+                  )}
+                  {grupo.salidas > 0 && (
+                    <li>
+                      Salidas / Gastos:
+                      <span className="neg">
+                        -
+                        {FormatearNumeroDinero(
+                          grupo.salidas,
+                          dataempresa?.currency,
+                          dataempresa?.iso,
+                        )}
+                      </span>
+                    </li>
+                  )}
+                  {grupo.devoluciones > 0 && (
+                    <li>
+                      Devoluciones de anticipos:
+                      <span className="neg">
+                        -
+                        {FormatearNumeroDinero(
+                          grupo.devoluciones,
+                          dataempresa?.currency,
+                          dataempresa?.iso,
+                        )}
+                      </span>
+                    </li>
+                  )}
+                </ul>
+                <DetalleList>
+                  {grupo.movimientos.map((mov) => {
+                    const esEntrada =
+                      mov.tipo === "ingreso" || mov.tipo === "anticipo";
+                    return (
+                      <li key={mov.id}>
+                        <span className="concepto">
+                          {formatearDescripcion(mov.descripcion)}
+                        </span>
+                        <span
+                          className={`monto ${esEntrada ? "ingreso" : "gasto"}`}
+                        >
+                          {esEntrada ? "+" : "-"}
+                          {FormatearNumeroDinero(
+                            mov.monto,
+                            dataempresa?.currency,
+                            dataempresa?.iso,
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </DetalleList>
+              </OtroMetodoCard>
+            ))}
+          </OtrosMetodosGrid>
+        </OtrosMetodosSection>
+      )}
       <Btn1
         funcion={() => setStateConteoCaja(true)}
         titulo="Cerrar caja"
@@ -441,6 +676,10 @@ const Tabla = styled.div`
     color: #ef4444;
     font-weight: 700;
   }
+  li .anticipo {
+    color: #7c3aed;
+    font-weight: 700;
+  }
   .total {
     flex-direction: column;
     align-items: flex-end;
@@ -512,5 +751,79 @@ const ConteinerLoader = styled.div`
   strong {
     font-size: 14px;
     opacity: 0.7;
+  }
+`;
+
+const OtrosMetodosSection = styled.div`
+  width: min(960px, 94%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+  h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.text};
+  }
+`;
+
+const OtrosMetodosGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  width: 100%;
+`;
+
+const OtroMetodoCard = styled.div`
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: ${({ theme }) => theme.bgcards};
+  border: 1px solid ${({ theme }) => theme.color2};
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    .neto {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .pos {
+      color: #10b981;
+    }
+    .neg {
+      color: #ef4444;
+    }
+  }
+  > ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    li {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      color: ${({ theme }) => theme.colorSubtitle};
+      .pos {
+        color: #10b981;
+        font-weight: 700;
+      }
+      .neg {
+        color: #ef4444;
+        font-weight: 700;
+      }
+      .anticipo {
+        color: #7c3aed;
+        font-weight: 700;
+      }
+    }
   }
 `;

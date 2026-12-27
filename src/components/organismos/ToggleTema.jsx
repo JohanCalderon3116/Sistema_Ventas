@@ -16,7 +16,10 @@ export function ToggleTema() {
   return (
     <Container>
       <div className="container">
-        <label className="toggle" title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}>
+        <label
+          className="toggle"
+          title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+        >
           <input
             id="switch"
             className="input"

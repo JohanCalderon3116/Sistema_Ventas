@@ -5,6 +5,7 @@ import {
   MostrarSucursalCajaAsignada,
   MostrarUsuariosAsignados,
 } from "../supabase/crudAsignacionSucursales";
+
 export const useAsignacionCajaSucursalesStore = create((set) => ({
   buscador: "",
   setBuscador: (p) => {

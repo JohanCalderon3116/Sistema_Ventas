@@ -42,7 +42,10 @@ export const CategoriasTemplate = () => {
         ></RegistrarCategorias>
       )}
       <section className="area1">
-        <PageHeaderHolidayBadge moduleKey="categorias" label="Categorías Festivas" />
+        <PageHeaderHolidayBadge
+          moduleKey="categorias"
+          label="Categorías Festivas"
+        />
         <Title>Categorías</Title>{" "}
         <Btn1
           funcion={nuevoRegistro}

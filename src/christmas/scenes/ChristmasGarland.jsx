@@ -3,67 +3,129 @@ import styled from "styled-components";
 import { motion } from "framer-motion";
 import { useChristmas } from "../context/ChristmasContext";
 
-/**
- * Computes exact Y coordinate (in px) along 5 graceful catenary swags
- * spanning 0..100% viewport width so every unstretched CSS glass bulb hangs
- * directly from the wire with zero aspect-ratio distortion at any resolution.
- */
 function getWireY(xPct, compact) {
-  const swagWidth = 20; // 5 swags across 100%
+  const swagWidth = 20;
   const u = (xPct % swagWidth) / swagWidth;
   const topY = compact ? 1.5 : 2;
   const sagDepth = compact ? 11 : 15;
-  // Quadratic Bezier P0=topY, P1=topY + 2*sagDepth, P2=topY -> topY + 4*sagDepth*u*(1-u)
+
   return topY + 4 * sagDepth * u * (1 - u);
 }
 
 const BULB_POSITIONS_PCT = [
-  3.5, 8.2, 13.0, 17.4,
-  23.2, 28.0, 32.8, 37.4,
-  43.2, 48.0, 52.8, 57.4,
-  63.2, 68.0, 72.8, 77.4,
-  83.2, 88.0, 92.8, 97.0,
+  3.5, 8.2, 13.0, 17.4, 23.2, 28.0, 32.8, 37.4, 43.2, 48.0, 52.8, 57.4, 63.2,
+  68.0, 72.8, 77.4, 83.2, 88.0, 92.8, 97.0,
 ];
 
 const LUXURY_PALETTES = {
   default: [
-    { core: "#FFFBEB", glass: "#FDE68A", glow: "rgba(251, 191, 36, 0.72)", outer: "rgba(245, 158, 11, 0.24)" },
-    { core: "#FFF7ED", glass: "#FDBA74", glow: "rgba(251, 146, 60, 0.65)", outer: "rgba(234, 88, 12, 0.2)" },
-    { core: "#FFF1F2", glass: "#FB7185", glow: "rgba(244, 63, 94, 0.68)", outer: "rgba(225, 29, 72, 0.22)" },
-    { core: "#FFFBEB", glass: "#FEF08A", glow: "rgba(253, 224, 71, 0.72)", outer: "rgba(250, 204, 21, 0.22)" },
-    { core: "#ECFDF5", glass: "#34D399", glow: "rgba(16, 185, 129, 0.65)", outer: "rgba(5, 150, 105, 0.2)" },
-    { core: "#F5F3FF", glass: "#C4B5FD", glow: "rgba(167, 139, 250, 0.68)", outer: "rgba(139, 92, 246, 0.22)" },
+    {
+      core: "#FFFBEB",
+      glass: "#FDE68A",
+      glow: "rgba(251, 191, 36, 0.72)",
+      outer: "rgba(245, 158, 11, 0.24)",
+    },
+    {
+      core: "#FFF7ED",
+      glass: "#FDBA74",
+      glow: "rgba(251, 146, 60, 0.65)",
+      outer: "rgba(234, 88, 12, 0.2)",
+    },
+    {
+      core: "#FFF1F2",
+      glass: "#FB7185",
+      glow: "rgba(244, 63, 94, 0.68)",
+      outer: "rgba(225, 29, 72, 0.22)",
+    },
+    {
+      core: "#FFFBEB",
+      glass: "#FEF08A",
+      glow: "rgba(253, 224, 71, 0.72)",
+      outer: "rgba(250, 204, 21, 0.22)",
+    },
+    {
+      core: "#ECFDF5",
+      glass: "#34D399",
+      glow: "rgba(16, 185, 129, 0.65)",
+      outer: "rgba(5, 150, 105, 0.2)",
+    },
+    {
+      core: "#F5F3FF",
+      glass: "#C4B5FD",
+      glow: "rgba(167, 139, 250, 0.68)",
+      outer: "rgba(139, 92, 246, 0.22)",
+    },
   ],
   velitas: [
-    { core: "#FFFFFF", glass: "#FEF08A", glow: "rgba(253, 224, 71, 0.85)", outer: "rgba(245, 158, 11, 0.3)" },
-    { core: "#FFFBEB", glass: "#FBBF24", glow: "rgba(251, 191, 36, 0.8)", outer: "rgba(217, 119, 6, 0.28)" },
-    { core: "#FFF7ED", glass: "#FB923C", glow: "rgba(249, 115, 22, 0.76)", outer: "rgba(234, 88, 12, 0.26)" },
+    {
+      core: "#FFFFFF",
+      glass: "#FEF08A",
+      glow: "rgba(253, 224, 71, 0.85)",
+      outer: "rgba(245, 158, 11, 0.3)",
+    },
+    {
+      core: "#FFFBEB",
+      glass: "#FBBF24",
+      glow: "rgba(251, 191, 36, 0.8)",
+      outer: "rgba(217, 119, 6, 0.28)",
+    },
+    {
+      core: "#FFF7ED",
+      glass: "#FB923C",
+      glow: "rgba(249, 115, 22, 0.76)",
+      outer: "rgba(234, 88, 12, 0.26)",
+    },
   ],
   newyear: [
-    { core: "#FFFFFF", glass: "#FEF08A", glow: "rgba(253, 224, 71, 0.8)", outer: "rgba(234, 179, 8, 0.26)" },
-    { core: "#FFFFFF", glass: "#F8FAFC", glow: "rgba(226, 232, 240, 0.75)", outer: "rgba(148, 163, 184, 0.22)" },
-    { core: "#F5F3FF", glass: "#C4B5FD", glow: "rgba(167, 139, 250, 0.78)", outer: "rgba(139, 92, 246, 0.26)" },
+    {
+      core: "#FFFFFF",
+      glass: "#FEF08A",
+      glow: "rgba(253, 224, 71, 0.8)",
+      outer: "rgba(234, 179, 8, 0.26)",
+    },
+    {
+      core: "#FFFFFF",
+      glass: "#F8FAFC",
+      glow: "rgba(226, 232, 240, 0.75)",
+      outer: "rgba(148, 163, 184, 0.22)",
+    },
+    {
+      core: "#F5F3FF",
+      glass: "#C4B5FD",
+      glow: "rgba(167, 139, 250, 0.78)",
+      outer: "rgba(139, 92, 246, 0.26)",
+    },
   ],
   reyes: [
-    { core: "#FFFFFF", glass: "#FEF08A", glow: "rgba(253, 224, 71, 0.8)", outer: "rgba(217, 119, 6, 0.25)" },
-    { core: "#EFF6FF", glass: "#93C5FD", glow: "rgba(59, 130, 246, 0.72)", outer: "rgba(37, 99, 235, 0.22)" },
-    { core: "#F5F3FF", glass: "#C4B5FD", glow: "rgba(139, 92, 246, 0.75)", outer: "rgba(109, 40, 217, 0.24)" },
+    {
+      core: "#FFFFFF",
+      glass: "#FEF08A",
+      glow: "rgba(253, 224, 71, 0.8)",
+      outer: "rgba(217, 119, 6, 0.25)",
+    },
+    {
+      core: "#EFF6FF",
+      glass: "#93C5FD",
+      glow: "rgba(59, 130, 246, 0.72)",
+      outer: "rgba(37, 99, 235, 0.22)",
+    },
+    {
+      core: "#F5F3FF",
+      glass: "#C4B5FD",
+      glow: "rgba(139, 92, 246, 0.75)",
+      outer: "rgba(109, 40, 217, 0.24)",
+    },
   ],
 };
 
-/**
- * Architectural luxury string fairy lights draped cleanly along the top edge.
- * - Unstretched, razor-sharp 1:1 teardrop glass bulbs at every viewport width
- * - Smooth multi-layer radial ambient glow (zero hard disc edges)
- * - Adapts palette organically to Colombia calendar phases (Velitas, Fin de Año, Reyes)
- * - Strictly pointer-events: none and stops clear of the top-right theme button
- */
 export function ChristmasGarland({ compact = false, rightOffset }) {
   const { isChristmasActive, shouldAnimate, isDark, phaseId } = useChristmas();
 
   const palette = useMemo(() => {
-    if (phaseId === "velitas" || phaseId === "novenas") return LUXURY_PALETTES.velitas;
-    if (phaseId === "findeano" || phaseId === "anonuevo") return LUXURY_PALETTES.newyear;
+    if (phaseId === "velitas" || phaseId === "novenas")
+      return LUXURY_PALETTES.velitas;
+    if (phaseId === "findeano" || phaseId === "anonuevo")
+      return LUXURY_PALETTES.newyear;
     if (phaseId === "reyes") return LUXURY_PALETTES.reyes;
     return LUXURY_PALETTES.default;
   }, [phaseId]);
@@ -73,7 +135,7 @@ export function ChristmasGarland({ compact = false, rightOffset }) {
       BULB_POSITIONS_PCT.map((xPct, idx) => {
         const yPx = getWireY(xPct, compact);
         const swatch = palette[idx % palette.length];
-        // Slight natural hang angle following the catenary slope
+
         const u = (xPct % 20) / 20;
         const tiltDeg = (0.5 - u) * 14;
         return {
@@ -93,8 +155,12 @@ export function ChristmasGarland({ compact = false, rightOffset }) {
 
   const wireTop = compact ? 1.5 : 2;
   const wireCtrl = compact ? 23.5 : 32;
-  const wireColor = isDark ? "rgba(161, 161, 170, 0.36)" : "rgba(71, 85, 105, 0.30)";
-  const wireHighlight = isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.55)";
+  const wireColor = isDark
+    ? "rgba(161, 161, 170, 0.36)"
+    : "rgba(71, 85, 105, 0.30)";
+  const wireHighlight = isDark
+    ? "rgba(255, 255, 255, 0.14)"
+    : "rgba(255, 255, 255, 0.55)";
 
   return (
     <GarlandWrap
@@ -103,7 +169,6 @@ export function ChristmasGarland({ compact = false, rightOffset }) {
       aria-hidden="true"
       data-christmas-garland="true"
     >
-      {/* Ultra-fine catenary wire (1.2px hair-thin cord — zero clunky ribbon) */}
       <WireSvg
         viewBox="0 0 1000 36"
         preserveAspectRatio="none"
@@ -126,7 +191,6 @@ export function ChristmasGarland({ compact = false, rightOffset }) {
         />
       </WireSvg>
 
-      {/* Individually positioned crisp 1:1 glass fairy bulbs */}
       {bulbs.map((b) => (
         <BulbAnchor
           key={b.idx}
@@ -137,7 +201,6 @@ export function ChristmasGarland({ compact = false, rightOffset }) {
             transform: `translate(-50%, -1px) rotate(${b.tiltDeg.toFixed(1)}deg)`,
           }}
         >
-          {/* Soft multi-stop radial atmospheric halo (no harsh circle border) */}
           <BulbHalo
             $compact={compact}
             $isDark={isDark}
@@ -159,10 +222,8 @@ export function ChristmasGarland({ compact = false, rightOffset }) {
             }}
           />
 
-          {/* Tiny dark brushed-metal socket */}
           <Socket $isDark={isDark} />
 
-          {/* Crisp teardrop glass bulb with glowing incandescent core */}
           <GlassBulb
             $compact={compact}
             $isDark={isDark}
@@ -170,9 +231,7 @@ export function ChristmasGarland({ compact = false, rightOffset }) {
             $glass={b.swatch.glass}
             $glow={b.swatch.glow}
             animate={
-              shouldAnimate
-                ? { opacity: [0.68, 1, 0.68] }
-                : { opacity: 0.92 }
+              shouldAnimate ? { opacity: [0.68, 1, 0.68] } : { opacity: 0.92 }
             }
             transition={{
               duration: b.duration,

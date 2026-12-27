@@ -33,13 +33,6 @@ const MELT_BEATS = [
   { id: "rebuild", durationMs: 2150 },
 ];
 
-/**
- * Articulated Duolingo-style Snowman with:
- * - Natural breath + blink + scarf flutter
- * - Cheerful hat-tipping wave
- * - Full comedy sequence: sneezes off carrot nose -> shocked look down -> bounces nose back on!
- * - Full melt-and-rebuild sequence: squishes into icy puddle with peeking eyes -> pops back tall!
- */
 export function SnowmanCharacter({
   state = "idle",
   animate = true,
@@ -55,10 +48,15 @@ export function SnowmanCharacter({
   const isLosingNose = state === "loseNose";
   const isMelting = state === "meltRebuild";
 
-  const { beat: noseBeat } = useBeatSequence(LOSE_NOSE_BEATS, isLosingNose, animate);
+  const { beat: noseBeat } = useBeatSequence(
+    LOSE_NOSE_BEATS,
+    isLosingNose,
+    animate,
+  );
   const { beat: meltBeat } = useBeatSequence(MELT_BEATS, isMelting, animate);
 
-  const isMelted = isMelting && (meltBeat === "melted" || meltBeat === "sparkle");
+  const isMelted =
+    isMelting && (meltBeat === "melted" || meltBeat === "sparkle");
 
   const eyeMood = isWaving
     ? "happy"
@@ -82,7 +80,9 @@ export function SnowmanCharacter({
     (isLosingNose && (noseBeat === "noseOff" || noseBeat === "sneeze")) ||
     (isMelting && meltBeat === "melted")
       ? "worried"
-      : isWaving || (isLosingNose && noseBeat === "happy") || (isMelting && meltBeat === "rebuild")
+      : isWaving ||
+          (isLosingNose && noseBeat === "happy") ||
+          (isMelting && meltBeat === "rebuild")
         ? "happy"
         : "neutral";
 
@@ -111,7 +111,6 @@ export function SnowmanCharacter({
         ? { x: 1.6, y: 1.2 }
         : autoGaze;
 
-  // Lower snowball squash/melt kinematics
   const baseBodyAnim = !animate
     ? { scaleX: 1, scaleY: 1, y: 0 }
     : isMelted
@@ -130,7 +129,6 @@ export function SnowmanCharacter({
                   y: 0,
                 };
 
-  // Head snowball kinematics
   const headAnim = !animate
     ? { y: 0, rotate: 0, scaleX: 1, scaleY: 1 }
     : isMelted
@@ -145,9 +143,13 @@ export function SnowmanCharacter({
               ? { y: 2, rotate: 8, scaleX: 1, scaleY: 1 }
               : isWaving
                 ? { y: [0, -3, 0], rotate: [-4, 4, -4], scaleX: 1, scaleY: 1 }
-                : { y: [0, -2, 0], rotate: [-1.5, 1.5, -1.5], scaleX: 1, scaleY: 1 };
+                : {
+                    y: [0, -2, 0],
+                    rotate: [-1.5, 1.5, -1.5],
+                    scaleX: 1,
+                    scaleY: 1,
+                  };
 
-  // Carrot nose independent physics bone!
   const carrotAnim = !animate
     ? { x: 0, y: 0, rotate: 0 }
     : isLosingNose
@@ -162,7 +164,6 @@ export function SnowmanCharacter({
         ? { x: 0, y: 2, rotate: 14 }
         : { x: 0, y: 0, rotate: 0 };
 
-  // Top hat independent bone (tips up during wave, drops low during melt)
   const hatAnim = !animate
     ? { y: 0, rotate: -5 }
     : isWaving
@@ -173,7 +174,6 @@ export function SnowmanCharacter({
           ? { y: 8, rotate: 6 }
           : { y: [0, -1.5, 0], rotate: -5 };
 
-  // Twig arms (drawn pointing upward-right/upward-left already, so moderate negative angles wave joyfully up!)
   const rightArmAnim = !animate
     ? { rotate: 0 }
     : isWaving
@@ -207,7 +207,6 @@ export function SnowmanCharacter({
         width="100%"
         style={{ height: "auto", overflow: "visible", display: "block" }}
       >
-        {/* Icy Melt Puddle (expands smoothly when melted!) */}
         <g transform="translate(90, 189)">
           <motion.ellipse
             cx={0}
@@ -234,7 +233,6 @@ export function SnowmanCharacter({
         />
 
         <g transform="translate(90, 186)">
-          {/* LOWER SNOWBALL BODY */}
           <motion.g
             animate={baseBodyAnim}
             transition={
@@ -243,7 +241,6 @@ export function SnowmanCharacter({
                 : SPRING_BOUNCY
             }
           >
-            {/* Left Twig Arm */}
             <g transform="translate(-36, -56)">
               <motion.g animate={leftArmAnim} transition={SPRING_BOUNCY}>
                 <path
@@ -256,7 +253,6 @@ export function SnowmanCharacter({
               </motion.g>
             </g>
 
-            {/* Right Twig Arm */}
             <g transform="translate(36, -56)">
               <motion.g
                 animate={rightArmAnim}
@@ -276,7 +272,6 @@ export function SnowmanCharacter({
               </motion.g>
             </g>
 
-            {/* Main Plump Lower Snowball */}
             <ellipse
               cx="0"
               cy="-42"
@@ -286,13 +281,13 @@ export function SnowmanCharacter({
               stroke={RIG_PALETTE.snowStroke}
               strokeWidth="1.25"
             />
-            {/* Cool Ice-Blue Crescent Shading */}
+
             <path
               d="M-36 -26 A42 40 0 0 0 36 -26 C20 -12, -20 -12, -36 -26 Z"
               fill={RIG_PALETTE.snowShade}
               opacity="0.85"
             />
-            {/* Glossy Coal Buttons */}
+
             <circle cx="0" cy="-58" r="4.5" fill={RIG_PALETTE.navyDeep} />
             <circle cx="-1.3" cy="-59.5" r="1.2" fill="#94A3B8" />
             <circle cx="0" cy="-42" r="4.8" fill={RIG_PALETTE.navyDeep} />
@@ -300,7 +295,6 @@ export function SnowmanCharacter({
             <circle cx="0" cy="-26" r="4.5" fill={RIG_PALETTE.navyDeep} />
           </motion.g>
 
-          {/* HEAD SNOWBALL + SCARF + ARTICULATED CARROT NOSE + TOP HAT */}
           <g transform="translate(0, -102)">
             <motion.g
               animate={headAnim}
@@ -312,12 +306,15 @@ export function SnowmanCharacter({
                     : SPRING_BOUNCY
               }
             >
-              {/* Festive Knit Scarf + Fluttering Tail */}
               <g transform="translate(0, 22)">
                 <g transform="translate(18, 2)">
                   <motion.g
                     animate={animate ? { rotate: [-6, 10, -6] } : { rotate: 0 }}
-                    transition={{ duration: 3.1, repeat: Infinity, ease: "easeInOut" }}
+                    transition={{
+                      duration: 3.1,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
                   >
                     <path
                       d="M-5 -2 L8 -2 L14 26 L-1 28 Z"
@@ -326,8 +323,22 @@ export function SnowmanCharacter({
                       strokeWidth="0.9"
                       strokeLinejoin="round"
                     />
-                    <line x1="0" y1="10" x2="10" y2="9" stroke={RIG_PALETTE.gold} strokeWidth="3.2" />
-                    <line x1="1" y1="19" x2="12" y2="18" stroke={RIG_PALETTE.gold} strokeWidth="3.2" />
+                    <line
+                      x1="0"
+                      y1="10"
+                      x2="10"
+                      y2="9"
+                      stroke={RIG_PALETTE.gold}
+                      strokeWidth="3.2"
+                    />
+                    <line
+                      x1="1"
+                      y1="19"
+                      x2="12"
+                      y2="18"
+                      stroke={RIG_PALETTE.gold}
+                      strokeWidth="3.2"
+                    />
                   </motion.g>
                 </g>
                 <rect
@@ -340,11 +351,24 @@ export function SnowmanCharacter({
                   stroke={RIG_PALETTE.santaRedDark}
                   strokeWidth="0.9"
                 />
-                <rect x="-18" y="-6" width="6" height="14" fill={RIG_PALETTE.gold} opacity="0.9" />
-                <rect x="8" y="-6" width="6" height="14" fill={RIG_PALETTE.gold} opacity="0.9" />
+                <rect
+                  x="-18"
+                  y="-6"
+                  width="6"
+                  height="14"
+                  fill={RIG_PALETTE.gold}
+                  opacity="0.9"
+                />
+                <rect
+                  x="8"
+                  y="-6"
+                  width="6"
+                  height="14"
+                  fill={RIG_PALETTE.gold}
+                  opacity="0.9"
+                />
               </g>
 
-              {/* Upper Head Snowball */}
               <circle
                 cx="0"
                 cy="-6"
@@ -359,11 +383,23 @@ export function SnowmanCharacter({
                 opacity="0.7"
               />
 
-              {/* Warm Rosy Cheeks */}
-              <ellipse cx="-16" cy="-2" rx="5.5" ry="3.4" fill={RIG_PALETTE.cheekBlush} opacity="0.58" />
-              <ellipse cx="16" cy="-2" rx="5.5" ry="3.4" fill={RIG_PALETTE.cheekBlush} opacity="0.58" />
+              <ellipse
+                cx="-16"
+                cy="-2"
+                rx="5.5"
+                ry="3.4"
+                fill={RIG_PALETTE.cheekBlush}
+                opacity="0.58"
+              />
+              <ellipse
+                cx="16"
+                cy="-2"
+                rx="5.5"
+                ry="3.4"
+                fill={RIG_PALETTE.cheekBlush}
+                opacity="0.58"
+              />
 
-              {/* Duolingo Eyes & Brows */}
               <g transform="translate(0, -11)">
                 <DuolingoEyes
                   spacing={18}
@@ -385,15 +421,15 @@ export function SnowmanCharacter({
                 />
               </g>
 
-              {/* Tiny dimple where carrot plugs in (visible when nose pops off!) */}
-              {isLosingNose && (noseBeat === "noseOff" || noseBeat === "sneeze" || noseBeat === "retrieve") && (
-                <circle cx="0" cy="-3" r="2.6" fill="#CBD5E1" />
-              )}
+              {isLosingNose &&
+                (noseBeat === "noseOff" ||
+                  noseBeat === "sneeze" ||
+                  noseBeat === "retrieve") && (
+                  <circle cx="0" cy="-3" r="2.6" fill="#CBD5E1" />
+                )}
 
-              {/* Expressive Mouth */}
               <VisemeMouth viseme={mouthShape} y={7} scale={0.9} />
 
-              {/* ARTICULATED ORANGE CARROT NOSE */}
               <g transform="translate(0, -3)">
                 <motion.g animate={carrotAnim} transition={SPRING_BOUNCY}>
                   <path
@@ -403,12 +439,27 @@ export function SnowmanCharacter({
                     strokeWidth="0.9"
                     strokeLinejoin="round"
                   />
-                  <line x1="3" y1="-2" x2="3" y2="1.5" stroke={RIG_PALETTE.carrotDark} strokeWidth="0.9" opacity="0.55" />
-                  <line x1="9" y1="-1.3" x2="9" y2="1.1" stroke={RIG_PALETTE.carrotDark} strokeWidth="0.9" opacity="0.55" />
+                  <line
+                    x1="3"
+                    y1="-2"
+                    x2="3"
+                    y2="1.5"
+                    stroke={RIG_PALETTE.carrotDark}
+                    strokeWidth="0.9"
+                    opacity="0.55"
+                  />
+                  <line
+                    x1="9"
+                    y1="-1.3"
+                    x2="9"
+                    y2="1.1"
+                    stroke={RIG_PALETTE.carrotDark}
+                    strokeWidth="0.9"
+                    opacity="0.55"
+                  />
                 </motion.g>
               </g>
 
-              {/* ARTICULATED DAPPER TOP HAT */}
               <g transform="translate(0, -33)">
                 <motion.g
                   animate={hatAnim}
@@ -418,20 +469,50 @@ export function SnowmanCharacter({
                       : SPRING_SECONDARY
                   }
                 >
-                  <rect x="-28" y="-2" width="56" height="8" rx="4" fill={RIG_PALETTE.navyDeep} />
-                  <rect x="-18" y="-28" width="36" height="28" rx="6" fill={RIG_PALETTE.navyDeep} />
-                  <rect x="-18" y="-9" width="36" height="7" fill={RIG_PALETTE.santaRed} />
-                  {/* Subtle shine on top hat */}
-                  <rect x="-12" y="-24" width="5" height="12" rx="2.5" fill="#475569" opacity="0.65" />
-                  {/* Holly sprig on hat band */}
-                  <path d="M12 -7 C16 -13, 22 -12, 23 -9 C19 -6, 16 -5, 12 -6 Z" fill={RIG_PALETTE.elfGreen} />
+                  <rect
+                    x="-28"
+                    y="-2"
+                    width="56"
+                    height="8"
+                    rx="4"
+                    fill={RIG_PALETTE.navyDeep}
+                  />
+                  <rect
+                    x="-18"
+                    y="-28"
+                    width="36"
+                    height="28"
+                    rx="6"
+                    fill={RIG_PALETTE.navyDeep}
+                  />
+                  <rect
+                    x="-18"
+                    y="-9"
+                    width="36"
+                    height="7"
+                    fill={RIG_PALETTE.santaRed}
+                  />
+
+                  <rect
+                    x="-12"
+                    y="-24"
+                    width="5"
+                    height="12"
+                    rx="2.5"
+                    fill="#475569"
+                    opacity="0.65"
+                  />
+
+                  <path
+                    d="M12 -7 C16 -13, 22 -12, 23 -9 C19 -6, 16 -5, 12 -6 Z"
+                    fill={RIG_PALETTE.elfGreen}
+                  />
                   <circle cx="11" cy="-6" r="2.8" fill={RIG_PALETTE.gold} />
                 </motion.g>
               </g>
             </motion.g>
           </g>
 
-          {/* Magical Rebuild Sparkles */}
           {isMelting && (meltBeat === "sparkle" || meltBeat === "rebuild") && (
             <motion.g
               initial={{ opacity: 0, scale: 0.4 }}

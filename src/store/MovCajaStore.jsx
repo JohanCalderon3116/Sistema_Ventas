@@ -5,6 +5,7 @@ import {
   MostrarEfectivoSinVentasMovCierreCaja,
   MostrarMovimientosCajaLive,
   MostrarMovimientosCajaXEmpresYFecha,
+  MostrarMovimientosNoVentaOtrosMetodosCierre,
   MostrarVentasMetodoPagoMovCaja,
 } from "../supabase/crudMovimientosCaja";
 
@@ -15,9 +16,12 @@ export const useMovCajaStore = create((set, get) => ({
   limpiarFechas: () => set({ fechaInicio: null, fechaFin: null }),
   totalVentasMetodoPago: 0,
   totalVentasEfectivo: 0,
+  totalAnticiposAplicadosVentas: 0,
   totalAperturaCaja: 0,
   totalGastosVariosCaja: 0,
   totalIngresosVariosCaja: 0,
+  totalAnticiposEfectivoCaja: 0,
+  totalDevolucionesAnticiposEfectivoCaja: 0,
   totalEfectivoCajaSinVentas: 0,
   totalEfectivoTotalCaja: 0,
   montoEfectivo: 0,
@@ -31,51 +35,48 @@ export const useMovCajaStore = create((set, get) => ({
   },
   setTotalEfectivoCajaSinVentas: (p) => {
     set({ totalEfectivoCajaSinVentas: p });
-    get().updateTotalEfectivoTotalCaja(); //recalcular el total
+    get().updateTotalEfectivoTotalCaja();
   },
   setTotalVentasEfectivo: (p) => {
     set({ totalVentasEfectivo: p });
-    get().updateTotalEfectivoTotalCaja(); //recalcular el total
+    get().updateTotalEfectivoTotalCaja();
   },
   insertarMovcaja: async (p) => {
     await InsertarMovCaja(p);
   },
   mostrarEfectivoSinVentasMovCierreCaja: async (p) => {
-    const result = await MostrarEfectivoSinVentasMovCierreCaja(p);
-    //filtrar solo los movimientos de tipo apertura
-    const movimientosApertura = result.filter(
-      (item) => item.tipo_movimiento === "apertura",
-    );
-    //sumar la columna "monto" solo para los movimientos tipo "apertura"
-    const totalApertura = movimientosApertura.reduce(
-      (total, item) => total + (item.monto || 0),
-      0,
-    );
-    set({ totalAperturaCaja: totalApertura });
+    const result = (await MostrarEfectivoSinVentasMovCierreCaja(p)) || [];
+    const sumarTipo = (tipo) =>
+      result
+        .filter(
+          (item) =>
+            String(item.tipo_movimiento || "")
+              .trim()
+              .toLowerCase() === tipo,
+        )
+        .reduce((total, item) => total + (Number(item.monto) || 0), 0);
 
-    //hacemos lo mismo pero con ingreso
-    const movimientoIngreso = result.filter(
-      (item) => item.tipo_movimiento === "ingreso",
-    );
+    const totalApertura = sumarTipo("apertura");
+    const totalIngreso = sumarTipo("ingreso");
+    const totalAnticiposEfectivo = sumarTipo("anticipo");
+    const totalSalida = sumarTipo("salida");
+    const totalDevolucionesAnticiposEfectivo = sumarTipo("devolucion_anticipo");
 
-    const totalIngreso = movimientoIngreso.reduce(
-      (total, item) => total + (item.monto || 0),
-      0,
-    );
-    set({ totalIngresosVariosCaja: totalIngreso });
+    set({
+      totalAperturaCaja: totalApertura,
+      totalIngresosVariosCaja: totalIngreso,
+      totalAnticiposEfectivoCaja: totalAnticiposEfectivo,
+      totalGastosVariosCaja: totalSalida,
+      totalDevolucionesAnticiposEfectivoCaja:
+        totalDevolucionesAnticiposEfectivo,
+    });
 
-    const movimientoSalida = result.filter(
-      (item) => item.tipo_movimiento === "salida",
-    );
-    //hacemos lo mismo pero con salida
-    const totalSalida = movimientoSalida.reduce(
-      (total, item) => total + (item.monto || 0),
-      0,
-    );
-    set({ totalGastosVariosCaja: totalSalida });
     const totalEfectivoCajaSinVentas =
-      totalApertura + totalIngreso - totalSalida;
-    set({ totalEfectivoCajaSinVentas: totalEfectivoCajaSinVentas });
+      totalApertura +
+      totalIngreso +
+      totalAnticiposEfectivo -
+      totalSalida -
+      totalDevolucionesAnticiposEfectivo;
     get().setTotalEfectivoCajaSinVentas(totalEfectivoCajaSinVentas);
     return result;
   },
@@ -83,24 +84,36 @@ export const useMovCajaStore = create((set, get) => ({
     const respone = await MostrarDetalleEfectivoSinVentasMovCierreCaja(p);
     return respone;
   },
+  mostrarMovimientosNoVentaOtrosMetodosCierre: async (p) => {
+    const response = await MostrarMovimientosNoVentaOtrosMetodosCierre(p);
+    return response;
+  },
   mostrarVentasMetodoPagoMovCaja: async (p) => {
-    const result = await MostrarVentasMetodoPagoMovCaja(p);
-    //sumamos el total
+    const result = (await MostrarVentasMetodoPagoMovCaja(p)) || [];
     const totalMonto = result.reduce(
-      (total, item) => total + (item.monto || 0),
+      (total, item) => total + (Number(item.monto) || 0),
       0,
     );
-    //filtrar solo ventas en efectivo
-    const ventasEfectivo = result.filter(
-      (item) => item.metodo_pago === "Efectivo",
-    );
-    // sumar la columna monto solo para evntas en efectivo
-    const totalEfectivo = ventasEfectivo.reduce(
-      (total, item) => total + (item.monto || 0),
-      0,
-    );
-    set({ totalVentasMetodoPago: totalMonto });
-    set({ totalVentasEfectivo: totalEfectivo });
+    const totalEfectivo = result
+      .filter(
+        (item) =>
+          String(item.metodo_pago || "")
+            .trim()
+            .toLowerCase() === "efectivo",
+      )
+      .reduce((total, item) => total + (Number(item.monto) || 0), 0);
+    const totalAnticiposAplicados = result
+      .filter(
+        (item) =>
+          String(item.metodo_pago || "")
+            .trim()
+            .toLowerCase() === "anticipo aplicado",
+      )
+      .reduce((total, item) => total + (Number(item.monto) || 0), 0);
+    set({
+      totalVentasMetodoPago: totalMonto,
+      totalAnticiposAplicadosVentas: totalAnticiposAplicados,
+    });
     get().setTotalVentasEfectivo(totalEfectivo);
     return result;
   },

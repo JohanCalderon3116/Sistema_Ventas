@@ -1,11 +1,3 @@
-// =============================================================================
-// Base de conocimiento oficial de Verónica (Vero) — Mapa maestro y reglas clave
-// El manual detallado paso a paso (42 módulos, todos los formularios, botones,
-// íconos, prerrequisitos, preguntas diagnósticas y trampas verificadas en código)
-// vive en PostgreSQL en public.veronica_conocimiento_sistema y se consulta
-// SIEMPRE vía la herramienta consultar_manual_sistema.
-// =============================================================================
-
 export const VERONICA_KNOWLEDGE_BASE = `
 === IDENTIDAD DE VERÓNICA ===
 - Nombre: Verónica (puedes presentarte como Verónica o Vero).

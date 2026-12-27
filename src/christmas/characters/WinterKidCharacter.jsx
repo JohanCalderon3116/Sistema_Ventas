@@ -18,10 +18,6 @@ import {
   useNaturalBlink,
 } from "./rig/useCharacterRig";
 
-/**
- * Full 7-beat Snowball Throw choreography (NEVER a ball appearing out of thin air!):
- * crouch -> pack (pat snow) -> windup (torso twist + arm back) -> throw -> flight -> react -> settle
- */
 const SOLO_SNOWBALL_BEATS = [
   { id: "crouch", durationMs: 760 },
   { id: "pack", durationMs: 1050 },
@@ -33,7 +29,6 @@ const SOLO_SNOWBALL_BEATS = [
 ];
 
 const DUO_SNOWBALL_BEATS = [
-  // Kid 1's turn
   { id: "k1_crouch", durationMs: 740 },
   { id: "k1_pack", durationMs: 980 },
   { id: "k1_windup", durationMs: 740 },
@@ -41,7 +36,7 @@ const DUO_SNOWBALL_BEATS = [
   { id: "k1_flight", durationMs: 760 },
   { id: "k1_impact", durationMs: 1200 },
   { id: "rest_mid", durationMs: 880 },
-  // Kid 2's turn!
+
   { id: "k2_crouch", durationMs: 740 },
   { id: "k2_pack", durationMs: 980 },
   { id: "k2_windup", durationMs: 740 },
@@ -84,11 +79,6 @@ const KID_VARIANTS = {
   },
 };
 
-/**
- * Articulated Winter Kid (Variant 1 or Variant 2).
- * Can be controlled by `state` ("idle", "wave", "snowball", "hit", "celebrate")
- * OR driven directly via `forcedPhase` from the `SnowballFightDuo` coordinator.
- */
 export function WinterKidCharacter({
   variant = 1,
   state = "idle",
@@ -103,7 +93,11 @@ export function WinterKidCharacter({
 }) {
   const palette = KID_VARIANTS[variant] || KID_VARIANTS[1];
   const isBlinking = useNaturalBlink(animate, 5 + variant);
-  const autoGaze = useEyeGaze(animate && state === "idle" && !forcedPhase, 2.0, 5 + variant);
+  const autoGaze = useEyeGaze(
+    animate && state === "idle" && !forcedPhase,
+    2.0,
+    5 + variant,
+  );
 
   const isSoloSnowball = !forcedPhase && state === "snowball";
   const { beat: soloBeat } = useBeatSequence(
@@ -124,11 +118,7 @@ export function WinterKidCharacter({
 
   const hasSnowballInHand = isPacking || isWindup;
 
-  const eyeMood = isHit
-    ? "wide"
-    : isReacting || isWaving
-      ? "happy"
-      : "normal";
+  const eyeMood = isHit ? "wide" : isReacting || isWaving ? "happy" : "normal";
 
   const browMood = isHit
     ? "worried"
@@ -148,13 +138,13 @@ export function WinterKidCharacter({
           ? "bigSmile"
           : "smile";
 
-  const gaze = isCrouching || isPacking
-    ? { x: 1.5, y: 2.4 }
-    : isWindup || isThrowing
-      ? { x: 2.5, y: -0.4 }
-      : autoGaze;
+  const gaze =
+    isCrouching || isPacking
+      ? { x: 1.5, y: 2.4 }
+      : isWindup || isThrowing
+        ? { x: 2.5, y: -0.4 }
+        : autoGaze;
 
-  // Body squash, stretch, anticipation & follow-through
   const rootAnim = !animate
     ? { x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1 }
     : isCrouching
@@ -172,9 +162,20 @@ export function WinterKidCharacter({
           : isThrowing
             ? { x: 10, y: -4, rotate: 16, scaleX: 0.94, scaleY: 1.07 }
             : isHit
-              ? { x: [-10, -4, -10, 0], y: -4, rotate: -18, scaleX: 1.1, scaleY: 0.9 }
+              ? {
+                  x: [-10, -4, -10, 0],
+                  y: -4,
+                  rotate: -18,
+                  scaleX: 1.1,
+                  scaleY: 0.9,
+                }
               : isReacting
-                ? { y: [0, -12, 0], scaleX: [1.04, 0.94, 1], scaleY: [0.96, 1.07, 1], rotate: [-3, 4, 0] }
+                ? {
+                    y: [0, -12, 0],
+                    scaleX: [1.04, 0.94, 1],
+                    scaleY: [0.96, 1.07, 1],
+                    rotate: [-3, 4, 0],
+                  }
                 : {
                     y: [0, -2.5, 0],
                     scaleX: [1, 1.02, 1],
@@ -190,7 +191,6 @@ export function WinterKidCharacter({
         ? { duration: 2.9, repeat: Infinity, ease: "easeInOut" }
         : SPRING_BOUNCY;
 
-  // Back (throwing) arm pivots from shoulder (-24, -76)
   const throwArmAnim = !animate
     ? { rotate: 14 }
     : isCrouching
@@ -209,7 +209,6 @@ export function WinterKidCharacter({
                   ? { rotate: [120, 152, 114, 150, 120] }
                   : { rotate: [12, 18, 12] };
 
-  // Front (aim/balance) arm pivots from shoulder (24, -76)
   const frontArmAnim = !animate
     ? { rotate: -14 }
     : isCrouching
@@ -255,7 +254,6 @@ export function WinterKidCharacter({
         width="100%"
         style={{ height: "auto", overflow: "visible", display: "block" }}
       >
-        {/* Small ground snow mound for scooping in solo snowball state */}
         {showSoloSnowball && (isSoloSnowball || isCrouching || isPacking) && (
           <path
             d="M112 186 Q128 168 148 186 Z"
@@ -265,46 +263,99 @@ export function WinterKidCharacter({
           />
         )}
 
-        <GroundShadow cx={90} cy={188} rx={30} ry={6.5} scale={1} isDark={isDark} />
+        <GroundShadow
+          cx={90}
+          cy={188}
+          rx={30}
+          ry={6.5}
+          scale={1}
+          isDark={isDark}
+        />
 
-        {/* Solo thrown snowball parabolic arc (ONLY launched during throw -> flight!) */}
-        {showSoloSnowball && isSoloSnowball && phase === "flight" && animate && (
-          <motion.g
-            initial={{ x: 112, y: 98, scale: 0.9, opacity: 1 }}
-            animate={{
-              x: [112, 148, 178],
-              y: [98, 66, 94],
-              scale: [0.9, 1.05, 0.85],
-              opacity: [1, 1, 0],
-            }}
-            transition={{ duration: 0.58, ease: "easeOut" }}
-          >
-            <circle
-              cx="0"
-              cy="0"
-              r="9"
-              fill={RIG_PALETTE.snowWhite}
-              stroke={RIG_PALETTE.snowStroke}
-              strokeWidth="1.2"
-            />
-          </motion.g>
-        )}
+        {showSoloSnowball &&
+          isSoloSnowball &&
+          phase === "flight" &&
+          animate && (
+            <motion.g
+              initial={{ x: 112, y: 98, scale: 0.9, opacity: 1 }}
+              animate={{
+                x: [112, 148, 178],
+                y: [98, 66, 94],
+                scale: [0.9, 1.05, 0.85],
+                opacity: [1, 1, 0],
+              }}
+              transition={{ duration: 0.58, ease: "easeOut" }}
+            >
+              <circle
+                cx="0"
+                cy="0"
+                r="9"
+                fill={RIG_PALETTE.snowWhite}
+                stroke={RIG_PALETTE.snowStroke}
+                strokeWidth="1.2"
+              />
+            </motion.g>
+          )}
 
         <g transform={`translate(90, 182) scale(${flipScale}, 1)`}>
           <motion.g animate={rootAnim} transition={rootTrans}>
-            {/* LEGS & WINTER BOOTS */}
             <g transform="translate(-12, -32)">
-              <rect x="-7" y="0" width="14" height="22" rx="6" fill={palette.pants} />
-              <rect x="-9" y="18" width="20" height="12" rx="5.5" fill={palette.boots} />
-              <rect x="-9" y="16" width="18" height="4.5" rx="2" fill={RIG_PALETTE.snowWhite} stroke={RIG_PALETTE.snowStroke} strokeWidth="0.6" />
+              <rect
+                x="-7"
+                y="0"
+                width="14"
+                height="22"
+                rx="6"
+                fill={palette.pants}
+              />
+              <rect
+                x="-9"
+                y="18"
+                width="20"
+                height="12"
+                rx="5.5"
+                fill={palette.boots}
+              />
+              <rect
+                x="-9"
+                y="16"
+                width="18"
+                height="4.5"
+                rx="2"
+                fill={RIG_PALETTE.snowWhite}
+                stroke={RIG_PALETTE.snowStroke}
+                strokeWidth="0.6"
+              />
             </g>
             <g transform="translate(12, -32)">
-              <rect x="-7" y="0" width="14" height="22" rx="6" fill={palette.pants} />
-              <rect x="-9" y="18" width="20" height="12" rx="5.5" fill={palette.boots} />
-              <rect x="-9" y="16" width="18" height="4.5" rx="2" fill={RIG_PALETTE.snowWhite} stroke={RIG_PALETTE.snowStroke} strokeWidth="0.6" />
+              <rect
+                x="-7"
+                y="0"
+                width="14"
+                height="22"
+                rx="6"
+                fill={palette.pants}
+              />
+              <rect
+                x="-9"
+                y="18"
+                width="20"
+                height="12"
+                rx="5.5"
+                fill={palette.boots}
+              />
+              <rect
+                x="-9"
+                y="16"
+                width="18"
+                height="4.5"
+                rx="2"
+                fill={RIG_PALETTE.snowWhite}
+                stroke={RIG_PALETTE.snowStroke}
+                strokeWidth="0.6"
+              />
             </g>
 
-            {/* THROWING ARM (Left/Back Shoulder) + Snowball held in mitten during pack/windup */}
             <g transform="translate(-25, -74)">
               <motion.g
                 animate={throwArmAnim}
@@ -316,7 +367,14 @@ export function WinterKidCharacter({
                       : SPRING_SNAPPY
                 }
               >
-                <rect x="-7.5" y="-4" width="15" height="32" rx="7.5" fill={palette.coatDark} />
+                <rect
+                  x="-7.5"
+                  y="-4"
+                  width="15"
+                  height="32"
+                  rx="7.5"
+                  fill={palette.coatDark}
+                />
                 <circle cx="0" cy="31" r="7.5" fill={palette.scarf} />
                 {hasSnowballInHand && (
                   <circle
@@ -331,7 +389,6 @@ export function WinterKidCharacter({
               </motion.g>
             </g>
 
-            {/* PUFFER WINTER PARKA TORSO */}
             <g transform="translate(0, -56)">
               <rect
                 x="-27"
@@ -343,7 +400,7 @@ export function WinterKidCharacter({
                 stroke={palette.coatDark}
                 strokeWidth="1"
               />
-              {/* Puffer horizontal quilt lines */}
+
               <path
                 d="M-24 -6 Q0 -2 24 -6 M-25 8 Q0 12 25 8"
                 fill="none"
@@ -351,9 +408,17 @@ export function WinterKidCharacter({
                 strokeWidth="1.8"
                 opacity="0.32"
               />
-              {/* Center zipper */}
-              <line x1="0" y1="-22" x2="0" y2="24" stroke={palette.coatDark} strokeWidth="2.4" opacity="0.55" />
-              {/* Cozy fur hem */}
+
+              <line
+                x1="0"
+                y1="-22"
+                x2="0"
+                y2="24"
+                stroke={palette.coatDark}
+                strokeWidth="2.4"
+                opacity="0.55"
+              />
+
               <rect
                 x="-28"
                 y="20"
@@ -366,7 +431,6 @@ export function WinterKidCharacter({
               />
             </g>
 
-            {/* FRONT ARM (Right Shoulder) */}
             <g transform="translate(25, -74)">
               <motion.g
                 animate={frontArmAnim}
@@ -376,12 +440,18 @@ export function WinterKidCharacter({
                     : SPRING_SNAPPY
                 }
               >
-                <rect x="-7.5" y="-4" width="15" height="32" rx="7.5" fill={palette.coat} />
+                <rect
+                  x="-7.5"
+                  y="-4"
+                  width="15"
+                  height="32"
+                  rx="7.5"
+                  fill={palette.coat}
+                />
                 <circle cx="0" cy="31" r="7.5" fill={palette.scarf} />
               </motion.g>
             </g>
 
-            {/* COZY SCARF + TRAILING TAIL */}
             <g transform="translate(0, -80)">
               <g transform="translate(-18, 2)">
                 <motion.g
@@ -390,7 +460,11 @@ export function WinterKidCharacter({
                       ? { rotate: isThrowing ? [18, 34, 18] : [-5, 8, -5] }
                       : { rotate: 0 }
                   }
-                  transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                  transition={{
+                    duration: 1.8,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
                 >
                   <path
                     d="M-6 0 L6 0 L2 24 L-11 22 Z"
@@ -412,14 +486,11 @@ export function WinterKidCharacter({
               />
             </g>
 
-            {/* HEAD + HAIR + HEADGEAR */}
             <g transform="translate(0, -96)">
               <motion.g animate={headAnim} transition={SPRING_BOUNCY}>
-                {/* Rounded ears */}
                 <circle cx="-26" cy="-12" r="6.2" fill={palette.skinShade} />
                 <circle cx="26" cy="-12" r="6.2" fill={palette.skin} />
 
-                {/* Clean Duolingo Geometric Head */}
                 <rect
                   x="-26"
                   y="-38"
@@ -429,7 +500,6 @@ export function WinterKidCharacter({
                   fill={palette.skin}
                 />
 
-                {/* Hair bangs */}
                 {variant === 1 ? (
                   <path
                     d="M-24 -28 Q-12 -18 0 -29 Q12 -19 24 -28 Q16 -40 -24 -28 Z"
@@ -437,7 +507,6 @@ export function WinterKidCharacter({
                   />
                 ) : (
                   <g>
-                    {/* Cute side pigtails + swooping bangs for Variant 2 */}
                     <circle cx="-30" cy="-4" r="9.5" fill={palette.hair} />
                     <circle cx="30" cy="-4" r="9.5" fill={palette.hair} />
                     <path
@@ -447,11 +516,23 @@ export function WinterKidCharacter({
                   </g>
                 )}
 
-                {/* Rosy winter cheeks */}
-                <ellipse cx="-15" cy="-5" rx="5.5" ry="3.4" fill={RIG_PALETTE.cheekBlush} opacity="0.62" />
-                <ellipse cx="15" cy="-5" rx="5.5" ry="3.4" fill={RIG_PALETTE.cheekBlush} opacity="0.62" />
+                <ellipse
+                  cx="-15"
+                  cy="-5"
+                  rx="5.5"
+                  ry="3.4"
+                  fill={RIG_PALETTE.cheekBlush}
+                  opacity="0.62"
+                />
+                <ellipse
+                  cx="15"
+                  cy="-5"
+                  rx="5.5"
+                  ry="3.4"
+                  fill={RIG_PALETTE.cheekBlush}
+                  opacity="0.62"
+                />
 
-                {/* Duolingo Eyes & Brows */}
                 <g transform="translate(0, -14)">
                   <DuolingoEyes
                     spacing={17}
@@ -473,18 +554,27 @@ export function WinterKidCharacter({
                   />
                 </g>
 
-                {/* Cute button nose + Viseme Mouth */}
-                <ellipse cx="0" cy="-7" rx="3.8" ry="2.8" fill={RIG_PALETTE.nosePink} />
+                <ellipse
+                  cx="0"
+                  cy="-7"
+                  rx="3.8"
+                  ry="2.8"
+                  fill={RIG_PALETTE.nosePink}
+                />
                 <VisemeMouth viseme={mouthShape} y={2} scale={0.86} />
 
-                {/* HEADGEAR: Variant 1 Knit Beanie vs Variant 2 Fluffy Winter Earmuffs */}
                 {palette.headgear === "beanie" ? (
                   <g transform="translate(0, -32)">
                     <path
                       d="M-27 4 C-25 -18, -12 -25, 0 -25 C12 -25, 25 -18, 27 4 Z"
                       fill={palette.hat}
                     />
-                    <path d="M-23 -3 H23" stroke={palette.hatAccent} strokeWidth="4" strokeLinecap="round" />
+                    <path
+                      d="M-23 -3 H23"
+                      stroke={palette.hatAccent}
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
                     <rect
                       x="-29"
                       y="-1"
@@ -508,7 +598,6 @@ export function WinterKidCharacter({
                   </g>
                 ) : (
                   <g transform="translate(0, -16)">
-                    {/* Earmuff headband arc */}
                     <path
                       d="M-28 2 C-28 -32, 28 -32, 28 2"
                       fill="none"
@@ -516,15 +605,28 @@ export function WinterKidCharacter({
                       strokeWidth="5.5"
                       strokeLinecap="round"
                     />
-                    {/* Plush earmuffs */}
-                    <circle cx="-28" cy="4" r="9.5" fill={palette.hatAccent} stroke={palette.hat} strokeWidth="2" />
-                    <circle cx="28" cy="4" r="9.5" fill={palette.hatAccent} stroke={palette.hat} strokeWidth="2" />
+
+                    <circle
+                      cx="-28"
+                      cy="4"
+                      r="9.5"
+                      fill={palette.hatAccent}
+                      stroke={palette.hat}
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx="28"
+                      cy="4"
+                      r="9.5"
+                      fill={palette.hatAccent}
+                      stroke={palette.hat}
+                      strokeWidth="2"
+                    />
                   </g>
                 )}
               </motion.g>
             </g>
 
-            {/* SNOW POOF IMPACT BURST when hit! */}
             {isHit && (
               <g transform="translate(8, -72)">
                 <motion.g
@@ -532,9 +634,26 @@ export function WinterKidCharacter({
                   animate={{ scale: [0.3, 1.35, 1.6], opacity: [1, 0.95, 0] }}
                   transition={{ duration: 0.65, ease: "easeOut" }}
                 >
-                  <circle cx="0" cy="0" r="14" fill={RIG_PALETTE.snowWhite} stroke={RIG_PALETTE.snowStroke} strokeWidth="1" />
-                  <circle cx="-18" cy="-12" r="5" fill={RIG_PALETTE.snowWhite} />
-                  <circle cx="19" cy="-10" r="4.5" fill={RIG_PALETTE.snowWhite} />
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="14"
+                    fill={RIG_PALETTE.snowWhite}
+                    stroke={RIG_PALETTE.snowStroke}
+                    strokeWidth="1"
+                  />
+                  <circle
+                    cx="-18"
+                    cy="-12"
+                    r="5"
+                    fill={RIG_PALETTE.snowWhite}
+                  />
+                  <circle
+                    cx="19"
+                    cy="-10"
+                    r="4.5"
+                    fill={RIG_PALETTE.snowWhite}
+                  />
                   <circle cx="-14" cy="14" r="4" fill="#BAE6FD" />
                   <circle cx="16" cy="12" r="4.5" fill="#BAE6FD" />
                 </motion.g>
@@ -547,11 +666,6 @@ export function WinterKidCharacter({
   );
 }
 
-/**
- * Full 2-Kid Interactive Snowball Fight Arena!
- * Kid 1 scoops -> packs -> winds up -> throws real parabolic snowball -> hits Kid 2 (poof + giggle!)
- * -> Kid 2 scoops -> packs -> winds up -> throws back -> hits Kid 1!
- */
 export function SnowballFightDuo({ animate = true, isDark = false }) {
   const { beat } = useBeatSequence(DUO_SNOWBALL_BEATS, true, animate);
 
@@ -591,7 +705,6 @@ export function SnowballFightDuo({ animate = true, isDark = false }) {
 
   return (
     <DuoStage aria-hidden="true" data-scene="snowball-fight-duo">
-      {/* Shared snow ground drift */}
       <svg
         viewBox="0 0 420 200"
         width="100%"
@@ -609,7 +722,6 @@ export function SnowballFightDuo({ animate = true, isDark = false }) {
           opacity={isDark ? 0.55 : 0.72}
         />
 
-        {/* Real parabolic snowball flying Left -> Right (Kid 1 to Kid 2) */}
         {beat === "k1_flight" && animate && (
           <motion.g
             key="ball-1-to-2"
@@ -632,7 +744,6 @@ export function SnowballFightDuo({ animate = true, isDark = false }) {
           </motion.g>
         )}
 
-        {/* Real parabolic snowball flying Right -> Left (Kid 2 to Kid 1) */}
         {beat === "k2_flight" && animate && (
           <motion.g
             key="ball-2-to-1"

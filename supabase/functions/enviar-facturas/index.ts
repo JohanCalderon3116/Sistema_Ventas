@@ -1,11 +1,3 @@
-// =============================================================================
-// Edge Function: enviar-facturas
-// Ciclo 20-a-20 (días 20, 25, 28 y alerta día 2 del mes siguiente)
-// Algoritmo Índice de Consumo ($100.000 - $250.000 COP), planes con descuento,
-// envío por Resend (correo) + Green API (WhatsApp con PDF adjunto) y persistencia
-// completa en suscripcion_facturas / empresa_suscripciones.
-// =============================================================================
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { SOFTCREATE_LOGO_PNG_BASE64 } from "./logo.ts";
@@ -86,7 +78,6 @@ serve(async (req) => {
       getEnv: (k: string) => Deno.env.get(k) ?? "",
     });
 
-    // Acción administrativa de solo lectura para auditar correos ya enviados por Resend
     if (reqBody?.action === "auditar_resend") {
       const providedTok = String(reqBody?.audit_token || "").trim();
       if (!greenCfg.webhookToken || providedTok !== greenCfg.webhookToken) {
@@ -96,10 +87,13 @@ serve(async (req) => {
         });
       }
       if (!resendKey) {
-        return new Response(JSON.stringify({ error: "RESEND_API_KEY no configurada" }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 500,
-        });
+        return new Response(
+          JSON.stringify({ error: "RESEND_API_KEY no configurada" }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 500,
+          },
+        );
       }
       const listRes = await fetch("https://api.resend.com/emails?limit=50", {
         headers: { Authorization: `Bearer ${resendKey}` },
@@ -115,13 +109,24 @@ serve(async (req) => {
           }))
         : [];
       return new Response(
-        JSON.stringify({ ok: listRes.ok, status: listRes.status, count: items.length, emails: items, rawError: listRes.ok ? null : listJson }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 },
+        JSON.stringify({
+          ok: listRes.ok,
+          status: listRes.status,
+          count: items.length,
+          emails: items,
+          rawError: listRes.ok ? null : listJson,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        },
       );
     }
 
     const dryRun = Boolean(reqBody?.dry_run || reqBody?.simular);
-    const soloEmpresaId = reqBody?.id_empresa ? Number(reqBody.id_empresa) : null;
+    const soloEmpresaId = reqBody?.id_empresa
+      ? Number(reqBody.id_empresa)
+      : null;
     const omitirCorreo = Boolean(reqBody?.omitir_correo);
     const omitirWhatsapp = Boolean(reqBody?.omitir_whatsapp);
     const forzarEnvio = Boolean(reqBody?.forzar_envio);
@@ -136,7 +141,6 @@ serve(async (req) => {
         ? ventana.accionDia
         : "emitir_y_enviar_dia_20");
 
-    // 1. Obtener empresas, sucursales, suscripciones y facturas del ciclo (sin tope de 1000 filas en ventas/cierres)
     let empresasQuery = supabase
       .from("empresa")
       .select("id, nombre, correo, id_fiscal, telefono_celular")
@@ -166,7 +170,9 @@ serve(async (req) => {
     const empresasRaw = (resEmpresas.data || []).filter((e: any) => {
       if (!e?.correo || !String(e.correo).trim().includes("@")) return false;
       if (!soloEmpresaId && !reqBody?.incluir_genericas) {
-        const nom = String(e.nombre || "").trim().toLowerCase();
+        const nom = String(e.nombre || "")
+          .trim()
+          .toLowerCase();
         const tel = String(e.telefono_celular || "").replace(/\D/g, "");
         if ((nom === "generica" || nom === "genericaaa") && tel.length < 10) {
           return false;
@@ -175,24 +181,28 @@ serve(async (req) => {
       return true;
     });
 
-    // Consultar conteos EXACTOS por empresa dentro de la ventana [periodoInicio, periodoFin]
-    // usando head:true + count:'exact' para NO sufrir nunca el límite de 1.000 filas de PostgREST.
     const ventasSinteticas: any[] = [];
-    const sucursalesConCierres: any[] = (resSucursales.data || []).map((s: any) => ({
-      ...s,
-      caja: (Array.isArray(s.caja) ? s.caja : []).map((c: any) => ({
-        ...c,
-        cierrecaja: [],
-      })),
-    }));
+    const sucursalesConCierres: any[] = (resSucursales.data || []).map(
+      (s: any) => ({
+        ...s,
+        caja: (Array.isArray(s.caja) ? s.caja : []).map((c: any) => ({
+          ...c,
+          cierrecaja: [],
+        })),
+      }),
+    );
 
     const inicioTs = `${ventana.periodoInicio} 00:00:00`;
     const finTs = `${ventana.periodoFin} 23:59:59`;
 
     for (const emp of empresasRaw) {
       const idEmp = Number(emp.id);
-      const sucsEmp = sucursalesConCierres.filter((s: any) => Number(s.id_empresa) === idEmp);
-      const cajaIds = sucsEmp.flatMap((s: any) => s.caja.map((c: any) => Number(c.id)));
+      const sucsEmp = sucursalesConCierres.filter(
+        (s: any) => Number(s.id_empresa) === idEmp,
+      );
+      const cajaIds = sucsEmp.flatMap((s: any) =>
+        s.caja.map((c: any) => Number(c.id)),
+      );
 
       const [resVCount, resCCount] = await Promise.all([
         supabase
@@ -244,7 +254,6 @@ serve(async (req) => {
       facturasExistentesMap.set(Number(f.id_empresa), f);
     }
 
-    // Logo público para correos
     let logoPublicUrl = "";
     try {
       const logoBytes = base64ToUint8Array(SOFTCREATE_LOGO_PNG_BASE64);
@@ -258,9 +267,7 @@ serve(async (req) => {
         .from("imagenes")
         .getPublicUrl(storagePath);
       if (pubData?.publicUrl) logoPublicUrl = pubData.publicUrl;
-    } catch {
-      // fallback sin logo
-    }
+    } catch {}
 
     const mockLog: any[] = [];
     const greenClient = createGreenApiClient({
@@ -284,7 +291,6 @@ serve(async (req) => {
     const resumen: any[] = [];
 
     for (const emp of empresasCalculadas) {
-      // 1) Si la empresa tiene un plan prepagado vigente (trimestral/semestral/anual pagado), NO facturar ni cobrar
       if (emp.cubiertaPorPlanPrepagado && !forzarEnvio) {
         resumen.push({
           id: emp.id,
@@ -300,7 +306,6 @@ serve(async (req) => {
 
       let facturaRow = facturasExistentesMap.get(emp.id) || null;
 
-      // 2) En días 25, 28 o 2: si ya está pagada o es mes gratis, NO volver a enviar nada
       if (
         facturaRow &&
         ["pagada", "mes_gratis"].includes(facturaRow.estado) &&
@@ -319,13 +324,16 @@ serve(async (req) => {
         continue;
       }
 
-      // Evitar doble envío en el mismo hito (día 20 / 25 / 28 / 2)
       if (!forzarEnvio && facturaRow) {
         const yaEnviadoHito =
-          (tipoEvento === "emitir_y_enviar_dia_20" && Boolean(facturaRow.envio_dia_20_at)) ||
-          (tipoEvento === "recordatorio_dia_25" && Boolean(facturaRow.envio_dia_25_at)) ||
-          (tipoEvento === "recordatorio_dia_28" && Boolean(facturaRow.envio_dia_28_at)) ||
-          (tipoEvento === "alerta_suspension_dia_2" && Boolean(facturaRow.aviso_suspension_dia_2_at));
+          (tipoEvento === "emitir_y_enviar_dia_20" &&
+            Boolean(facturaRow.envio_dia_20_at)) ||
+          (tipoEvento === "recordatorio_dia_25" &&
+            Boolean(facturaRow.envio_dia_25_at)) ||
+          (tipoEvento === "recordatorio_dia_28" &&
+            Boolean(facturaRow.envio_dia_28_at)) ||
+          (tipoEvento === "alerta_suspension_dia_2" &&
+            Boolean(facturaRow.aviso_suspension_dia_2_at));
 
         if (yaEnviadoHito) {
           resumen.push({
@@ -340,12 +348,10 @@ serve(async (req) => {
         }
       }
 
-      // Si es día 25, 28 o 2 y NO existía factura del día 20 (ej. migración recién activada), la creamos ahora
       const numeroFactura =
         facturaRow?.numero_factura ||
         `SC-${ventana.periodoClave.replace("-", "")}-${emp.id}`;
 
-      // Usar los datos congelados de la factura del día 20 en recordatorios 25, 28 y 2 (sin recalcular)
       const empFactura = facturaRow
         ? {
             ...emp,
@@ -398,7 +404,6 @@ serve(async (req) => {
       const storagePath = `facturas/${ventana.periodoClave}/${nombreArchivoPdf}`;
 
       if (!dryRun) {
-        // Persistir empresa_suscripciones y suscripcion_facturas
         await supabase.from("empresa_suscripciones").upsert(
           {
             id_empresa: emp.id,
@@ -422,9 +427,7 @@ serve(async (req) => {
               contentType: "application/pdf",
               upsert: true,
             });
-        } catch {
-          // silencioso
-        }
+        } catch {}
 
         if (!facturaRow) {
           const { data: inserted, error: insErr } = await supabase
@@ -436,7 +439,8 @@ serve(async (req) => {
               plan: empFactura.planFacturado || "mensual",
               meses_cubiertos: empFactura.mesesCubiertos || 1,
               periodo_clave: ventana.periodoClave,
-              mes_facturado: empFactura.mesFacturado || ventana.mesFacturadoNombre,
+              mes_facturado:
+                empFactura.mesFacturado || ventana.mesFacturadoNombre,
               periodo_inicio: empFactura.periodoInicio,
               periodo_fin: empFactura.periodoFin,
               fecha_emision: ventana.fechaHoyColombia,
@@ -457,7 +461,6 @@ serve(async (req) => {
         }
       }
 
-      // 3) Enviar Correo (Resend)
       let correoEnviado = false;
       const htmlBody = buildHtmlCorreo({
         emp: empFactura,
@@ -497,10 +500,9 @@ serve(async (req) => {
         });
         correoEnviado = resEmail.ok;
       } else if (!omitirCorreo && dryRun) {
-        correoEnviado = true; // simulado
+        correoEnviado = true;
       }
 
-      // 4) Enviar WhatsApp vía Green API (PDF + mensaje o texto de alerta día 2 + PDF)
       const mensajeWhatsapp = construirMensajeWhatsappFacturacion({
         emp: empFactura,
         numeroFactura,
@@ -527,7 +529,6 @@ serve(async (req) => {
             ? `Simulado a +${empFactura.telefono} (${sendRes.idMessage})`
             : `Enviado vía Green API a +${empFactura.telefono} (${sendRes.idMessage})`;
         } else {
-          // Respaldo: URL firmada temporal de Storage + sendFileByUrl
           let fallbackOk = false;
           if (!dryRun) {
             const { data: signed } = await supabase.storage
@@ -553,14 +554,17 @@ serve(async (req) => {
         }
       }
 
-      // Actualizar marca de envío en suscripcion_facturas
       if (!dryRun && facturaRow?.id && (correoEnviado || whatsappEnviado)) {
         const nowIso = new Date().toISOString();
         const patch: Record<string, any> = { updated_at: nowIso };
-        if (tipoEvento === "emitir_y_enviar_dia_20") patch.envio_dia_20_at = nowIso;
-        if (tipoEvento === "recordatorio_dia_25") patch.envio_dia_25_at = nowIso;
-        if (tipoEvento === "recordatorio_dia_28") patch.envio_dia_28_at = nowIso;
-        if (tipoEvento === "alerta_suspension_dia_2") patch.aviso_suspension_dia_2_at = nowIso;
+        if (tipoEvento === "emitir_y_enviar_dia_20")
+          patch.envio_dia_20_at = nowIso;
+        if (tipoEvento === "recordatorio_dia_25")
+          patch.envio_dia_25_at = nowIso;
+        if (tipoEvento === "recordatorio_dia_28")
+          patch.envio_dia_28_at = nowIso;
+        if (tipoEvento === "alerta_suspension_dia_2")
+          patch.aviso_suspension_dia_2_at = nowIso;
 
         await supabase
           .from("suscripcion_facturas")
@@ -583,7 +587,9 @@ serve(async (req) => {
         whatsappEnviado,
         whatsappDetalle,
         simulado: dryRun,
-        ...(dryRun && reqBody?.incluir_html_preview ? { htmlPreview: htmlBody } : {}),
+        ...(dryRun && reqBody?.incluir_html_preview
+          ? { htmlPreview: htmlBody }
+          : {}),
       });
     }
 
@@ -604,7 +610,9 @@ serve(async (req) => {
     );
   } catch (err: any) {
     return new Response(
-      JSON.stringify({ error: err?.message || "Error interno en enviar-facturas" }),
+      JSON.stringify({
+        error: err?.message || "Error interno en enviar-facturas",
+      }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 400,

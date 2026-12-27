@@ -49,7 +49,7 @@ const Container = styled.div`
   overflow: hidden;
   transition: border-color 0.2s ease-out;
   &:hover {
-    border-color: ${({ theme }) => theme.text === "#FFFFFF" ? "rgba(255, 255, 255, 0.22)" : "rgba(17, 17, 17, 0.22)"};
+    border-color: ${({ theme }) => (theme.text === "#FFFFFF" ? "rgba(255, 255, 255, 0.22)" : "rgba(17, 17, 17, 0.22)")};
   }
 `;
 

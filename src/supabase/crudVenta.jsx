@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.config";
 import { calcularResumenDescuentoTicket } from "../utils/Conversiones";
+
 const tabla = "ventas";
 
 export async function InsertarVentas(p) {
@@ -83,9 +84,7 @@ export const MostrarVentaCompletaPorId = async (p) => {
       } else if (/Descuento tipo dinero:/i.test(desc)) {
         descuentoTipo = "dinero";
       }
-    } catch {
-      // Si no se puede consultar movimientos_caja, se conserva el cálculo por diferencia
-    }
+    } catch {}
   }
 
   return {
@@ -96,4 +95,3 @@ export const MostrarVentaCompletaPorId = async (p) => {
     descuento_tipo: descuentoTipo,
   };
 };
-

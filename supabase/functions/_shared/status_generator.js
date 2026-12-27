@@ -1,25 +1,18 @@
-// =============================================================================
-// Generador IA de Estados de WhatsApp para Verónica (SoftCreate POS & SoftBook)
-// Crea textos promocionales frescos, tips y testimonios sin repetir los
-// existentes, eligiendo color de fondo de alto contraste y fuente válida para
-// Green API (sendTextStatus), usando Gemini Flash con respaldo automático Groq.
-// =============================================================================
-
 import { stripWhatsAppAsterisks } from "./greenapi.js";
 
 export const STATUS_COLOR_PALETTE = [
-  "#111827", // Negro pizarra elegante
-  "#1E3A8A", // Azul corporativo profundo
-  "#4C1D95", // Morado SoftCreate / SoftBook
-  "#065F46", // Verde esmeralda negocio
-  "#831843", // Vino elegante belleza/salón
-  "#0F766E", // Turquesa oscuro moderno
-  "#312E81", // Índigo tecnológico
-  "#7C2D12", // Terracota cálido
-  "#14532D", // Verde bosque
-  "#0C4A6E", // Azul petróleo
-  "#3B0764", // Violeta intenso
-  "#1F2937", // Gris grafito
+  "#111827",
+  "#1E3A8A",
+  "#4C1D95",
+  "#065F46",
+  "#831843",
+  "#0F766E",
+  "#312E81",
+  "#7C2D12",
+  "#14532D",
+  "#0C4A6E",
+  "#3B0764",
+  "#1F2937",
 ];
 
 export const ALLOWED_STATUS_FONTS = [
@@ -73,15 +66,21 @@ function isDarkReadableHex(hex) {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
-  // Luminancia relativa aproximada (evitar fondos claros porque el texto de WhatsApp es blanco)
+
   const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
   return luminance < 155;
 }
 
-export function sanitizeStatusPayload(raw = {}, fallback = {}, existingTitles = []) {
+export function sanitizeStatusPayload(
+  raw = {},
+  fallback = {},
+  existingTitles = [],
+) {
   const producto = ALLOWED_PRODUCTS.has(raw.producto)
     ? raw.producto
-    : normalizeProductName(raw.producto || fallback.producto || "SoftCreate POS");
+    : normalizeProductName(
+        raw.producto || fallback.producto || "SoftCreate POS",
+      );
 
   const categoria = ALLOWED_CATEGORIES.has(raw.categoria)
     ? raw.categoria
@@ -94,23 +93,35 @@ export function sanitizeStatusPayload(raw = {}, fallback = {}, existingTitles = 
     texto = `${texto.slice(0, 477).trim()}...`;
   }
 
-  let color_fondo = String(raw.color_fondo || fallback.color_fondo || "").trim().toUpperCase();
+  let color_fondo = String(raw.color_fondo || fallback.color_fondo || "")
+    .trim()
+    .toUpperCase();
   if (!isDarkReadableHex(color_fondo)) {
     const idx = Math.floor(Math.random() * STATUS_COLOR_PALETTE.length);
     color_fondo = STATUS_COLOR_PALETTE[idx];
   }
 
-  const fontRaw = String(raw.fuente || fallback.fuente || "SANS_SERIF").trim().toUpperCase();
-  const fuente = ALLOWED_STATUS_FONTS.includes(fontRaw) ? fontRaw : "SANS_SERIF";
+  const fontRaw = String(raw.fuente || fallback.fuente || "SANS_SERIF")
+    .trim()
+    .toUpperCase();
+  const fuente = ALLOWED_STATUS_FONTS.includes(fontRaw)
+    ? fontRaw
+    : "SANS_SERIF";
 
-  let baseTitle = stripWhatsAppAsterisks(raw.titulo || fallback.titulo || `${producto} - Estado IA`)
+  let baseTitle = stripWhatsAppAsterisks(
+    raw.titulo || fallback.titulo || `${producto} - Estado IA`,
+  )
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 80);
   if (!baseTitle) baseTitle = `${producto} - Promo IA`;
 
   const existingLower = new Set(
-    (existingTitles || []).map((t) => String(t || "").trim().toLowerCase()),
+    (existingTitles || []).map((t) =>
+      String(t || "")
+        .trim()
+        .toLowerCase(),
+    ),
   );
   let titulo = baseTitle;
   if (existingLower.has(titulo.toLowerCase())) {
@@ -175,7 +186,9 @@ export async function generateAiWhatsAppStatus({
 } = {}) {
   const prodObjetivo = producto ? normalizeProductName(producto) : "";
   const catObjetivo =
-    categoria === "testimonio" || categoria === "promocional_texto" ? categoria : "";
+    categoria === "testimonio" || categoria === "promocional_texto"
+      ? categoria
+      : "";
 
   const userLines = [
     "Crea 1 nuevo Estado de WhatsApp original y atractivo.",
@@ -187,11 +200,18 @@ export async function generateAiWhatsAppStatus({
     instrucciones ? `Instrucciones adicionales: ${instrucciones}` : "",
   ].filter(Boolean);
 
-  if (Array.isArray(testimoniosReales) && testimoniosReales.length > 0 && (!catObjetivo || catObjetivo === "testimonio")) {
+  if (
+    Array.isArray(testimoniosReales) &&
+    testimoniosReales.length > 0 &&
+    (!catObjetivo || catObjetivo === "testimonio")
+  ) {
     userLines.push(
       `Testimonios reales de clientes disponibles para inspirarte (puedes usar uno si aplica): ${testimoniosReales
         .slice(0, 4)
-        .map((t) => `[${t.sistema}] ${t.nombre_empresa || "Cliente"}: "${t.mensaje}"`)
+        .map(
+          (t) =>
+            `[${t.sistema}] ${t.nombre_empresa || "Cliente"}: "${t.mensaje}"`,
+        )
         .join(" | ")}`,
     );
   }

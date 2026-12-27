@@ -1,11 +1,3 @@
-// =============================================================================
-// Edge Function: publicar-estados-whatsapp
-// Publica automáticamente estados promocionales de SoftCreate POS y SoftBook
-// vía Green API (sendTextStatus / sendMediaStatus), rotando inteligentemente
-// textos, testimonios, imágenes y videos, creando nuevos estados originales
-// con IA (Gemini + respaldo Groq) y respetando estrictamente el límite 100/mes.
-// =============================================================================
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { obtenerFechaColombia } from "../_shared/billing_engine.js";
@@ -43,7 +35,8 @@ function buildAiRouter(dbCfg: any) {
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS")
+    return new Response("ok", { headers: corsHeaders });
 
   try {
     let body: any = {};
@@ -66,12 +59,15 @@ serve(async (req) => {
       MAX_ESTADOS_POR_MES,
       Number(dbCfg.estados_limite_mensual || MAX_ESTADOS_POR_MES),
     );
-    const ahora = body?.fecha_simulada ? new Date(String(body.fecha_simulada)) : new Date();
+    const ahora = body?.fecha_simulada
+      ? new Date(String(body.fecha_simulada))
+      : new Date();
     const co = obtenerFechaColombia(ahora);
     const dryRun = Boolean(body?.dry_run || body?.simular);
-    const action = String(body?.action || "publicar").trim().toLowerCase();
+    const action = String(body?.action || "publicar")
+      .trim()
+      .toLowerCase();
 
-    // Acción 1: Listar banco + cuota mensual
     if (action === "listar" || req.method === "GET") {
       const [{ data: banco }, { data: historial }] = await Promise.all([
         supabase
@@ -85,7 +81,9 @@ serve(async (req) => {
           .eq("mes_clave", co.mesClave)
           .order("publicado_at", { ascending: false }),
       ]);
-      const enviados = (historial || []).filter((h: any) => h.estado_envio === "enviado");
+      const enviados = (historial || []).filter(
+        (h: any) => h.estado_envio === "enviado",
+      );
       return json({
         ok: true,
         mesClave: co.mesClave,
@@ -99,7 +97,6 @@ serve(async (req) => {
       });
     }
 
-    // Acción 2: Agregar un nuevo estado manual (texto, testimonio, imagen o video)
     if (action === "agregar") {
       const titulo = String(body?.titulo || "").trim();
       const producto = String(body?.producto || "SoftCreate POS").trim();
@@ -111,7 +108,8 @@ serve(async (req) => {
       let mediaPublicUrl = String(body?.media_public_url || "").trim();
       const mediaFilename = String(body?.media_filename || "").trim();
 
-      if (!titulo) return json({ error: "El campo titulo es obligatorio" }, 400);
+      if (!titulo)
+        return json({ error: "El campo titulo es obligatorio" }, 400);
       if (mediaStoragePath && !mediaPublicUrl) {
         const { data: pub } = supabase.storage
           .from("estados-whatsapp")
@@ -140,7 +138,6 @@ serve(async (req) => {
       return json({ ok: true, created });
     }
 
-    // Acción 3: Generar un estado nuevo con IA (y opcionalmente publicarlo de inmediato)
     if (action === "generar_con_ia" || action === "generar_y_publicar") {
       const publicarAhora =
         action === "generar_y_publicar"
@@ -149,7 +146,10 @@ serve(async (req) => {
 
       const [{ data: banco }, { data: historialMes }, { data: testimonios }] =
         await Promise.all([
-          supabase.from("whatsapp_estados_banco").select("id, titulo, texto, producto, categoria").order("id", { ascending: true }),
+          supabase
+            .from("whatsapp_estados_banco")
+            .select("id, titulo, texto, producto, categoria")
+            .order("id", { ascending: true }),
           supabase
             .from("whatsapp_estados_historial")
             .select("*")
@@ -187,7 +187,9 @@ serve(async (req) => {
         tema: body?.tema || "",
         instrucciones: body?.instrucciones || "",
         titulosExistentes: (banco || []).map((b: any) => b.titulo),
-        textosRecientes: (historialMes || []).map((h: any) => h.contenido_enviado),
+        textosRecientes: (historialMes || []).map(
+          (h: any) => h.contenido_enviado,
+        ),
         testimoniosReales: testimonios || [],
       });
 
@@ -237,7 +239,9 @@ serve(async (req) => {
         mockLog,
       });
 
-      const participants = Array.isArray(body?.participants) ? body.participants : [];
+      const participants = Array.isArray(body?.participants)
+        ? body.participants
+        : [];
       const sendRes = await greenClient.sendTextStatus({
         message: itemGuardado.texto,
         backgroundColor: itemGuardado.color_fondo || "#111827",
@@ -276,7 +280,8 @@ serve(async (req) => {
         simulado: dryRun,
         mesClave: co.mesClave,
         publicadosMesAntes: enviadosMes.length,
-        publicadosMesDespues: sendRes.ok && !dryRun ? enviadosMes.length + 1 : enviadosMes.length,
+        publicadosMesDespues:
+          sendRes.ok && !dryRun ? enviadosMes.length + 1 : enviadosMes.length,
         limiteMensual,
         selected: {
           id: itemGuardado.id,
@@ -292,9 +297,12 @@ serve(async (req) => {
       });
     }
 
-    // Acción 4 (default): Publicar siguiente estado (rotación inteligente + auto-creación IA + límite 100/mes)
     if (dbCfg.estados_activos === false && !body?.forzar) {
-      return json({ ok: true, skipped: true, reason: "ESTADOS_PAUSADOS_EN_CONFIG" });
+      return json({
+        ok: true,
+        skipped: true,
+        reason: "ESTADOS_PAUSADOS_EN_CONFIG",
+      });
     }
 
     const [{ data: banco, error: bErr }, { data: historialMes, error: hErr }] =
@@ -314,9 +322,12 @@ serve(async (req) => {
     if (bErr) throw bErr;
     if (hErr) throw hErr;
 
-    // Resolver media_public_url automáticamente para ítems subidos al bucket estados-whatsapp
     const bancoNormalizado = (banco || []).map((item: any) => {
-      if ((item.categoria === "imagen" || item.categoria === "video") && !item.media_public_url && item.media_storage_path) {
+      if (
+        (item.categoria === "imagen" || item.categoria === "video") &&
+        !item.media_public_url &&
+        item.media_storage_path
+      ) {
         const { data: pub } = supabase.storage
           .from("estados-whatsapp")
           .getPublicUrl(item.media_storage_path);
@@ -355,7 +366,6 @@ serve(async (req) => {
     let createdByAi = false;
     let aiProviderUsed: string | null = null;
 
-    // Permitir elegir un estado específico por ID si se solicitó
     if (body?.id_estado) {
       const found = bancoNormalizado.find(
         (b: any) => Number(b.id) === Number(body.id_estado),
@@ -366,11 +376,11 @@ serve(async (req) => {
       !dbCfg.ai_paused_by_credit_alert &&
       (Boolean(body?.crear_con_ia) ||
         (!dryRun &&
-          (bancoNormalizado.every((b: any) => Number(b.veces_publicado || 0) > 0) ||
+          (bancoNormalizado.every(
+            (b: any) => Number(b.veces_publicado || 0) > 0,
+          ) ||
             (decision.publicadosMes > 0 && decision.publicadosMes % 3 === 0))))
     ) {
-      // Auto-crear un estado fresco con IA periódicamente o cuando el banco ya dio una vuelta completa,
-      // con respaldo silencioso al ítem seleccionado del banco si la IA no responde.
       try {
         const lastProd = historialMes?.[0]?.producto || "";
         const nextProd =
@@ -394,7 +404,9 @@ serve(async (req) => {
           tema: body?.tema || "",
           instrucciones: body?.instrucciones || "",
           titulosExistentes: bancoNormalizado.map((b: any) => b.titulo),
-          textosRecientes: (historialMes || []).map((h: any) => h.contenido_enviado),
+          textosRecientes: (historialMes || []).map(
+            (h: any) => h.contenido_enviado,
+          ),
           testimoniosReales: testimonios || [],
         });
 
@@ -421,7 +433,6 @@ serve(async (req) => {
           item = { id: null, ...generado, veces_publicado: 0 };
         }
       } catch {
-        // Fallback seguro: publicar el ítem elegido por selectNextWhatsAppStatus
         createdByAi = false;
       }
     }
@@ -436,14 +447,18 @@ serve(async (req) => {
       mockLog,
     });
 
-    const participants = Array.isArray(body?.participants) ? body.participants : [];
+    const participants = Array.isArray(body?.participants)
+      ? body.participants
+      : [];
     let sendRes: any;
 
     if (item.categoria === "imagen" || item.categoria === "video") {
       const fileName =
         item.media_filename ||
         item.media_storage_path?.split("/").pop() ||
-        (item.categoria === "video" ? "estado_softcreate.mp4" : "estado_softcreate.jpg");
+        (item.categoria === "video"
+          ? "estado_softcreate.mp4"
+          : "estado_softcreate.jpg");
       sendRes = await greenClient.sendMediaStatus({
         urlFile: item.media_public_url,
         fileName,
@@ -492,7 +507,10 @@ serve(async (req) => {
       simulado: dryRun,
       mesClave: co.mesClave,
       publicadosMesAntes: decision.publicadosMes,
-      publicadosMesDespues: sendRes.ok && !dryRun ? decision.publicadosMes + 1 : decision.publicadosMes,
+      publicadosMesDespues:
+        sendRes.ok && !dryRun
+          ? decision.publicadosMes + 1
+          : decision.publicadosMes,
       limiteMensual,
       selected: {
         id: item.id,

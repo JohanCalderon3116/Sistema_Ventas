@@ -9,16 +9,17 @@ import { ModalChristmasCardShell } from "../../../christmas";
 export const PantallaCobro = () => {
   const { setStatePantallaCobro, tipocobro } = useVentasStore();
   const ingresoCobroRef = useRef();
-  const enviandoRef = useRef(false); 
+  const enviandoRef = useRef(false);
   const { detalleventa } = useDetalleVentasStore();
 
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key !== "Enter") return;
+      if (event.defaultPrevented) return;
       event.preventDefault();
 
-      if (event.repeat) return; 
-      if (enviandoRef.current) return; 
+      if (event.repeat) return;
+      if (enviandoRef.current) return;
 
       if (ingresoCobroRef.current) {
         enviandoRef.current = true;

@@ -41,7 +41,10 @@ export const MetodosPagoTemplate = () => {
         ></RegistrarMetodosPago>
       )}
       <section className="area1">
-        <PageHeaderHolidayBadge moduleKey="metodospago" label="Pagos Temporada" />
+        <PageHeaderHolidayBadge
+          moduleKey="metodospago"
+          label="Pagos Temporada"
+        />
         <Title>Métodos de pago</Title>{" "}
         <Btn1
           funcion={nuevoRegistro}

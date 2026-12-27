@@ -7,10 +7,6 @@ const gentleTwinkle = keyframes`
   50% { opacity: 1; transform: scale(1.12) rotate(12deg); }
 `;
 
-/**
- * Discreet "Navidad 2026" visual edition badge rendered ONLY on the Login screen
- * when the Christmas season is active. Keeps neutral SoftCreate surfaces intact.
- */
 export function ChristmasLoginBadge() {
   const { isChristmasActive, calendar, phase, isDark, shouldAnimate } =
     useChristmas();
@@ -72,13 +68,10 @@ const BadgePill = styled.span`
   background: ${({ $isDark }) =>
     $isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(17, 17, 17, 0.04)"};
   border: 1px solid
-    ${({ $isDark, $accent }) =>
-      $isDark ? `${$accent}45` : `${$accent}38`};
+    ${({ $isDark, $accent }) => ($isDark ? `${$accent}45` : `${$accent}38`)};
   color: ${({ $isDark }) => ($isDark ? "#E4E4E7" : "#27272A")};
   box-shadow: ${({ $isDark, $accent }) =>
-    $isDark
-      ? `0 0 14px -4px ${$accent}40`
-      : `0 2px 10px -4px ${$accent}28`};
+    $isDark ? `0 0 14px -4px ${$accent}40` : `0 2px 10px -4px ${$accent}28`};
 
   .edition {
     font-weight: 700;

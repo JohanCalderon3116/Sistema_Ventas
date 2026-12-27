@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// =============================================================================
-// Envía el mensaje oficial de presentación de Verónica (Vero) vía Green API
-// únicamente a las 4 empresas activas confirmadas + copia al Ing. Johan Calderón.
-// Por seguridad requiere --enviar para despachar mensajes reales; sin bandera
-// ejecuta en modo --dry-run.
-// =============================================================================
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,11 +22,36 @@ function loadEnv() {
 }
 
 const DESTINATARIOS = [
-  { id: 3583, nombre: "Tienda Adry", telefono: "3233150970", esCopiaOwner: false },
-  { id: 4572, nombre: "Cafeteria Aromas de mi tierra", telefono: "3137486741", esCopiaOwner: false },
-  { id: 7044, nombre: "SURTITODO EL BARCO", telefono: "3147706238", esCopiaOwner: false },
-  { id: 7382, nombre: "The Gloss Club LM", telefono: "3146401606", esCopiaOwner: false },
-  { id: 0, nombre: "Ing. Johan Calderón (Copia de verificación)", telefono: "3116025328", esCopiaOwner: true },
+  {
+    id: 3583,
+    nombre: "Tienda Adry",
+    telefono: "3233150970",
+    esCopiaOwner: false,
+  },
+  {
+    id: 4572,
+    nombre: "Cafeteria Aromas de mi tierra",
+    telefono: "3137486741",
+    esCopiaOwner: false,
+  },
+  {
+    id: 7044,
+    nombre: "SURTITODO EL BARCO",
+    telefono: "3147706238",
+    esCopiaOwner: false,
+  },
+  {
+    id: 7382,
+    nombre: "The Gloss Club LM",
+    telefono: "3146401606",
+    esCopiaOwner: false,
+  },
+  {
+    id: 0,
+    nombre: "Ing. Johan Calderón (Copia de verificación)",
+    telefono: "3116025328",
+    esCopiaOwner: true,
+  },
 ];
 
 function construirMensajePresentacion(dest) {
@@ -71,7 +89,11 @@ async function main() {
     mockLog,
   });
 
-  console.log(realSend ? "🚀 MODO REAL: Enviando presentación de Verónica..." : "🧪 MODO DRY-RUN: Simulando envíos...");
+  console.log(
+    realSend
+      ? "🚀 MODO REAL: Enviando presentación de Verónica..."
+      : "🧪 MODO DRY-RUN: Simulando envíos...",
+  );
 
   const resultados = [];
   for (const dest of DESTINATARIOS) {
@@ -88,13 +110,21 @@ async function main() {
       idMessage: res.idMessage || null,
       error: res.error || null,
     });
-    console.log(`${res.ok ? "✅" : "❌"} ${dest.nombre} (${dest.telefono}) -> ${res.idMessage || res.error}`);
+    console.log(
+      `${res.ok ? "✅" : "❌"} ${dest.nombre} (${dest.telefono}) -> ${res.idMessage || res.error}`,
+    );
     if (realSend) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   }
 
-  console.log(JSON.stringify({ mode: realSend ? "REAL" : "DRY_RUN", resultados }, null, 2));
+  console.log(
+    JSON.stringify(
+      { mode: realSend ? "REAL" : "DRY_RUN", resultados },
+      null,
+      2,
+    ),
+  );
 }
 
 main().catch((err) => {

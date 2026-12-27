@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { Icono } from "../../index";
+
 export function BtnLink({
   funcion,
   titulo,
@@ -21,7 +22,8 @@ export function BtnLink({
       $color={color}
       type="submit"
       $bgcolor={bgcolor}
-      href={url} target="_blank"
+      href={url}
+      target="_blank"
       $border={border}
       $decorador={decorador}
       $height={height}
@@ -33,11 +35,7 @@ export function BtnLink({
             <img src={imagen} />
           </ContentImagen>
         )}
-        {titulo && (
-          
-            <span className="btn">{titulo}</span>
-       
-        )}
+        {titulo && <span className="btn">{titulo}</span>}
       </section>
     </Container>
   );
@@ -63,7 +61,7 @@ const Container = styled.a`
   overflow: hidden;
   text-decoration: none;
   color: ${(props) => props.$color} !important;
- 
+
   &::before {
     content: "";
     display: ${(props) => props.$decorador};

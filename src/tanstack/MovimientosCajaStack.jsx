@@ -9,6 +9,7 @@ import { useCerrarSesion } from "../hooks/useCerrarSesion";
 import { useEmpresaStore } from "../store/EmpresaStore";
 import { abrirCaja } from "../components/atomos/AbrirCajaImpresora";
 import { EnviarReporteCierreCajaCorreo } from "../supabase/crudCierresCaja";
+import { esMetodoEfectivo } from "./AnticiposStack";
 
 export const useInsertarIngresosSalidasCajasMutationStack = (
   reset,
@@ -33,10 +34,12 @@ export const useInsertarIngresosSalidasCajasMutationStack = (
       id_cierre_caja: dataCierreCaja?.id,
     };
     await insertarMovcaja(pmovcaja);
-    try {
-      await abrirCaja();
-    } catch (e) {
-      console.error(e);
+    if (esMetodoEfectivo(selectMetodo?.nombre)) {
+      try {
+        await abrirCaja();
+      } catch (e) {
+        console.error(e);
+      }
     }
   };
 
@@ -52,10 +55,16 @@ export const useInsertarIngresosSalidasCajasMutationStack = (
         queryKey: ["mostrar detalle efectivo sin ventas movCaja"],
       });
       queryClient.invalidateQueries({
+        queryKey: ["mostrar movimientos no venta otros metodos cierre"],
+      });
+      queryClient.invalidateQueries({
         queryKey: ["mostrar ventas metodoPago movCaja"],
       });
       queryClient.invalidateQueries({
         queryKey: ["mostrar movimientos caja por fecha"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["mostrar movimientos caja live"],
       });
       if (onImprimir) {
         try {
@@ -97,6 +106,22 @@ export const useMostrarDetalleEfectivoSinVentasMovCajasQueryStack = () => {
     ],
     queryFn: () =>
       mostrarDetalleEfectivoSinVentasMovCierreCaja({
+        _id_cierre_caja: dataCierreCaja?.id,
+      }),
+    enabled: !!dataCierreCaja?.id,
+    retry: 1,
+  });
+};
+export const useMostrarMovimientosNoVentaOtrosMetodosCierreQueryStack = () => {
+  const { dataCierreCaja } = useCierreCajaStore();
+  const { mostrarMovimientosNoVentaOtrosMetodosCierre } = useMovCajaStore();
+  return useQuery({
+    queryKey: [
+      "mostrar movimientos no venta otros metodos cierre",
+      dataCierreCaja?.id,
+    ],
+    queryFn: () =>
+      mostrarMovimientosNoVentaOtrosMetodosCierre({
         _id_cierre_caja: dataCierreCaja?.id,
       }),
     enabled: !!dataCierreCaja?.id,
@@ -152,7 +177,10 @@ export const useTerminarTurnoMutationStack = (diferencia, reset) => {
         diferencia_efectivo: p.diferencia_efectivo,
       });
     } catch (errorCorreo) {
-      console.error("Error enviando reporte PDF de cierre de caja:", errorCorreo);
+      console.error(
+        "Error enviando reporte PDF de cierre de caja:",
+        errorCorreo,
+      );
     }
   };
   return useMutation({

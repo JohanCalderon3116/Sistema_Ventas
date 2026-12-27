@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "impresoras";
 
 export async function EditarImpresoras(p) {

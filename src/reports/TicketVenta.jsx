@@ -9,8 +9,6 @@ import writtenNumber from "written-number";
 
 writtenNumber.defaults.lang = "es";
 
-// Ancho nominal de rollo térmico de 80mm (72.0 mm = 204.09 pt)
-// Márgenes asimétricos seguros para evitar corte a la derecha en impresoras POS-80C
 const ANCHO_PAGINA = 204.09;
 const MARGEN_IZQ = 6;
 const MARGEN_DER = 18;
@@ -32,7 +30,7 @@ const formatearDescripcionProducto = (descripcion) => {
     /\s+/g,
     " ",
   );
-  // Evita que una palabra extremadamente larga sin espacios desborde la columna
+
   return texto
     .split(" ")
     .map((palabra) =>
@@ -84,11 +82,31 @@ const TicketVenta = async (output, data) => {
     hayDescuento,
   } = calcularResumenDescuentoTicket(data);
   const vuelto = Number(data?.vuelto) || 0;
+  const montoAnticipoAplicado = Math.max(
+    0,
+    Number(data?.monto_anticipo_aplicado) || 0,
+  );
+  const hayAnticipo = montoAnticipoAplicado > 0;
+  const saldoPagadoHoy = Math.max(
+    0,
+    Math.round((montoTotal - montoAnticipoAplicado + Number.EPSILON) * 100) /
+      100,
+  );
 
   const filasPago = () => {
     const filas = [];
     const tipoPago = limpiarTexto(data?.tipo_de_pago, "EFECTIVO");
     const tipoUpper = ConvertirMayusculas(tipoPago);
+
+    if (hayAnticipo) {
+      filas.push([
+        { text: "ANTICIPO APLICADO", style: "tPagoLabel" },
+        {
+          text: `${FormatearNumeroDinero(montoAnticipoAplicado, "COP", "CO")}`,
+          style: "tPagoValue",
+        },
+      ]);
+    }
 
     if (Array.isArray(data?.formas_pago) && data.formas_pago.length > 0) {
       if (data.formas_pago.length > 1) {
@@ -109,14 +127,22 @@ const TicketVenta = async (output, data) => {
           },
         ]);
       });
-    } else {
+    } else if (saldoPagadoHoy > 0) {
       filas.push([
         {
           text: tipoUpper,
           style: "tPagoLabel",
         },
         {
-          text: `${FormatearNumeroDinero(montoTotal, "COP", "CO")}`,
+          text: `${FormatearNumeroDinero(saldoPagadoHoy, "COP", "CO")}`,
+          style: "tPagoValue",
+        },
+      ]);
+    } else if (hayAnticipo) {
+      filas.push([
+        { text: "SALDO PAGADO HOY", style: "tPagoLabel" },
+        {
+          text: `${FormatearNumeroDinero(0, "COP", "CO")}`,
           style: "tPagoValue",
         },
       ]);
@@ -276,7 +302,7 @@ const TicketVenta = async (output, data) => {
     ],
     [
       {
-        text: "TOTAL A PAGAR",
+        text: hayAnticipo ? "TOTAL DE LA VENTA" : "TOTAL A PAGAR",
         style: "tTotalLabelGrande",
         margin: [0, 2, 0, 0],
       },
@@ -286,10 +312,35 @@ const TicketVenta = async (output, data) => {
         margin: [0, 2, 0, 0],
       },
     ],
+    ...(hayAnticipo
+      ? [
+          [
+            {
+              text: "ANTICIPO APLICADO",
+              style: "tTotalLabel",
+            },
+            {
+              text: `- ${FormatearNumeroDinero(montoAnticipoAplicado, "COP", "CO")}`,
+              style: "tTotalValue",
+            },
+          ],
+          [
+            {
+              text: "SALDO PAGADO HOY",
+              style: "tTotalLabelGrande",
+              margin: [0, 2, 0, 0],
+            },
+            {
+              text: `${FormatearNumeroDinero(saldoPagadoHoy, "COP", "CO")}`,
+              style: "tTotalValueGrande",
+              margin: [0, 2, 0, 0],
+            },
+          ],
+        ]
+      : []),
   ];
 
   const content = [
-    // Encabezado con Logo y Datos de la Empresa
     ...(logoempresa
       ? [
           {
@@ -311,7 +362,6 @@ const TicketVenta = async (output, data) => {
       margin: [0, 0, 0, idx === datosEmpresaSubtitulo.length - 1 ? 4 : 0.5],
     })),
 
-    // Recuadro del Comprobante
     {
       table: {
         widths: ["*"],
@@ -348,7 +398,6 @@ const TicketVenta = async (output, data) => {
       margin: [0, 0, 0, 4],
     },
 
-    // Datos de la Venta y Cliente
     {
       table: {
         widths: [46, "*"],
@@ -422,7 +471,6 @@ const TicketVenta = async (output, data) => {
       margin: [0, 0, 0, 3],
     },
 
-    // Tabla de Productos (en MAYÚSCULAS y con control de desbordamiento)
     {
       table: {
         widths: [18, "*", 38, 42],
@@ -451,7 +499,6 @@ const TicketVenta = async (output, data) => {
       },
     },
 
-    // Bloque de Totales y Forma de Pago (unbreakable para no partirse entre páginas)
     {
       unbreakable: true,
       stack: [
@@ -500,7 +547,6 @@ const TicketVenta = async (output, data) => {
       ],
     },
 
-    // Pie de Página y Código QR compacto
     {
       unbreakable: true,
       stack: [

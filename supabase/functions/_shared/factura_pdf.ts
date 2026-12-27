@@ -1,8 +1,3 @@
-// =============================================================================
-// Generador oficial de Facturas PDF de SoftCreate POS (con desglose transparente
-// del Índice de Consumo 0-100%, soporte de planes y sello oficial "PAGADO").
-// =============================================================================
-
 import { PDFDocument, rgb, StandardFonts, degrees } from "npm:pdf-lib";
 import { SOFTCREATE_LOGO_PNG_BASE64 } from "../enviar-facturas/logo.ts";
 import {
@@ -70,7 +65,7 @@ export async function buildFacturaSoftCreatePdf(
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
   const MARGIN_X = 40;
-  const CONTENT_W = PAGE_W - MARGIN_X * 2; // 515.28
+  const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
   const page = pdfDoc.addPage([PAGE_W, PAGE_H]);
 
@@ -110,7 +105,6 @@ export async function buildFacturaSoftCreatePdf(
     PLANES_SUSCRIPCION.mensual;
   const nequiDestino = input.nequiDestino || "3116025328";
 
-  // Barra superior
   page.drawRectangle({
     x: 0,
     y: PAGE_H - 8,
@@ -119,7 +113,6 @@ export async function buildFacturaSoftCreatePdf(
     color: isPaid || input.esMesGratis ? cGreen : cDark,
   });
 
-  // 1. CABECERA
   page.drawImage(logoImage, {
     x: MARGIN_X,
     y: PAGE_H - 58,
@@ -170,7 +163,8 @@ export async function buildFacturaSoftCreatePdf(
   const badgeBrd = isPaid || input.esMesGratis ? cGreenBorder : cBlueBorder;
   const badgeFg = isPaid || input.esMesGratis ? cGreen : cBlue;
 
-  const pillW = fontBold.widthOfTextAtSize(sanitizePdfText(badgeLabel), 7.6) + 18;
+  const pillW =
+    fontBold.widthOfTextAtSize(sanitizePdfText(badgeLabel), 7.6) + 18;
   const pillX = PAGE_W - MARGIN_X - pillW;
   const pillY = PAGE_H - 74;
 
@@ -200,7 +194,6 @@ export async function buildFacturaSoftCreatePdf(
 
   let y = PAGE_H - 102;
 
-  // 2. DATOS DEL CLIENTE Y DEL CICLO
   const infoH = 74;
   const infoBottom = y - infoH;
   page.drawRectangle({
@@ -234,13 +227,16 @@ export async function buildFacturaSoftCreatePdf(
     `NIT / ID Fiscal: ${sanitizePdfText(input.empresaIdFiscal && input.empresaIdFiscal !== "-" ? input.empresaIdFiscal : "Consumidor Final")}`,
     { x: col1X, y: y - 47, size: 8.5, font: fontNormal, color: cSlate700 },
   );
-  page.drawText(`Correo: ${sanitizePdfText(input.empresaCorreo || "No registrado")}`, {
-    x: col1X,
-    y: y - 61,
-    size: 8.3,
-    font: fontNormal,
-    color: cSlate500,
-  });
+  page.drawText(
+    `Correo: ${sanitizePdfText(input.empresaCorreo || "No registrado")}`,
+    {
+      x: col1X,
+      y: y - 61,
+      size: 8.3,
+      font: fontNormal,
+      color: cSlate500,
+    },
+  );
 
   page.drawText("DETALLES DEL CICLO (20 A 20):", {
     x: col2X,
@@ -250,7 +246,12 @@ export async function buildFacturaSoftCreatePdf(
     color: cBlue,
   });
 
-  const drawDetailRow = (rowY: number, label: string, val: string, color = cDark) => {
+  const drawDetailRow = (
+    rowY: number,
+    label: string,
+    val: string,
+    color = cDark,
+  ) => {
     page.drawText(sanitizePdfText(label), {
       x: col2X,
       y: rowY,
@@ -286,18 +287,23 @@ export async function buildFacturaSoftCreatePdf(
 
   y = infoBottom - 18;
 
-  // 3. TABLA TRANSPARENTE DEL ÍNDICE DE CONSUMO (O RESUMEN DE TRANSICIÓN DIC 20)
   const desglose = input.desglose || {};
-  const indicadores = Array.isArray(desglose.indicadores) ? desglose.indicadores : [];
+  const indicadores = Array.isArray(desglose.indicadores)
+    ? desglose.indicadores
+    : [];
   const indicePct = desglose.indicePct ?? 0;
   const esTransicionLegacy =
-    desglose.metodo_calculo === "transicion_dic20_legacy" || indicadores.length === 0;
+    desglose.metodo_calculo === "transicion_dic20_legacy" ||
+    indicadores.length === 0;
 
   if (esTransicionLegacy) {
-    page.drawText(
-      "RESUMEN DE ACTIVIDAD FACTURADA EN EL CORTE DEL 20/12/2026",
-      { x: MARGIN_X, y, size: 9.5, font: fontBold, color: cDark },
-    );
+    page.drawText("RESUMEN DE ACTIVIDAD FACTURADA EN EL CORTE DEL 20/12/2026", {
+      x: MARGIN_X,
+      y,
+      size: 9.5,
+      font: fontBold,
+      color: cDark,
+    });
     y -= 8;
     const legacyH = 66;
     page.drawRectangle({
@@ -352,11 +358,42 @@ export async function buildFacturaSoftCreatePdf(
       height: thH,
       color: cDark,
     });
-    page.drawText("INDICADOR", { x: MARGIN_X + 10, y: y - 14, size: 7.8, font: fontBold, color: cWhite });
-    page.drawText("USO MEDIDO", { x: MARGIN_X + 165, y: y - 14, size: 7.8, font: fontBold, color: cWhite });
-    page.drawText("ESTÁNDAR (100%)", { x: MARGIN_X + 278, y: y - 14, size: 7.8, font: fontBold, color: cWhite });
-    page.drawText("PESO", { x: MARGIN_X + 402, y: y - 14, size: 7.8, font: fontBold, color: cWhite });
-    drawRightText("APORTE", MARGIN_X + CONTENT_W - 10, y - 14, 7.8, fontBold, cWhite);
+    page.drawText("INDICADOR", {
+      x: MARGIN_X + 10,
+      y: y - 14,
+      size: 7.8,
+      font: fontBold,
+      color: cWhite,
+    });
+    page.drawText("USO MEDIDO", {
+      x: MARGIN_X + 165,
+      y: y - 14,
+      size: 7.8,
+      font: fontBold,
+      color: cWhite,
+    });
+    page.drawText("ESTÁNDAR (100%)", {
+      x: MARGIN_X + 278,
+      y: y - 14,
+      size: 7.8,
+      font: fontBold,
+      color: cWhite,
+    });
+    page.drawText("PESO", {
+      x: MARGIN_X + 402,
+      y: y - 14,
+      size: 7.8,
+      font: fontBold,
+      color: cWhite,
+    });
+    drawRightText(
+      "APORTE",
+      MARGIN_X + CONTENT_W - 10,
+      y - 14,
+      7.8,
+      fontBold,
+      cWhite,
+    );
     y -= thH;
 
     const indRowH = 20;
@@ -415,7 +452,6 @@ export async function buildFacturaSoftCreatePdf(
       y = rBottom;
     });
 
-    // Barra resumen fórmula
     const formulaH = 24;
     page.drawRectangle({
       x: MARGIN_X,
@@ -441,7 +477,6 @@ export async function buildFacturaSoftCreatePdf(
     y -= formulaH + 18;
   }
 
-  // 4. LIQUIDACIÓN DEL SERVICIO
   page.drawText("DETALLE DE LIQUIDACIÓN", {
     x: MARGIN_X,
     y,
@@ -458,15 +493,33 @@ export async function buildFacturaSoftCreatePdf(
     height: 22,
     color: cDark,
   });
-  page.drawText("CONCEPTO", { x: MARGIN_X + 12, y: y - 14.5, size: 8, font: fontBold, color: cWhite });
-  page.drawText("COBERTURA", { x: MARGIN_X + 325, y: y - 14.5, size: 8, font: fontBold, color: cWhite });
-  drawRightText("VALOR", MARGIN_X + CONTENT_W - 12, y - 14.5, 8, fontBold, cWhite);
+  page.drawText("CONCEPTO", {
+    x: MARGIN_X + 12,
+    y: y - 14.5,
+    size: 8,
+    font: fontBold,
+    color: cWhite,
+  });
+  page.drawText("COBERTURA", {
+    x: MARGIN_X + 325,
+    y: y - 14.5,
+    size: 8,
+    font: fontBold,
+    color: cWhite,
+  });
+  drawRightText(
+    "VALOR",
+    MARGIN_X + CONTENT_W - 12,
+    y - 14.5,
+    8,
+    fontBold,
+    cWhite,
+  );
   y -= 22;
 
-  const subtotalBruto =
-    input.esMesGratis
-      ? input.tarifaMensualCop
-      : input.tarifaMensualCop * (planInfo.meses || 1);
+  const subtotalBruto = input.esMesGratis
+    ? input.tarifaMensualCop
+    : input.tarifaMensualCop * (planInfo.meses || 1);
 
   const r1H = 34;
   page.drawRectangle({
@@ -489,11 +542,23 @@ export async function buildFacturaSoftCreatePdf(
     sanitizePdfText(
       `Tarifa mensual calculada M = ${formatCOP(input.tarifaMensualCop)} COP (${desglose.nivelFlujo || "Estándar"})`,
     ),
-    { x: MARGIN_X + 12, y: y - 26, size: 7.9, font: fontNormal, color: cSlate500 },
+    {
+      x: MARGIN_X + 12,
+      y: y - 26,
+      size: 7.9,
+      font: fontNormal,
+      color: cSlate500,
+    },
   );
   page.drawText(
     sanitizePdfText(input.esMesGratis ? "1 Mes" : `${planInfo.meses} Mes(es)`),
-    { x: MARGIN_X + 325, y: y - 20, size: 8.8, font: fontNormal, color: cSlate700 },
+    {
+      x: MARGIN_X + 325,
+      y: y - 20,
+      size: 8.8,
+      font: fontNormal,
+      color: cSlate700,
+    },
   );
   drawRightText(
     `${formatCOP(subtotalBruto)} COP`,
@@ -554,7 +619,6 @@ export async function buildFacturaSoftCreatePdf(
     y -= r2H;
   }
 
-  // Caja Total
   const totH = 36;
   page.drawRectangle({
     x: MARGIN_X,
@@ -589,7 +653,6 @@ export async function buildFacturaSoftCreatePdf(
   );
   y -= totH + 16;
 
-  // 5. BLOQUE INFORMATIVO / MEDIOS DE PAGO
   const boxH = 74;
   page.drawRectangle({
     x: MARGIN_X,
@@ -613,13 +676,25 @@ export async function buildFacturaSoftCreatePdf(
       sanitizePdfText(
         `- Método confirmado: ${input.metodoPago || "Nequi"}   |   Fecha de confirmación: ${input.fechaPagoStr || input.fechaEmision}`,
       ),
-      { x: MARGIN_X + 14, y: y - 35, size: 8.6, font: fontNormal, color: cDark },
+      {
+        x: MARGIN_X + 14,
+        y: y - 35,
+        size: 8.6,
+        font: fontNormal,
+        color: cDark,
+      },
     );
     page.drawText(
       sanitizePdfText(
         `- Referencia registrada: ${input.referenciaPago || "Validada por SoftCreate"}`,
       ),
-      { x: MARGIN_X + 14, y: y - 50, size: 8.6, font: fontNormal, color: cDark },
+      {
+        x: MARGIN_X + 14,
+        y: y - 50,
+        size: 8.6,
+        font: fontNormal,
+        color: cDark,
+      },
     );
     page.drawText(
       "Gracias por tu pago oportuno. No recibirás más recordatorios para este período.",
@@ -635,15 +710,33 @@ export async function buildFacturaSoftCreatePdf(
     });
     page.drawText(
       "- Factura informativa: NO debes realizar ningún pago en este corte.",
-      { x: MARGIN_X + 14, y: y - 35, size: 8.5, font: fontNormal, color: cDark },
+      {
+        x: MARGIN_X + 14,
+        y: y - 35,
+        size: 8.5,
+        font: fontNormal,
+        color: cDark,
+      },
     );
     page.drawText(
       "- Planes disponibles tras el mes gratis: Trimestral (-5%), Semestral (-10%) y Anual (-16,7%).",
-      { x: MARGIN_X + 14, y: y - 50, size: 8.5, font: fontNormal, color: cDark },
+      {
+        x: MARGIN_X + 14,
+        y: y - 50,
+        size: 8.5,
+        font: fontNormal,
+        color: cDark,
+      },
     );
     page.drawText(
       "- Escríbele a Verónica (Vero) al WhatsApp 316 351 1784 para resolver dudas o elegir tu plan.",
-      { x: MARGIN_X + 14, y: y - 64, size: 8.3, font: fontNormal, color: cSlate700 },
+      {
+        x: MARGIN_X + 14,
+        y: y - 64,
+        size: 8.3,
+        font: fontNormal,
+        color: cSlate700,
+      },
     );
   } else {
     page.drawText("MEDIOS DE PAGO Y VALIDACIÓN AUTOMÁTICA CON VERÓNICA", {
@@ -660,20 +753,28 @@ export async function buildFacturaSoftCreatePdf(
       font: fontBold,
       color: cSlate700,
     });
-    page.drawText("- Efectivo: Entrega personal (avisa por WhatsApp para confirmación)", {
-      x: MARGIN_X + 14,
-      y: y - 48,
-      size: 8.6,
-      font: fontNormal,
-      color: cSlate700,
-    });
+    page.drawText(
+      "- Efectivo: Entrega personal (avisa por WhatsApp para confirmación)",
+      {
+        x: MARGIN_X + 14,
+        y: y - 48,
+        size: 8.6,
+        font: fontNormal,
+        color: cSlate700,
+      },
+    );
     page.drawText(
       "Envía tu comprobante al WhatsApp de Verónica (316 351 1784) para recibir esta factura con sello PAGADO.",
-      { x: MARGIN_X + 14, y: y - 63, size: 8.1, font: fontNormal, color: cSlate500 },
+      {
+        x: MARGIN_X + 14,
+        y: y - 63,
+        size: 8.1,
+        font: fontNormal,
+        color: cSlate500,
+      },
     );
   }
 
-  // 6. SELLO OFICIAL DIAGONAL "PAGADO" (cuando el pago fue aprobado)
   if (isPaid) {
     const stampX = 338;
     const stampY = 278;
@@ -726,7 +827,6 @@ export async function buildFacturaSoftCreatePdf(
     );
   }
 
-  // Pie de página
   page.drawLine({
     start: { x: MARGIN_X, y: 44 },
     end: { x: PAGE_W - MARGIN_X, y: 44 },

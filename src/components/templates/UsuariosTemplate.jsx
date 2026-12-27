@@ -43,7 +43,10 @@ export const UsuariosTemplate = () => {
         ></RegistrarUsuarios>
       )}
       <section className="area1">
-        <PageHeaderHolidayBadge moduleKey="usuarios" label="Equipo Navidad 2026" />
+        <PageHeaderHolidayBadge
+          moduleKey="usuarios"
+          label="Equipo Navidad 2026"
+        />
         <Title>Usuarios</Title>{" "}
         <Btn1
           funcion={nuevoRegistro}

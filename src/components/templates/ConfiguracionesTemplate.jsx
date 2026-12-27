@@ -41,7 +41,10 @@ export function ConfiguracionesTemplate() {
               <div className="card-content">
                 <div className="card-image">
                   {isChristmasActive ? (
-                    <ConfigModuleHolidayIcon moduleObj={item.modulos} size={118} />
+                    <ConfigModuleHolidayIcon
+                      moduleObj={item.modulos}
+                      size={118}
+                    />
                   ) : (
                     <img src={item.modulos.icono} alt={item.modulos.nombre} />
                   )}
@@ -98,7 +101,9 @@ const Container = styled.div`
     position: relative;
     width: 300px;
     animation: ${fadeUp} 0.35s ease-out both;
-    transition: transform 0.2s ease-out, border-color 0.2s ease-out;
+    transition:
+      transform 0.2s ease-out,
+      border-color 0.2s ease-out;
     &:hover {
       transform: translateY(-2px);
       border-color: rgba(139, 92, 246, 0.35);

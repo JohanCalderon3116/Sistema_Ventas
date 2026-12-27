@@ -60,7 +60,10 @@ export const CreditosTemplate = () => {
       <HistorialCreditoModal></HistorialCreditoModal>
       <TicketModalCredito></TicketModalCredito>
       <section className="area1">
-        <PageHeaderHolidayBadge moduleKey="creditos" label="Gestión de Créditos" />
+        <PageHeaderHolidayBadge
+          moduleKey="creditos"
+          label="Gestión de Créditos"
+        />
         <Title>Créditos</Title>
         <Btn1
           funcion={nuevoRegistro}

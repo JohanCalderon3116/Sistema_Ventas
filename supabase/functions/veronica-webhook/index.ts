@@ -1,15 +1,3 @@
-// =============================================================================
-// Edge Function: veronica-webhook
-// Recibe webhooks de Green API para Verónica (3163511784):
-//  - Ventana de debounce de 8 segundos + agrupación atómica de ráfagas
-//    (si el usuario manda 3 mensajes seguidos, Verónica los une en 1 y responde
-//    una sola vez con coherencia humana).
-//  - Identifica al Ingeniero / Dueño Johan Calderón (3116025328) para hablarle
-//    siempre con respeto ejecutivo ("bien a lo bien") y herramientas admin.
-//  - Identifica empresas/clientes, valida comprobantes con Visión IA + sello
-//    PAGADO, confirma pagos en efectivo, cambia planes y da inducciones.
-// =============================================================================
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import {
@@ -151,11 +139,18 @@ function normalizePaymentMethodForDb(raw: string): {
   }
   return {
     metodoDb: "nequi",
-    metodoDisplay: raw && String(raw).trim() ? String(raw).trim().toUpperCase().slice(0, 32) : "NEQUI / CONFIRMADO POR JOHAN",
+    metodoDisplay:
+      raw && String(raw).trim()
+        ? String(raw).trim().toUpperCase().slice(0, 32)
+        : "NEQUI / CONFIRMADO POR JOHAN",
   };
 }
 
-function normalizeStatusMediaMime(mimeRaw: string, fileNameRaw: string, isVideo: boolean): {
+function normalizeStatusMediaMime(
+  mimeRaw: string,
+  fileNameRaw: string,
+  isVideo: boolean,
+): {
   mime: string;
   ext: string;
   categoria: "imagen" | "video";
@@ -195,7 +190,8 @@ function extractInboundGreenApi(payload: any) {
   const typeMessage = String(msgData?.typeMessage || "");
   const isIgnoredType = IGNORED_GREENAPI_MESSAGE_TYPES.has(typeMessage);
   const isSticker = typeMessage === "stickerMessage";
-  const isAudio = typeMessage === "audioMessage" || typeMessage === "pttMessage";
+  const isAudio =
+    typeMessage === "audioMessage" || typeMessage === "pttMessage";
   let textBody = String(
     msgData?.textMessageData?.textMessage ||
       msgData?.extendedTextMessageData?.text ||
@@ -205,17 +201,24 @@ function extractInboundGreenApi(payload: any) {
   if (!textBody) {
     if (isSticker) textBody = "[Sticker]";
     else if (isAudio) textBody = "[Nota de voz/Audio]";
-    else if (typeMessage === "locationMessage") textBody = "[Ubicación compartida]";
-    else if (typeMessage === "contactMessage" || typeMessage === "contactsArrayMessage") {
+    else if (typeMessage === "locationMessage")
+      textBody = "[Ubicación compartida]";
+    else if (
+      typeMessage === "contactMessage" ||
+      typeMessage === "contactsArrayMessage"
+    ) {
       textBody = "[Contacto compartido]";
     }
   }
-  const downloadUrl = String(msgData?.fileMessageData?.downloadUrl || "").trim();
+  const downloadUrl = String(
+    msgData?.fileMessageData?.downloadUrl || "",
+  ).trim();
   const mimeType = String(msgData?.fileMessageData?.mimeType || "").trim();
   const fileName = String(msgData?.fileMessageData?.fileName || "").trim();
   const isVideo =
     typeMessage === "videoMessage" ||
-    (typeMessage === "documentMessage" && /video\/mp4|\.mp4$/i.test(mimeType || fileName));
+    (typeMessage === "documentMessage" &&
+      /video\/mp4|\.mp4$/i.test(mimeType || fileName));
   const isImageOrPdf =
     typeMessage === "imageMessage" ||
     (typeMessage === "documentMessage" &&
@@ -248,7 +251,10 @@ function extractInboundGreenApi(payload: any) {
   };
 }
 
-async function resolveEmpresaPhone(supabase: any, empresaObj: any): Promise<string> {
+async function resolveEmpresaPhone(
+  supabase: any,
+  empresaObj: any,
+): Promise<string> {
   if (!empresaObj) return "";
   const direct = normalizarTelefonoColombia(empresaObj.telefono_celular);
   if (direct) return direct;
@@ -259,7 +265,9 @@ async function resolveEmpresaPhone(supabase: any, empresaObj: any): Promise<stri
       .select("asignacion_sucursal(usuarios(telefono))")
       .eq("id_empresa", empresaObj.id);
     for (const s of sucs || []) {
-      for (const a of Array.isArray(s?.asignacion_sucursal) ? s.asignacion_sucursal : []) {
+      for (const a of Array.isArray(s?.asignacion_sucursal)
+        ? s.asignacion_sucursal
+        : []) {
         const tel = normalizarTelefonoColombia(a?.usuarios?.telefono);
         if (tel) return tel;
       }
@@ -284,7 +292,6 @@ async function findEmpresaAndFacturaByQuery(supabase: any, queryRaw: string) {
   const raw = String(queryRaw || "").trim();
   if (!raw) return { empresaObj: null, facturaObj: null };
 
-  // 1) Coincidencia directa por número de factura (ej. SC-202611-4572)
   const factNumMatch = raw.toUpperCase().match(/\bSC-[A-Z0-9-]+\b/);
   if (factNumMatch) {
     const { data: factByNum } = await supabase
@@ -304,7 +311,6 @@ async function findEmpresaAndFacturaByQuery(supabase: any, queryRaw: string) {
     }
   }
 
-  // 2) Buscar empresa por ID o coincidencia sin tildes/mayúsculas
   const { data: emps } = await supabase
     .from("empresa")
     .select("id, nombre, correo, id_fiscal, telefono_celular")
@@ -321,7 +327,11 @@ async function findEmpresaAndFacturaByQuery(supabase: any, queryRaw: string) {
     matchedEmp =
       list.find((e: any) => normalizeSearchText(e.nombre) === normQ) ||
       list.find((e: any) => normalizeSearchText(e.nombre).includes(normQ)) ||
-      list.find((e: any) => normQ.includes(normalizeSearchText(e.nombre)) && normalizeSearchText(e.nombre).length >= 4) ||
+      list.find(
+        (e: any) =>
+          normQ.includes(normalizeSearchText(e.nombre)) &&
+          normalizeSearchText(e.nombre).length >= 4,
+      ) ||
       null;
 
     if (!matchedEmp && normQ) {
@@ -422,44 +432,64 @@ async function findEmpresaByPhoneOrName(
     if (data) return data;
   }
 
-  const last10 = String(phoneDigits || "").replace(/\D/g, "").slice(-10);
+  const last10 = String(phoneDigits || "")
+    .replace(/\D/g, "")
+    .slice(-10);
   if (last10.length === 10) {
     const { data: emps } = await supabase
       .from("empresa")
       .select("id, nombre, correo, id_fiscal, telefono_celular, id_usuario");
     const exactEmp = (emps || []).find(
       (e: any) =>
-        String(e.telefono_celular || "").replace(/\D/g, "").slice(-10) === last10,
+        String(e.telefono_celular || "")
+          .replace(/\D/g, "")
+          .slice(-10) === last10,
     );
     if (exactEmp) return exactEmp;
 
     const { data: users } = await supabase
       .from("usuarios")
-      .select("id, nombres, telefono, asignacion_sucursal(sucursales(id_empresa))");
+      .select(
+        "id, nombres, telefono, asignacion_sucursal(sucursales(id_empresa))",
+      );
     const matchedUser = (users || []).find(
-      (u: any) => String(u.telefono || "").replace(/\D/g, "").slice(-10) === last10,
+      (u: any) =>
+        String(u.telefono || "")
+          .replace(/\D/g, "")
+          .slice(-10) === last10,
     );
     const idEmpFromUser =
       matchedUser?.asignacion_sucursal?.[0]?.sucursales?.id_empresa || null;
     if (idEmpFromUser) {
-      const found = (emps || []).find((e: any) => Number(e.id) === Number(idEmpFromUser));
+      const found = (emps || []).find(
+        (e: any) => Number(e.id) === Number(idEmpFromUser),
+      );
       if (found) return found;
     }
     if (matchedUser?.id) {
-      const ownerEmp = (emps || []).find((e: any) => Number(e.id_usuario) === Number(matchedUser.id));
+      const ownerEmp = (emps || []).find(
+        (e: any) => Number(e.id_usuario) === Number(matchedUser.id),
+      );
       if (ownerEmp) return ownerEmp;
     }
   }
 
   if (nombreOpcional) {
-    const { empresaObj } = await findEmpresaAndFacturaByQuery(supabase, nombreOpcional);
+    const { empresaObj } = await findEmpresaAndFacturaByQuery(
+      supabase,
+      nombreOpcional,
+    );
     if (empresaObj) return empresaObj;
   }
 
   return null;
 }
 
-async function computeLiveCompanyBilling(supabase: any, empresa: any, usarCicloEnCurso = false) {
+async function computeLiveCompanyBilling(
+  supabase: any,
+  empresa: any,
+  usarCicloEnCurso = false,
+) {
   const ventana = calcularVentanaCiclo20a20(new Date());
   const ciclo = usarCicloEnCurso ? ventana.cicloEnCurso : ventana;
   const inicioTs = `${ciclo.periodoInicio} 00:00:00`;
@@ -488,30 +518,38 @@ async function computeLiveCompanyBilling(supabase: any, empresa: any, usarCicloE
 
   const sucs = resSucursales.data || [];
   const cajas = sucs.flatMap((s: any) => (Array.isArray(s.caja) ? s.caja : []));
-  const almacenes = sucs.flatMap((s: any) => (Array.isArray(s.almacenes) ? s.almacenes : []));
+  const almacenes = sucs.flatMap((s: any) =>
+    Array.isArray(s.almacenes) ? s.almacenes : [],
+  );
   const userIds = new Set<number>();
   for (const s of sucs) {
-    for (const a of Array.isArray(s.asignacion_sucursal) ? s.asignacion_sucursal : []) {
+    for (const a of Array.isArray(s.asignacion_sucursal)
+      ? s.asignacion_sucursal
+      : []) {
       if (a?.id_usuario) userIds.add(Number(a.id_usuario));
     }
   }
   const cajaIds = cajas.map((c: any) => Number(c.id));
-  const { count: cierresCount } = cajaIds.length > 0
-    ? await supabase
-        .from("cierrecaja")
-        .select("id", { count: "exact", head: true })
-        .in("id_caja", cajaIds)
-        .gte("fechainicio", inicioTs)
-        .lte("fechainicio", finTs)
-    : { count: 0 };
+  const { count: cierresCount } =
+    cajaIds.length > 0
+      ? await supabase
+          .from("cierrecaja")
+          .select("id", { count: "exact", head: true })
+          .in("id_caja", cajaIds)
+          .gte("fechainicio", inicioTs)
+          .lte("fechainicio", finTs)
+      : { count: 0 };
 
-  const ventasSint = Array.from({ length: Number(resVentasCount.count || 0) }, (_, i) => ({
-    id: i + 1,
-    id_empresa: empresa.id,
-    fecha: `${ciclo.periodoInicio} 12:00:00`,
-    estado: "confirmada",
-    monto_total: 0,
-  }));
+  const ventasSint = Array.from(
+    { length: Number(resVentasCount.count || 0) },
+    (_, i) => ({
+      id: i + 1,
+      id_empresa: empresa.id,
+      fecha: `${ciclo.periodoInicio} 12:00:00`,
+      estado: "confirmada",
+      monto_total: 0,
+    }),
+  );
   const sucsWithCierres = sucs.map((s: any, sIdx: number) => ({
     ...s,
     caja: (Array.isArray(s.caja) ? s.caja : []).map((c: any, cIdx: number) => ({
@@ -537,7 +575,6 @@ async function computeLiveCompanyBilling(supabase: any, empresa: any, usarCicloE
     fechaReferencia: new Date(),
   });
 
-  // Si pedimos el ciclo en curso (desde el 21 en adelante), calcular índice directo con las cuentas en curso
   if (usarCicloEnCurso) {
     const calcEnCurso = calcularIndiceConsumoYTarifa({
       ventasMes: Number(resVentasCount.count || 0),
@@ -557,7 +594,10 @@ async function computeLiveCompanyBilling(supabase: any, empresa: any, usarCicloE
         cierresCount: Number(cierresCount || 0),
         indiceConsumoPct: calcEnCurso.indicePct,
         tarifaMensualCalculada: calcEnCurso.tarifaMensualCop,
-        desglose: { ...calcEnCurso, mesFacturadoNombre: ciclo.mesFacturadoNombre },
+        desglose: {
+          ...calcEnCurso,
+          mesFacturadoNombre: ciclo.mesFacturadoNombre,
+        },
       },
       suscripcion: resSusc.data || null,
     };
@@ -567,9 +607,15 @@ async function computeLiveCompanyBilling(supabase: any, empresa: any, usarCicloE
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS")
+    return new Response("ok", { headers: corsHeaders });
   if (req.method === "GET") {
-    return json({ ok: true, service: "veronica-webhook", status: "ready", debounce_seconds: 8 });
+    return json({
+      ok: true,
+      service: "veronica-webhook",
+      status: "ready",
+      debounce_seconds: 8,
+    });
   }
   if (req.method !== "POST") return json({ error: "Method Not Allowed" }, 405);
 
@@ -593,12 +639,14 @@ serve(async (req) => {
 
     const isSimulatedRequest = Boolean(payload?.simulate);
 
-    // Verificar token de webhook en solicitudes reales de Green API
     if (!isSimulatedRequest && greenCfg.webhookToken) {
       const authHeader = String(req.headers.get("authorization") || "").trim();
       const rawAuth = authHeader.replace(/^Bearer\s+/i, "").trim();
       const queryToken = String(url.searchParams.get("token") || "").trim();
-      if (rawAuth !== greenCfg.webhookToken && queryToken !== greenCfg.webhookToken) {
+      if (
+        rawAuth !== greenCfg.webhookToken &&
+        queryToken !== greenCfg.webhookToken
+      ) {
         return json({ error: "Invalid Green API webhook token" }, 401);
       }
     }
@@ -606,7 +654,11 @@ serve(async (req) => {
     if (isSimulatedRequest) {
       const authHeader = String(req.headers.get("authorization") || "").trim();
       const bearer = authHeader.replace(/^Bearer\s+/i, "").trim();
-      if (serviceRoleKey && bearer !== serviceRoleKey && !payload?.allow_mock_only) {
+      if (
+        serviceRoleKey &&
+        bearer !== serviceRoleKey &&
+        !payload?.allow_mock_only
+      ) {
         return json({ error: "Unauthorized simulation call" }, 401);
       }
     }
@@ -618,47 +670,66 @@ serve(async (req) => {
       );
       const simIsAudio = Boolean(
         payload.is_audio ||
-          payload.type_message === "audioMessage" ||
-          payload.type_message === "pttMessage",
+        payload.type_message === "audioMessage" ||
+        payload.type_message === "pttMessage",
       );
       const simIsVideo = Boolean(
         !simIsSticker &&
-          !simIsAudio &&
-          (payload.is_video ||
-            /video\/mp4|\.mp4$/i.test(String(payload.image_mime || payload.file_name || ""))),
+        !simIsAudio &&
+        (payload.is_video ||
+          /video\/mp4|\.mp4$/i.test(
+            String(payload.image_mime || payload.file_name || ""),
+          )),
       );
-      const simText = String(payload.message || "").trim() ||
+      const simText =
+        String(payload.message || "").trim() ||
         (simIsSticker ? "[Sticker]" : simIsAudio ? "[Nota de voz/Audio]" : "");
       inbound = {
         isDirect: true,
-        isIgnoredType: IGNORED_GREENAPI_MESSAGE_TYPES.has(String(payload.type_message || "")),
+        isIgnoredType: IGNORED_GREENAPI_MESSAGE_TYPES.has(
+          String(payload.type_message || ""),
+        ),
         isSticker: simIsSticker,
         isAudio: simIsAudio,
         chatId: `${normalizarTelefonoColombia(payload.from_phone)}@c.us`,
         fromDigits: normalizarTelefonoColombia(payload.from_phone),
         contactName: String(payload.contact_name || "Contacto Prueba"),
-        idMessage: String(payload.id_message || `SIM_${Date.now()}_${Math.floor(Math.random() * 10000)}`),
+        idMessage: String(
+          payload.id_message ||
+            `SIM_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+        ),
         typeMessage: simIsSticker
           ? "stickerMessage"
           : simIsAudio
             ? "pttMessage"
             : simIsVideo
               ? "videoMessage"
-              : (payload.image_base64 || payload.download_url)
+              : payload.image_base64 || payload.download_url
                 ? "imageMessage"
                 : String(payload.type_message || "textMessage"),
         textBody: simText,
         downloadUrl: String(payload.download_url || "").trim(),
         mimeType: String(
           payload.image_mime ||
-            (simIsVideo ? "video/mp4" : simIsSticker ? "image/webp" : "image/jpeg"),
+            (simIsVideo
+              ? "video/mp4"
+              : simIsSticker
+                ? "image/webp"
+                : "image/jpeg"),
         ),
         fileName: String(
           payload.file_name ||
-            (simIsVideo ? "estado.mp4" : simIsSticker ? "sticker.webp" : "comprobante.jpg"),
+            (simIsVideo
+              ? "estado.mp4"
+              : simIsSticker
+                ? "sticker.webp"
+                : "comprobante.jpg"),
         ),
         isImageOrPdf:
-          !simIsVideo && !simIsSticker && !simIsAudio && Boolean(payload.image_base64 || payload.download_url),
+          !simIsVideo &&
+          !simIsSticker &&
+          !simIsAudio &&
+          Boolean(payload.image_base64 || payload.download_url),
         isVideo: simIsVideo,
         inlineImageBase64: payload.image_base64 || "",
       };
@@ -674,10 +745,12 @@ serve(async (req) => {
     }
 
     if (inbound.isIgnoredType) {
-      return json({ ok: true, ignored: inbound.typeMessage || "ignored_type" }, 200);
+      return json(
+        { ok: true, ignored: inbound.typeMessage || "ignored_type" },
+        200,
+      );
     }
 
-    // Evitar responderse a sí misma
     if (
       greenCfg.agentPhone &&
       inbound.fromDigits.slice(-10) === greenCfg.agentPhone.slice(-10)
@@ -698,7 +771,6 @@ serve(async (req) => {
     const isEngineer =
       inbound.fromDigits.slice(-10) === greenCfg.engineerPhone.slice(-10);
 
-    // Deduplicación por idMessage
     const dryRunNoDb = Boolean(payload?.dry_run_no_db);
     if (!dryRunNoDb && inbound.idMessage) {
       const { data: existingMsg } = await supabase
@@ -739,8 +811,10 @@ serve(async (req) => {
         .upsert(
           {
             telefono_e164: `+${inbound.fromDigits}`,
-            id_empresa: isEngineer ? null : (empresa?.id || null),
-            nombre_contacto: isEngineer ? greenCfg.engineerName : inbound.contactName,
+            id_empresa: isEngineer ? null : empresa?.id || null,
+            nombre_contacto: isEngineer
+              ? greenCfg.engineerName
+              : inbound.contactName,
             es_ingeniero: isEngineer,
             ultimo_mensaje_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
@@ -793,779 +867,911 @@ serve(async (req) => {
           if (insErr.code === "23505") {
             return json({ ok: true, duplicate: true }, 200);
           }
-          throw new Error(`Error guardando mensaje entrante: ${insErr.message}`);
+          throw new Error(
+            `Error guardando mensaje entrante: ${insErr.message}`,
+          );
         }
         insertedInboundId = insMsg?.id || null;
       }
     }
 
-    // =========================================================================
-    // VENTANA DE DEBOUNCE (8 SEGUNDOS) + AGRUPACIÓN ATÓMICA DE RÁFAGAS HUMANAS
-    // IMPORTANTE: Green API entrega los webhooks de forma SECUENCIAL (FIFO) y
-    // espera un HTTP 200 OK del mensaje #1 antes de enviar el mensaje #2.
-    // Por eso, en webhooks reales (o cuando async_background: true), guardamos
-    // el mensaje en BD, delegamos la espera de 8s + claim + IA a
-    // EdgeRuntime.waitUntil(...) y devolvemos HTTP 200 OK de inmediato (~100ms).
-    // Así los mensajes #2, #3, #4 llegan al instante y el último agrupa TODOS.
-    // =========================================================================
     const shouldDebounce =
       !dryRunNoDb &&
       Boolean(conversacion?.id) &&
       Boolean(insertedInboundId) &&
-      (!isSimulatedRequest || Boolean(payload?.use_debounce) || Boolean(payload?.async_background));
+      (!isSimulatedRequest ||
+        Boolean(payload?.use_debounce) ||
+        Boolean(payload?.async_background));
 
     const cfgSeconds = Number(dbCfg.debounce_segundos);
-    const defaultWaitMs = Number.isFinite(cfgSeconds) && cfgSeconds >= 0
-      ? Math.min(30, cfgSeconds) * 1000
-      : 8000;
+    const defaultWaitMs =
+      Number.isFinite(cfgSeconds) && cfgSeconds >= 0
+        ? Math.min(30, cfgSeconds) * 1000
+        : 8000;
     const waitMs =
       payload?.debounce_ms_override !== undefined
-        ? Math.max(0, Math.min(30000, Number(payload.debounce_ms_override) || 0))
+        ? Math.max(
+            0,
+            Math.min(30000, Number(payload.debounce_ms_override) || 0),
+          )
         : defaultWaitMs;
 
     async function executeDebouncedTurn(): Promise<Response> {
-    if (shouldDebounce) {
-      if (waitMs > 0) {
-        await sleepMs(waitMs);
-      }
-
-      let lease: any = null;
-      for (let attempt = 0; attempt < 12; attempt++) {
-        const { data: claimData, error: claimErr } = await supabase.rpc(
-          "veronica_claim_reply_batch",
-          {
-            p_conversacion_id: conversacion.id,
-            p_mensaje_id: insertedInboundId,
-          },
-        );
-        if (claimErr) throw new Error(`Error claim batch: ${claimErr.message}`);
-        lease = claimData;
-        if (lease?.state === "busy") {
-          await sleepMs(2500);
-          continue;
+      if (shouldDebounce) {
+        if (waitMs > 0) {
+          await sleepMs(waitMs);
         }
-        break;
-      }
 
-      if (!lease || lease.state === "yielded" || lease.state === "skip") {
-        return json(
-          {
-            ok: true,
-            yielded: lease?.state === "yielded",
-            state: lease?.state || "skip",
-            reason: lease?.reason || "NOT_CLAIMED",
-            debounceMs: waitMs,
-          },
-          200,
-        );
-      }
-
-      if (lease.state === "busy") {
-        return json({ ok: false, state: "busy", reason: lease.reason }, 503);
-      }
-
-      claimUuid = lease.claim || null;
-      batchedCount = Number(lease.count || 1);
-      batchedMessageIds = Array.isArray(lease.message_ids)
-        ? lease.message_ids.map(Number)
-        : [Number(insertedInboundId)];
-      inbound.textBody = String(lease.combined_body || inbound.textBody || "").trim();
-
-      if (lease.has_image && !inbound.isImageOrPdf && !inbound.isVideo) {
-        const metaType = String(lease.image_metadata?.typeMessage || "");
-        if (metaType === "videoMessage") {
-          inbound.isVideo = true;
-        } else {
-          inbound.isImageOrPdf = true;
-        }
-        inbound.downloadUrl = String(lease.image_media_url || "").trim();
-        inbound.idMessage = String(lease.image_greenapi_id || inbound.idMessage || "").trim();
-        inbound.mimeType = String(
-          lease.image_metadata?.mimeType || (inbound.isVideo ? "video/mp4" : "image/jpeg"),
-        );
-        inbound.fileName = String(
-          lease.image_metadata?.fileName || (inbound.isVideo ? "estado.mp4" : "comprobante.jpg"),
-        );
-      }
-    }
-
-    // Cargar historial previo excluyendo los mensajes que pertenecen a la ráfaga actual
-    let recentMessages: any[] = [];
-    if (!dryRunNoDb && conversacion?.id) {
-      const { data: histRows } = await supabase
-        .from("veronica_mensajes")
-        .select("id, direccion, contenido, created_at")
-        .eq("id_conversacion", conversacion.id)
-        .order("created_at", { ascending: false })
-        .limit(25);
-      const excludeSet = new Set(
-        batchedMessageIds.length > 0
-          ? batchedMessageIds
-          : insertedInboundId
-            ? [insertedInboundId]
-            : [],
-      );
-      recentMessages = (histRows || [])
-        .filter((r: any) => !excludeSet.has(Number(r.id)))
-        .slice(0, 10)
-        .reverse();
-    }
-
-    const finishBatch = async (finalState = "sent") => {
-      if (claimUuid && !dryRunNoDb) {
-        try {
-          await supabase.rpc("veronica_finish_reply_batch", {
-            p_claim: claimUuid,
-            p_final_state: finalState,
-          });
-        } catch {
-          // silencioso
-        }
-        claimUuid = null;
-      }
-    };
-
-    // Cargar suscripción y última factura si es cliente, o conteo pendientes si es Johan
-    let suscripcion: any = null;
-    let ultimaFactura: any = null;
-    let engineerPendingCount = 0;
-
-    if (isEngineer) {
-      const { count } = await supabase
-        .from("softcreate_admin_approvals")
-        .select("*", { count: "exact", head: true })
-        .eq("estado", "pendiente");
-      engineerPendingCount = count || 0;
-    } else if (empresa?.id) {
-      const [{ data: suscRow }, { data: factRow }] = await Promise.all([
-        supabase
-          .from("empresa_suscripciones")
-          .select("*")
-          .eq("id_empresa", empresa.id)
-          .maybeSingle(),
-        supabase
-          .from("suscripcion_facturas")
-          .select("*")
-          .eq("id_empresa", empresa.id)
-          .neq("estado", "anulada")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
-      suscripcion = suscRow || null;
-      ultimaFactura = factRow || null;
-    }
-
-    const resendKey = Deno.env.get("RESEND_API_KEY") ?? "";
-    const skipRealExternalSideEffects =
-      dryRunNoDb || (isSimulatedRequest && !payload?.send_real_whatsapp);
-
-    async function sendPdfToWhatsAppWithFallback({
-      toPhone,
-      pdfBytes,
-      fileName,
-      storagePath,
-      caption,
-    }: {
-      toPhone: string;
-      pdfBytes: Uint8Array;
-      fileName: string;
-      storagePath: string;
-      caption: string;
-    }) {
-      const normalized = normalizarTelefonoColombia(toPhone);
-      if (!normalized) {
-        return {
-          ok: false,
-          idMessage: null,
-          via: "none",
-          error: "TELEFONO_CLIENTE_NO_REGISTRADO",
-        };
-      }
-
-      if (!dryRunNoDb && storagePath) {
-        try {
-          await supabase.storage
-            .from("facturas-comprobantes")
-            .upload(storagePath, pdfBytes, {
-              contentType: "application/pdf",
-              upsert: true,
-            });
-        } catch {
-          // silencioso
-        }
-      }
-
-      const uploadRes = await greenClient.sendFileByUpload({
-        toPhone: normalized,
-        fileBytes: pdfBytes,
-        mimeType: "application/pdf",
-        fileName,
-        caption,
-      });
-
-      if (uploadRes.ok) {
-        return {
-          ok: true,
-          idMessage: uploadRes.idMessage || null,
-          via: "sendFileByUpload",
-          error: null,
-        };
-      }
-
-      if (!skipRealExternalSideEffects && storagePath) {
-        const { data: signed } = await supabase.storage
-          .from("facturas-comprobantes")
-          .createSignedUrl(storagePath, 900);
-        if (signed?.signedUrl) {
-          const urlRes = await greenClient.sendFileByUrl({
-            toPhone: normalized,
-            urlFile: signed.signedUrl,
-            fileName,
-            caption,
-          });
-          if (urlRes.ok) {
-            return {
-              ok: true,
-              idMessage: urlRes.idMessage || null,
-              via: "sendFileByUrl",
-              error: null,
-            };
+        let lease: any = null;
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const { data: claimData, error: claimErr } = await supabase.rpc(
+            "veronica_claim_reply_batch",
+            {
+              p_conversacion_id: conversacion.id,
+              p_mensaje_id: insertedInboundId,
+            },
+          );
+          if (claimErr)
+            throw new Error(`Error claim batch: ${claimErr.message}`);
+          lease = claimData;
+          if (lease?.state === "busy") {
+            await sleepMs(2500);
+            continue;
           }
+          break;
+        }
+
+        if (!lease || lease.state === "yielded" || lease.state === "skip") {
+          return json(
+            {
+              ok: true,
+              yielded: lease?.state === "yielded",
+              state: lease?.state || "skip",
+              reason: lease?.reason || "NOT_CLAIMED",
+              debounceMs: waitMs,
+            },
+            200,
+          );
+        }
+
+        if (lease.state === "busy") {
+          return json({ ok: false, state: "busy", reason: lease.reason }, 503);
+        }
+
+        claimUuid = lease.claim || null;
+        batchedCount = Number(lease.count || 1);
+        batchedMessageIds = Array.isArray(lease.message_ids)
+          ? lease.message_ids.map(Number)
+          : [Number(insertedInboundId)];
+        inbound.textBody = String(
+          lease.combined_body || inbound.textBody || "",
+        ).trim();
+
+        if (lease.has_image && !inbound.isImageOrPdf && !inbound.isVideo) {
+          const metaType = String(lease.image_metadata?.typeMessage || "");
+          if (metaType === "videoMessage") {
+            inbound.isVideo = true;
+          } else {
+            inbound.isImageOrPdf = true;
+          }
+          inbound.downloadUrl = String(lease.image_media_url || "").trim();
+          inbound.idMessage = String(
+            lease.image_greenapi_id || inbound.idMessage || "",
+          ).trim();
+          inbound.mimeType = String(
+            lease.image_metadata?.mimeType ||
+              (inbound.isVideo ? "video/mp4" : "image/jpeg"),
+          );
+          inbound.fileName = String(
+            lease.image_metadata?.fileName ||
+              (inbound.isVideo ? "estado.mp4" : "comprobante.jpg"),
+          );
+        }
+      }
+
+      let recentMessages: any[] = [];
+      if (!dryRunNoDb && conversacion?.id) {
+        const { data: histRows } = await supabase
+          .from("veronica_mensajes")
+          .select("id, direccion, contenido, created_at")
+          .eq("id_conversacion", conversacion.id)
+          .order("created_at", { ascending: false })
+          .limit(25);
+        const excludeSet = new Set(
+          batchedMessageIds.length > 0
+            ? batchedMessageIds
+            : insertedInboundId
+              ? [insertedInboundId]
+              : [],
+        );
+        recentMessages = (histRows || [])
+          .filter((r: any) => !excludeSet.has(Number(r.id)))
+          .slice(0, 10)
+          .reverse();
+      }
+
+      const finishBatch = async (finalState = "sent") => {
+        if (claimUuid && !dryRunNoDb) {
+          try {
+            await supabase.rpc("veronica_finish_reply_batch", {
+              p_claim: claimUuid,
+              p_final_state: finalState,
+            });
+          } catch {}
+          claimUuid = null;
+        }
+      };
+
+      let suscripcion: any = null;
+      let ultimaFactura: any = null;
+      let engineerPendingCount = 0;
+
+      if (isEngineer) {
+        const { count } = await supabase
+          .from("softcreate_admin_approvals")
+          .select("*", { count: "exact", head: true })
+          .eq("estado", "pendiente");
+        engineerPendingCount = count || 0;
+      } else if (empresa?.id) {
+        const [{ data: suscRow }, { data: factRow }] = await Promise.all([
+          supabase
+            .from("empresa_suscripciones")
+            .select("*")
+            .eq("id_empresa", empresa.id)
+            .maybeSingle(),
+          supabase
+            .from("suscripcion_facturas")
+            .select("*")
+            .eq("id_empresa", empresa.id)
+            .neq("estado", "anulada")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
+        suscripcion = suscRow || null;
+        ultimaFactura = factRow || null;
+      }
+
+      const resendKey = Deno.env.get("RESEND_API_KEY") ?? "";
+      const skipRealExternalSideEffects =
+        dryRunNoDb || (isSimulatedRequest && !payload?.send_real_whatsapp);
+
+      async function sendPdfToWhatsAppWithFallback({
+        toPhone,
+        pdfBytes,
+        fileName,
+        storagePath,
+        caption,
+      }: {
+        toPhone: string;
+        pdfBytes: Uint8Array;
+        fileName: string;
+        storagePath: string;
+        caption: string;
+      }) {
+        const normalized = normalizarTelefonoColombia(toPhone);
+        if (!normalized) {
           return {
             ok: false,
             idMessage: null,
-            via: "sendFileByUrl_failed",
-            error: urlRes.error || uploadRes.error || "GREENAPI_SEND_FILE_ERROR",
+            via: "none",
+            error: "TELEFONO_CLIENTE_NO_REGISTRADO",
           };
         }
-      }
 
-      return {
-        ok: false,
-        idMessage: null,
-        via: "sendFileByUpload_failed",
-        error: uploadRes.error || "GREENAPI_SEND_FILE_ERROR",
-      };
-    }
-
-    async function logOutboundToClientChat({
-      empresaId,
-      toPhone,
-      contactName,
-      content,
-      idMessage,
-      metadata,
-    }: {
-      empresaId: number | null;
-      toPhone: string;
-      contactName: string;
-      content: string;
-      idMessage: string | null;
-      metadata: Record<string, unknown>;
-    }) {
-      if (dryRunNoDb) return;
-      const digits = normalizarTelefonoColombia(toPhone);
-      if (!digits) return;
-      try {
-        const { data: conv } = await supabase
-          .from("veronica_conversaciones")
-          .upsert(
-            {
-              telefono_e164: `+${digits}`,
-              id_empresa: empresaId || null,
-              nombre_contacto: contactName || "Cliente",
-              es_ingeniero: false,
-              ultimo_mensaje_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "telefono_e164" },
-          )
-          .select("id")
-          .single();
-        if (conv?.id) {
-          await supabase.from("veronica_mensajes").insert({
-            id_conversacion: conv.id,
-            greenapi_message_id: idMessage || null,
-            direccion: "outbound",
-            tipo_mensaje: "document",
-            contenido: content,
-            provider_usado: "greenapi_outbound_pdf",
-            reply_state: "sent",
-            metadata,
-          });
-        }
-      } catch {
-        // no interrumpir entrega
-      }
-    }
-
-    // Helper: marcar factura pagada, generar PDF con sello PAGADO y enviarlo al cliente
-    async function finalizeInvoicePayment({
-      factura,
-      empresaObj,
-      telefonoDestino,
-      metodoPago,
-      referenciaPago,
-      aprobadoPor,
-      enviarAlCliente = true,
-      soloReenviarSiYaPagada = false,
-    }: {
-      factura: any;
-      empresaObj: any;
-      telefonoDestino: string;
-      metodoPago: string;
-      referenciaPago: string;
-      aprobadoPor: string;
-      enviarAlCliente?: boolean;
-      soloReenviarSiYaPagada?: boolean;
-    }) {
-      const hoyCo = obtenerFechaColombia(new Date());
-      const yaEstabaPagada = factura.estado === "pagada";
-      const fechaPagoStr = yaEstabaPagada && factura.pagada_at
-        ? formatDateOnly(factura.pagada_at)
-        : formatDateOnly(hoyCo.fechaStr);
-      const metodoFinal = yaEstabaPagada && factura.metodo_pago_confirmado
-        ? factura.metodo_pago_confirmado
-        : metodoPago;
-      const referenciaFinal = yaEstabaPagada && factura.referencia_pago_confirmada
-        ? factura.referencia_pago_confirmada
-        : referenciaPago;
-      const cobertura = calcularCoberturaPlan(new Date(), factura.plan || "mensual");
-
-      const telResuelto =
-        normalizarTelefonoColombia(telefonoDestino) ||
-        (await resolveEmpresaPhone(supabase, empresaObj));
-
-      const pdfPagadoBytes = await buildFacturaSoftCreatePdf({
-        numeroFactura: factura.numero_factura,
-        empresaNombre: empresaObj?.nombre || "Empresa SoftCreate",
-        empresaCorreo: empresaObj?.correo || "",
-        empresaIdFiscal: empresaObj?.id_fiscal || "Consumidor Final",
-        fechaCreacionStr: fechaPagoStr,
-        diasAntiguedad: 30,
-        esMesGratis: false,
-        planKey: factura.plan || "mensual",
-        mesFacturado:
-          factura.mes_facturado ||
-          factura.desglose_json?.mesFacturadoNombre ||
-          "",
-        periodoInicio: factura.periodo_inicio,
-        periodoFin: factura.periodo_fin,
-        fechaEmision: formatDateOnly(factura.fecha_emision),
-        fechaVencimiento: factura.fecha_vencimiento,
-        tarifaMensualCop: Number(factura.tarifa_mensual_cop),
-        descuentoPct: Number(factura.descuento_pct || 0),
-        descuentoCop: Number(factura.descuento_cop || 0),
-        totalCop: Number(factura.total_cop),
-        desglose: factura.desglose_json || {},
-        pagado: true,
-        fechaPagoStr,
-        metodoPago: metodoFinal,
-        referenciaPago: referenciaFinal,
-        nequiDestino: greenCfg.nequiDestino,
-      });
-
-      const safeNom = sanitizePdfText(empresaObj?.nombre || "Empresa")
-        .replace(/[^a-zA-Z0-9_-]/g, "_")
-        .replace(/_+/g, "_");
-      const fileNamePagado = `Factura_PAGADA_${factura.numero_factura}_${safeNom}.pdf`;
-      const storagePathPagado = `facturas-pagadas/${factura.periodo_clave}/${fileNamePagado}`;
-
-      if (!dryRunNoDb) {
-        try {
-          await supabase.storage
-            .from("facturas-comprobantes")
-            .upload(storagePathPagado, pdfPagadoBytes, {
-              contentType: "application/pdf",
-              upsert: true,
-            });
-        } catch {
-          // silencioso
-        }
-
-        if (!yaEstabaPagada || !soloReenviarSiYaPagada) {
-          await supabase
-            .from("suscripcion_facturas")
-            .update({
-              estado: "pagada",
-              saldo_pendiente_cop: 0,
-              pagada_at: factura.pagada_at || new Date().toISOString(),
-              metodo_pago_confirmado: metodoFinal,
-              referencia_pago_confirmada: referenciaFinal,
-              pdf_pagado_storage_path: storagePathPagado,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", factura.id);
-
-          await supabase.from("empresa_suscripciones").upsert(
-            {
-              id_empresa: factura.id_empresa,
-              plan_actual: factura.plan || "mensual",
-              estado: "activa",
-              pagado_hasta: cobertura.pagadoHasta,
-              proximo_corte_fecha: cobertura.proximoCorte,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "id_empresa" },
-          );
-
-          await supabase
-            .from("suscripcion_cambios_plan")
-            .update({ estado: "activo" })
-            .eq("id_factura", factura.id)
-            .eq("estado", "pendiente_pago");
-        }
-      }
-
-      const planInfo =
-        (PLANES_SUSCRIPCION as Record<string, any>)[factura.plan || "mensual"] ||
-        PLANES_SUSCRIPCION.mensual;
-      const captionPagado = [
-        "✅ ¡PAGO CONFIRMADO — FACTURA CON SELLO PAGADO! 🎉",
-        "",
-        `Hola, ${empresaObj?.nombre || "cliente"} 👋`,
-        `Tu pago de ${formatCOP(factura.total_cop)} COP para la factura ${factura.numero_factura} (${planInfo.nombre}) quedó confirmado (${aprobadoPor === "veronica_vision" ? "validación automática" : "confirmado por Johan Calderón"}).`,
-        `• Método: ${metodoFinal}`,
-        `• Referencia: ${referenciaFinal}`,
-        `• Próximo corte: ${formatDateOnly(cobertura.proximoCorte)}`,
-        "",
-        "Adjunto tu factura oficial con el sello PAGADO. ¡No recibirás más recordatorios para este período! Gracias por confiar en SoftCreate 💜",
-      ].join("\n");
-
-      let waDelivery = {
-        ok: false,
-        idMessage: null as string | null,
-        via: "skipped",
-        error: null as string | null,
-      };
-      let correoEnviado = false;
-
-      if (enviarAlCliente) {
-        waDelivery = await sendPdfToWhatsAppWithFallback({
-          toPhone: telResuelto,
-          pdfBytes: pdfPagadoBytes,
-          fileName: fileNamePagado,
-          storagePath: storagePathPagado,
-          caption: captionPagado,
-        });
-
-        if (waDelivery.ok) {
-          await logOutboundToClientChat({
-            empresaId: empresaObj?.id || factura.id_empresa || null,
-            toPhone: telResuelto,
-            contactName: empresaObj?.nombre || "Cliente",
-            content: `[PDF Factura PAGADA ${factura.numero_factura}]\n${captionPagado}`,
-            idMessage: waDelivery.idMessage,
-            metadata: {
-              tipo: "factura_pagada",
-              numero_factura: factura.numero_factura,
-              aprobado_por: aprobadoPor,
-              via: waDelivery.via,
-            },
-          });
-        }
-
-        const mesLabel =
-          factura.mes_facturado ||
-          factura.desglose_json?.mesFacturadoNombre ||
-          factura.periodo_clave;
-        const logoPublicUrl = getSoftCreateLogoPublicUrl(supabase);
-        const emailRes = await sendEmailCopyWithPdf({
-          resendKey,
-          toEmail: empresaObj?.correo || "",
-          subject: `✅ Pago confirmado — Factura PAGADA ${factura.numero_factura} (${mesLabel}) | ${empresaObj?.nombre || "SoftCreate POS"}`,
-          html: buildFacturaPagadaEmailHtml({
-            empresaNombre: empresaObj?.nombre || "Cliente SoftCreate",
-            numeroFactura: factura.numero_factura,
-            mesLabel,
-            totalCop: Number(factura.total_cop),
-            metodoPago: metodoFinal,
-            referenciaPago: referenciaFinal,
-            fechaPagoStr,
-            proximoCorteStr: formatDateOnly(cobertura.proximoCorte),
-            logoPublicUrl,
-            veronicaPhone: greenCfg.agentPhone,
-          }),
-          fileName: fileNamePagado,
-          pdfBytes: pdfPagadoBytes,
-          skipRealSend: skipRealExternalSideEffects,
-        });
-        correoEnviado = Boolean(emailRes.sent);
-      }
-
-      return {
-        ok: true,
-        yaEstabaPagada,
-        fileNamePagado,
-        captionPagado,
-        cobertura,
-        telefonoDestino: telResuelto,
-        whatsappEnviado: waDelivery.ok,
-        whatsappIdMessage: waDelivery.idMessage,
-        whatsappVia: waDelivery.via,
-        whatsappError: waDelivery.error,
-        correoEnviado,
-      };
-    }
-
-    const aiRouter = createVeronicaAiRouter({
-      geminiApiKey: Deno.env.get("GEMINI_API_KEY") ?? "",
-      groqApiKey: Deno.env.get("GROQ_API_KEY") ?? "",
-      allowGroqFallback: dbCfg.ai_fallback_approved !== false,
-      onCreditExhausted: async ({ exhaustedProvider, activeFallback, allExhausted, reason }) => {
-        const lastAlertMs = dbCfg.ultimo_aviso_creditos_at
-          ? Date.parse(dbCfg.ultimo_aviso_creditos_at)
-          : 0;
-        const cooldownMs = 6 * 60 * 60 * 1000;
-        if (!isSimulatedRequest && lastAlertMs && Date.now() - lastAlertMs < cooldownMs) {
-          return;
-        }
-        const codigo = makeApprovalCode("IA");
-        if (!dryRunNoDb) {
-          await supabase
-            .from("softcreate_agent_config")
-            .update({ ultimo_aviso_creditos_at: new Date().toISOString() })
-            .eq("id", 1);
-          await supabase.from("softcreate_admin_approvals").insert({
-            codigo,
-            tipo: "alerta_creditos_ia",
-            resumen: `Créditos/tokens agotados en ${exhaustedProvider} -> respaldo ${activeFallback}`,
-            detalles_json: { exhaustedProvider, activeFallback, allExhausted, reason },
-            estado: "pendiente",
-          });
-        }
-        const avisoJohan = allExhausted
-          ? `🚨 ALERTA CRÍTICA IA [${codigo}] ⚡\nJohan, se agotaron los créditos en Gemini y Groq (${reason}). Quedé en modo básico.\n¿Seguimos así mientras recargas? Responde SÍ ${codigo} o NO ${codigo}.`
-          : `⚠️ ALERTA CRÉDITOS GEMINI [${codigo}] ⚡\nJohan, me quedé sin cuota en Gemini y pasé a ${activeFallback} para no frenar el soporte.\n¿Seguimos con Groq? Responde SÍ ${codigo} o NO ${codigo}.`;
-
-        await greenClient.sendTextMessage({
-          toPhone: greenCfg.engineerPhone,
-          message: avisoJohan,
-        });
-      },
-    });
-
-    // =========================================================================
-    // HELPER MULTIMEDIA + VISIÓN IA (CLIENTES Y JOHAN)
-    // =========================================================================
-    async function downloadInboundImageForVision(): Promise<{
-      base64: string;
-      mimeType: string;
-      bytes: Uint8Array | null;
-    }> {
-      if (inbound.inlineImageBase64) {
-        return {
-          base64: String(inbound.inlineImageBase64),
-          mimeType: inbound.mimeType || "image/jpeg",
-          bytes: null,
-        };
-      }
-      let dlUrl = inbound.downloadUrl;
-      if (!dlUrl && inbound.idMessage) {
-        const dlRes = await greenClient.downloadFile({
-          chatId: inbound.chatId,
-          idMessage: inbound.idMessage,
-        });
-        if (dlRes.ok) dlUrl = dlRes.downloadUrl;
-      }
-      if (!dlUrl) {
-        return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: null };
-      }
-      try {
-        const fileRes = await fetch(dlUrl);
-        if (!fileRes.ok) {
-          return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: null };
-        }
-        const arr = new Uint8Array(await fileRes.arrayBuffer());
-        // Evitar adjuntar archivos excesivamente grandes en inlineData (> 8 MB)
-        if (arr.byteLength === 0 || arr.byteLength > 8 * 1024 * 1024) {
-          return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: arr };
-        }
-        const headerMime = (fileRes.headers.get("content-type") || "").split(";")[0].trim();
-        return {
-          base64: uint8ArrayToBase64(arr),
-          mimeType: headerMime || inbound.mimeType || "image/jpeg",
-          bytes: arr,
-        };
-      } catch {
-        return { base64: "", mimeType: inbound.mimeType || "image/jpeg", bytes: null };
-      }
-    }
-
-    function formatVisualSummary(cls: any): string {
-      if (!cls || typeof cls !== "object") return "";
-      const parts: string[] = [];
-      if (cls.sistema_detectado && cls.sistema_detectado !== "Desconocido") {
-        parts.push(`Sistema detectado: ${cls.sistema_detectado}`);
-      }
-      if (cls.pantalla_detectada) {
-        parts.push(`Pantalla detectada: ${cls.pantalla_detectada}`);
-      }
-      if (Array.isArray(cls.texto_clave_visible) && cls.texto_clave_visible.length > 0) {
-        parts.push(`Textos/botones visibles: ${cls.texto_clave_visible.slice(0, 20).join(" | ")}`);
-      }
-      if (cls.estado_actual) {
-        parts.push(`Estado actual en pantalla: ${cls.estado_actual}`);
-      }
-      if (cls.posible_error_o_faltante) {
-        parts.push(`Posible faltante o alerta: ${cls.posible_error_o_faltante}`);
-      }
-      if (cls.descripcion_detallada) {
-        parts.push(`Detalle visual: ${cls.descripcion_detallada}`);
-      }
-      return parts.join("\n");
-    }
-
-    let inboundImageForAgent: {
-      base64: string;
-      mimeType: string;
-      visualSummary?: string;
-    } | null = null;
-    let imageClassifiedAs: string | null = null;
-
-    // =========================================================================
-    // FLUJO A: CLIENTE ENVIÓ IMAGEN/PDF -> CLASIFICAR COMPROBANTE VS CAPTURA UI
-    // =========================================================================
-    if (!isEngineer && inbound.isImageOrPdf) {
-      const downloaded = await downloadInboundImageForVision();
-      const imageBase64 = downloaded.base64;
-      const mimeType = downloaded.mimeType || "image/jpeg";
-      const normCaption = normalizeSearchText(inbound.textBody);
-      const captionMentionsPayment =
-        /\b(pague|pagado|pago|comprobante|nequi|daviplata|transferencia|consignacion|corresponsal|soporte\s+de\s+pago|ya\s+consigne|ya\s+transferi)\b/.test(
-          normCaption,
-        );
-      const captionMentionsHelpUi =
-        /\b(estoy\s+aca|estoy\s+aqui|que\s+hago|como\s+hago|como\s+se|ayuda|no\s+me\s+deja|no\s+puedo|error|pantalla|boton|fiado|credito|venta|caja|inventario|cita|sofia|producto|cliente|impresora|ticket|descuento|abono)\b/.test(
-          normCaption,
-        );
-
-      const clsRes = imageBase64
-        ? await classifyAndInspectInboundImage({
-            imageBase64,
-            mimeType,
-            caption: inbound.textBody,
-            aiRouter,
-          })
-        : { ok: false, result: null, error: "NO_IMAGE_BYTES" };
-
-      const classified = clsRes.ok ? clsRes.result : null;
-      imageClassifiedAs = classified?.tipo_imagen || null;
-
-      let treatAsPaymentReceipt = false;
-      if (classified?.tipo_imagen === "comprobante_pago") {
-        treatAsPaymentReceipt = true;
-      } else if (classified?.tipo_imagen === "captura_pantalla_sistema") {
-        treatAsPaymentReceipt = false;
-      } else if (classified?.tipo_imagen === "otra_imagen") {
-        treatAsPaymentReceipt = captionMentionsPayment;
-      } else {
-        // Fallback si el clasificador falló: priorizar soporte si el texto pregunta cómo usar el sistema
-        treatAsPaymentReceipt = captionMentionsPayment || (!captionMentionsHelpUi && Boolean(ultimaFactura));
-      }
-
-      if (!treatAsPaymentReceipt) {
-        if (imageBase64) {
-          inboundImageForAgent = {
-            base64: imageBase64,
-            mimeType,
-            visualSummary: formatVisualSummary(classified),
-          };
-        }
-      } else {
-        if (!dryRunNoDb && downloaded.bytes) {
-          const ext = mimeType.includes("png")
-            ? "png"
-            : mimeType.includes("pdf")
-              ? "pdf"
-              : "jpg";
+        if (!dryRunNoDb && storagePath) {
           try {
             await supabase.storage
               .from("facturas-comprobantes")
-              .upload(
-                `comprobantes/${inbound.fromDigits}_${Date.now()}.${ext}`,
-                downloaded.bytes,
-                { contentType: mimeType, upsert: true },
-              );
-          } catch {
-            // silencioso
+              .upload(storagePath, pdfBytes, {
+                contentType: "application/pdf",
+                upsert: true,
+              });
+          } catch {}
+        }
+
+        const uploadRes = await greenClient.sendFileByUpload({
+          toPhone: normalized,
+          fileBytes: pdfBytes,
+          mimeType: "application/pdf",
+          fileName,
+          caption,
+        });
+
+        if (uploadRes.ok) {
+          return {
+            ok: true,
+            idMessage: uploadRes.idMessage || null,
+            via: "sendFileByUpload",
+            error: null,
+          };
+        }
+
+        if (!skipRealExternalSideEffects && storagePath) {
+          const { data: signed } = await supabase.storage
+            .from("facturas-comprobantes")
+            .createSignedUrl(storagePath, 900);
+          if (signed?.signedUrl) {
+            const urlRes = await greenClient.sendFileByUrl({
+              toPhone: normalized,
+              urlFile: signed.signedUrl,
+              fileName,
+              caption,
+            });
+            if (urlRes.ok) {
+              return {
+                ok: true,
+                idMessage: urlRes.idMessage || null,
+                via: "sendFileByUrl",
+                error: null,
+              };
+            }
+            return {
+              ok: false,
+              idMessage: null,
+              via: "sendFileByUrl_failed",
+              error:
+                urlRes.error || uploadRes.error || "GREENAPI_SEND_FILE_ERROR",
+            };
           }
         }
 
-        const facturaPendiente =
-          ultimaFactura && ["pendiente", "en_revision"].includes(ultimaFactura.estado)
-            ? ultimaFactura
-            : null;
+        return {
+          ok: false,
+          idMessage: null,
+          via: "sendFileByUpload_failed",
+          error: uploadRes.error || "GREENAPI_SEND_FILE_ERROR",
+        };
+      }
 
-        const visionRes =
-          classified?.comprobante_extraido && typeof classified.comprobante_extraido === "object"
-            ? {
-                ok: true,
-                extracted: classified.comprobante_extraido,
-                providerUsed: clsRes.providerUsed || "gemini",
-                error: null,
-              }
-            : await extractPaymentReceiptWithVision({
-                imageBase64,
-                mimeType,
-                caption: inbound.textBody,
-                aiRouter,
-              });
-
-        const refCandidate = String(visionRes?.extracted?.referencia_unica || "")
-          .trim()
-          .toUpperCase()
-          .replace(/\s+/g, "");
-        let referenciaYaUsada = false;
-        if (refCandidate && refCandidate.length >= 4) {
-          const { data: dupPago } = await supabase
-            .from("suscripcion_pagos")
+      async function logOutboundToClientChat({
+        empresaId,
+        toPhone,
+        contactName,
+        content,
+        idMessage,
+        metadata,
+      }: {
+        empresaId: number | null;
+        toPhone: string;
+        contactName: string;
+        content: string;
+        idMessage: string | null;
+        metadata: Record<string, unknown>;
+      }) {
+        if (dryRunNoDb) return;
+        const digits = normalizarTelefonoColombia(toPhone);
+        if (!digits) return;
+        try {
+          const { data: conv } = await supabase
+            .from("veronica_conversaciones")
+            .upsert(
+              {
+                telefono_e164: `+${digits}`,
+                id_empresa: empresaId || null,
+                nombre_contacto: contactName || "Cliente",
+                es_ingeniero: false,
+                ultimo_mensaje_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "telefono_e164" },
+            )
             .select("id")
-            .ilike("referencia_unica", refCandidate)
-            .in("estado", ["aprobado_auto", "aprobado_manual"])
-            .limit(1)
-            .maybeSingle();
-          referenciaYaUsada = Boolean(dupPago);
-        }
+            .single();
+          if (conv?.id) {
+            await supabase.from("veronica_mensajes").insert({
+              id_conversacion: conv.id,
+              greenapi_message_id: idMessage || null,
+              direccion: "outbound",
+              tipo_mensaje: "document",
+              contenido: content,
+              provider_usado: "greenapi_outbound_pdf",
+              reply_state: "sent",
+              metadata,
+            });
+          }
+        } catch {}
+      }
 
-        const evaluation = evaluatePaymentReceipt({
-          extracted: visionRes.extracted,
-          facturaPendiente,
+      async function finalizeInvoicePayment({
+        factura,
+        empresaObj,
+        telefonoDestino,
+        metodoPago,
+        referenciaPago,
+        aprobadoPor,
+        enviarAlCliente = true,
+        soloReenviarSiYaPagada = false,
+      }: {
+        factura: any;
+        empresaObj: any;
+        telefonoDestino: string;
+        metodoPago: string;
+        referenciaPago: string;
+        aprobadoPor: string;
+        enviarAlCliente?: boolean;
+        soloReenviarSiYaPagada?: boolean;
+      }) {
+        const hoyCo = obtenerFechaColombia(new Date());
+        const yaEstabaPagada = factura.estado === "pagada";
+        const fechaPagoStr =
+          yaEstabaPagada && factura.pagada_at
+            ? formatDateOnly(factura.pagada_at)
+            : formatDateOnly(hoyCo.fechaStr);
+        const metodoFinal =
+          yaEstabaPagada && factura.metodo_pago_confirmado
+            ? factura.metodo_pago_confirmado
+            : metodoPago;
+        const referenciaFinal =
+          yaEstabaPagada && factura.referencia_pago_confirmada
+            ? factura.referencia_pago_confirmada
+            : referenciaPago;
+        const cobertura = calcularCoberturaPlan(
+          new Date(),
+          factura.plan || "mensual",
+        );
+
+        const telResuelto =
+          normalizarTelefonoColombia(telefonoDestino) ||
+          (await resolveEmpresaPhone(supabase, empresaObj));
+
+        const pdfPagadoBytes = await buildFacturaSoftCreatePdf({
+          numeroFactura: factura.numero_factura,
+          empresaNombre: empresaObj?.nombre || "Empresa SoftCreate",
+          empresaCorreo: empresaObj?.correo || "",
+          empresaIdFiscal: empresaObj?.id_fiscal || "Consumidor Final",
+          fechaCreacionStr: fechaPagoStr,
+          diasAntiguedad: 30,
+          esMesGratis: false,
+          planKey: factura.plan || "mensual",
+          mesFacturado:
+            factura.mes_facturado ||
+            factura.desglose_json?.mesFacturadoNombre ||
+            "",
+          periodoInicio: factura.periodo_inicio,
+          periodoFin: factura.periodo_fin,
+          fechaEmision: formatDateOnly(factura.fecha_emision),
+          fechaVencimiento: factura.fecha_vencimiento,
+          tarifaMensualCop: Number(factura.tarifa_mensual_cop),
+          descuentoPct: Number(factura.descuento_pct || 0),
+          descuentoCop: Number(factura.descuento_cop || 0),
+          totalCop: Number(factura.total_cop),
+          desglose: factura.desglose_json || {},
+          pagado: true,
+          fechaPagoStr,
+          metodoPago: metodoFinal,
+          referenciaPago: referenciaFinal,
           nequiDestino: greenCfg.nequiDestino,
-          referenciaYaUsada,
         });
 
-        if (evaluation.approved && facturaPendiente && empresa) {
-          if (!dryRunNoDb) {
-            await supabase.from("suscripcion_pagos").insert({
-              id_factura: facturaPendiente.id,
-              id_empresa: empresa.id,
-              metodo: evaluation.normalized.metodo,
-              monto_cop: evaluation.normalized.montoCop,
-              referencia_unica: evaluation.normalized.referenciaUnica,
-              cuenta_destino: evaluation.normalized.cuentaDestino,
-              fecha_comprobante: evaluation.normalized.fechaComprobante,
-              telefono_remitente: `+${inbound.fromDigits}`,
-              comprobante_url: inbound.downloadUrl || null,
-              validacion_ia_json: visionRes.extracted || {},
-              estado: "aprobado_auto",
-              aprobado_por: "veronica_vision",
+        const safeNom = sanitizePdfText(empresaObj?.nombre || "Empresa")
+          .replace(/[^a-zA-Z0-9_-]/g, "_")
+          .replace(/_+/g, "_");
+        const fileNamePagado = `Factura_PAGADA_${factura.numero_factura}_${safeNom}.pdf`;
+        const storagePathPagado = `facturas-pagadas/${factura.periodo_clave}/${fileNamePagado}`;
+
+        if (!dryRunNoDb) {
+          try {
+            await supabase.storage
+              .from("facturas-comprobantes")
+              .upload(storagePathPagado, pdfPagadoBytes, {
+                contentType: "application/pdf",
+                upsert: true,
+              });
+          } catch {}
+
+          if (!yaEstabaPagada || !soloReenviarSiYaPagada) {
+            await supabase
+              .from("suscripcion_facturas")
+              .update({
+                estado: "pagada",
+                saldo_pendiente_cop: 0,
+                pagada_at: factura.pagada_at || new Date().toISOString(),
+                metodo_pago_confirmado: metodoFinal,
+                referencia_pago_confirmada: referenciaFinal,
+                pdf_pagado_storage_path: storagePathPagado,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", factura.id);
+
+            await supabase.from("empresa_suscripciones").upsert(
+              {
+                id_empresa: factura.id_empresa,
+                plan_actual: factura.plan || "mensual",
+                estado: "activa",
+                pagado_hasta: cobertura.pagadoHasta,
+                proximo_corte_fecha: cobertura.proximoCorte,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "id_empresa" },
+            );
+
+            await supabase
+              .from("suscripcion_cambios_plan")
+              .update({ estado: "activo" })
+              .eq("id_factura", factura.id)
+              .eq("estado", "pendiente_pago");
+          }
+        }
+
+        const planInfo =
+          (PLANES_SUSCRIPCION as Record<string, any>)[
+            factura.plan || "mensual"
+          ] || PLANES_SUSCRIPCION.mensual;
+        const captionPagado = [
+          "✅ ¡PAGO CONFIRMADO — FACTURA CON SELLO PAGADO! 🎉",
+          "",
+          `Hola, ${empresaObj?.nombre || "cliente"} 👋`,
+          `Tu pago de ${formatCOP(factura.total_cop)} COP para la factura ${factura.numero_factura} (${planInfo.nombre}) quedó confirmado (${aprobadoPor === "veronica_vision" ? "validación automática" : "confirmado por Johan Calderón"}).`,
+          `• Método: ${metodoFinal}`,
+          `• Referencia: ${referenciaFinal}`,
+          `• Próximo corte: ${formatDateOnly(cobertura.proximoCorte)}`,
+          "",
+          "Adjunto tu factura oficial con el sello PAGADO. ¡No recibirás más recordatorios para este período! Gracias por confiar en SoftCreate 💜",
+        ].join("\n");
+
+        let waDelivery = {
+          ok: false,
+          idMessage: null as string | null,
+          via: "skipped",
+          error: null as string | null,
+        };
+        let correoEnviado = false;
+
+        if (enviarAlCliente) {
+          waDelivery = await sendPdfToWhatsAppWithFallback({
+            toPhone: telResuelto,
+            pdfBytes: pdfPagadoBytes,
+            fileName: fileNamePagado,
+            storagePath: storagePathPagado,
+            caption: captionPagado,
+          });
+
+          if (waDelivery.ok) {
+            await logOutboundToClientChat({
+              empresaId: empresaObj?.id || factura.id_empresa || null,
+              toPhone: telResuelto,
+              contactName: empresaObj?.nombre || "Cliente",
+              content: `[PDF Factura PAGADA ${factura.numero_factura}]\n${captionPagado}`,
+              idMessage: waDelivery.idMessage,
+              metadata: {
+                tipo: "factura_pagada",
+                numero_factura: factura.numero_factura,
+                aprobado_por: aprobadoPor,
+                via: waDelivery.via,
+              },
             });
           }
 
-          const paidResult = await finalizeInvoicePayment({
-            factura: facturaPendiente,
-            empresaObj: empresa,
-            telefonoDestino: inbound.fromDigits,
-            metodoPago: evaluation.normalized.metodo.toUpperCase(),
-            referenciaPago: evaluation.normalized.referenciaUnica,
-            aprobadoPor: "veronica_vision",
+          const mesLabel =
+            factura.mes_facturado ||
+            factura.desglose_json?.mesFacturadoNombre ||
+            factura.periodo_clave;
+          const logoPublicUrl = getSoftCreateLogoPublicUrl(supabase);
+          const emailRes = await sendEmailCopyWithPdf({
+            resendKey,
+            toEmail: empresaObj?.correo || "",
+            subject: `✅ Pago confirmado — Factura PAGADA ${factura.numero_factura} (${mesLabel}) | ${empresaObj?.nombre || "SoftCreate POS"}`,
+            html: buildFacturaPagadaEmailHtml({
+              empresaNombre: empresaObj?.nombre || "Cliente SoftCreate",
+              numeroFactura: factura.numero_factura,
+              mesLabel,
+              totalCop: Number(factura.total_cop),
+              metodoPago: metodoFinal,
+              referenciaPago: referenciaFinal,
+              fechaPagoStr,
+              proximoCorteStr: formatDateOnly(cobertura.proximoCorte),
+              logoPublicUrl,
+              veronicaPhone: greenCfg.agentPhone,
+            }),
+            fileName: fileNamePagado,
+            pdfBytes: pdfPagadoBytes,
+            skipRealSend: skipRealExternalSideEffects,
           });
+          correoEnviado = Boolean(emailRes.sent);
+        }
+
+        return {
+          ok: true,
+          yaEstabaPagada,
+          fileNamePagado,
+          captionPagado,
+          cobertura,
+          telefonoDestino: telResuelto,
+          whatsappEnviado: waDelivery.ok,
+          whatsappIdMessage: waDelivery.idMessage,
+          whatsappVia: waDelivery.via,
+          whatsappError: waDelivery.error,
+          correoEnviado,
+        };
+      }
+
+      const aiRouter = createVeronicaAiRouter({
+        geminiApiKey: Deno.env.get("GEMINI_API_KEY") ?? "",
+        groqApiKey: Deno.env.get("GROQ_API_KEY") ?? "",
+        allowGroqFallback: dbCfg.ai_fallback_approved !== false,
+        onCreditExhausted: async ({
+          exhaustedProvider,
+          activeFallback,
+          allExhausted,
+          reason,
+        }) => {
+          const lastAlertMs = dbCfg.ultimo_aviso_creditos_at
+            ? Date.parse(dbCfg.ultimo_aviso_creditos_at)
+            : 0;
+          const cooldownMs = 6 * 60 * 60 * 1000;
+          if (
+            !isSimulatedRequest &&
+            lastAlertMs &&
+            Date.now() - lastAlertMs < cooldownMs
+          ) {
+            return;
+          }
+          const codigo = makeApprovalCode("IA");
+          if (!dryRunNoDb) {
+            await supabase
+              .from("softcreate_agent_config")
+              .update({ ultimo_aviso_creditos_at: new Date().toISOString() })
+              .eq("id", 1);
+            await supabase.from("softcreate_admin_approvals").insert({
+              codigo,
+              tipo: "alerta_creditos_ia",
+              resumen: `Créditos/tokens agotados en ${exhaustedProvider} -> respaldo ${activeFallback}`,
+              detalles_json: {
+                exhaustedProvider,
+                activeFallback,
+                allExhausted,
+                reason,
+              },
+              estado: "pendiente",
+            });
+          }
+          const avisoJohan = allExhausted
+            ? `🚨 ALERTA CRÍTICA IA [${codigo}] ⚡\nJohan, se agotaron los créditos en Gemini y Groq (${reason}). Quedé en modo básico.\n¿Seguimos así mientras recargas? Responde SÍ ${codigo} o NO ${codigo}.`
+            : `⚠️ ALERTA CRÉDITOS GEMINI [${codigo}] ⚡\nJohan, me quedé sin cuota en Gemini y pasé a ${activeFallback} para no frenar el soporte.\n¿Seguimos con Groq? Responde SÍ ${codigo} o NO ${codigo}.`;
 
           await greenClient.sendTextMessage({
             toPhone: greenCfg.engineerPhone,
-            message: `✅ Pago validado en automático, Johan 🧾⚡\n• Empresa: ${empresa.nombre}\n• Factura: ${facturaPendiente.numero_factura}\n• Valor: ${formatCOP(evaluation.normalized.montoCop)} COP\n• Método: ${evaluation.normalized.metodo.toUpperCase()} | Ref: ${evaluation.normalized.referenciaUnica}\nYa quedó PAGADA y le envié el PDF sellado al cliente 🚀`,
+            message: avisoJohan,
+          });
+        },
+      });
+
+      async function downloadInboundImageForVision(): Promise<{
+        base64: string;
+        mimeType: string;
+        bytes: Uint8Array | null;
+      }> {
+        if (inbound.inlineImageBase64) {
+          return {
+            base64: String(inbound.inlineImageBase64),
+            mimeType: inbound.mimeType || "image/jpeg",
+            bytes: null,
+          };
+        }
+        let dlUrl = inbound.downloadUrl;
+        if (!dlUrl && inbound.idMessage) {
+          const dlRes = await greenClient.downloadFile({
+            chatId: inbound.chatId,
+            idMessage: inbound.idMessage,
+          });
+          if (dlRes.ok) dlUrl = dlRes.downloadUrl;
+        }
+        if (!dlUrl) {
+          return {
+            base64: "",
+            mimeType: inbound.mimeType || "image/jpeg",
+            bytes: null,
+          };
+        }
+        try {
+          const fileRes = await fetch(dlUrl);
+          if (!fileRes.ok) {
+            return {
+              base64: "",
+              mimeType: inbound.mimeType || "image/jpeg",
+              bytes: null,
+            };
+          }
+          const arr = new Uint8Array(await fileRes.arrayBuffer());
+
+          if (arr.byteLength === 0 || arr.byteLength > 8 * 1024 * 1024) {
+            return {
+              base64: "",
+              mimeType: inbound.mimeType || "image/jpeg",
+              bytes: arr,
+            };
+          }
+          const headerMime = (fileRes.headers.get("content-type") || "")
+            .split(";")[0]
+            .trim();
+          return {
+            base64: uint8ArrayToBase64(arr),
+            mimeType: headerMime || inbound.mimeType || "image/jpeg",
+            bytes: arr,
+          };
+        } catch {
+          return {
+            base64: "",
+            mimeType: inbound.mimeType || "image/jpeg",
+            bytes: null,
+          };
+        }
+      }
+
+      function formatVisualSummary(cls: any): string {
+        if (!cls || typeof cls !== "object") return "";
+        const parts: string[] = [];
+        if (cls.sistema_detectado && cls.sistema_detectado !== "Desconocido") {
+          parts.push(`Sistema detectado: ${cls.sistema_detectado}`);
+        }
+        if (cls.pantalla_detectada) {
+          parts.push(`Pantalla detectada: ${cls.pantalla_detectada}`);
+        }
+        if (
+          Array.isArray(cls.texto_clave_visible) &&
+          cls.texto_clave_visible.length > 0
+        ) {
+          parts.push(
+            `Textos/botones visibles: ${cls.texto_clave_visible.slice(0, 20).join(" | ")}`,
+          );
+        }
+        if (cls.estado_actual) {
+          parts.push(`Estado actual en pantalla: ${cls.estado_actual}`);
+        }
+        if (cls.posible_error_o_faltante) {
+          parts.push(
+            `Posible faltante o alerta: ${cls.posible_error_o_faltante}`,
+          );
+        }
+        if (cls.descripcion_detallada) {
+          parts.push(`Detalle visual: ${cls.descripcion_detallada}`);
+        }
+        return parts.join("\n");
+      }
+
+      let inboundImageForAgent: {
+        base64: string;
+        mimeType: string;
+        visualSummary?: string;
+      } | null = null;
+      let imageClassifiedAs: string | null = null;
+
+      if (!isEngineer && inbound.isImageOrPdf) {
+        const downloaded = await downloadInboundImageForVision();
+        const imageBase64 = downloaded.base64;
+        const mimeType = downloaded.mimeType || "image/jpeg";
+        const normCaption = normalizeSearchText(inbound.textBody);
+        const captionMentionsPayment =
+          /\b(pague|pagado|pago|comprobante|nequi|daviplata|transferencia|consignacion|corresponsal|soporte\s+de\s+pago|ya\s+consigne|ya\s+transferi)\b/.test(
+            normCaption,
+          );
+        const captionMentionsHelpUi =
+          /\b(estoy\s+aca|estoy\s+aqui|que\s+hago|como\s+hago|como\s+se|ayuda|no\s+me\s+deja|no\s+puedo|error|pantalla|boton|fiado|credito|venta|caja|inventario|cita|sofia|producto|cliente|impresora|ticket|descuento|abono)\b/.test(
+            normCaption,
+          );
+
+        const clsRes = imageBase64
+          ? await classifyAndInspectInboundImage({
+              imageBase64,
+              mimeType,
+              caption: inbound.textBody,
+              aiRouter,
+            })
+          : { ok: false, result: null, error: "NO_IMAGE_BYTES" };
+
+        const classified = clsRes.ok ? clsRes.result : null;
+        imageClassifiedAs = classified?.tipo_imagen || null;
+
+        let treatAsPaymentReceipt = false;
+        if (classified?.tipo_imagen === "comprobante_pago") {
+          treatAsPaymentReceipt = true;
+        } else if (classified?.tipo_imagen === "captura_pantalla_sistema") {
+          treatAsPaymentReceipt = false;
+        } else if (classified?.tipo_imagen === "otra_imagen") {
+          treatAsPaymentReceipt = captionMentionsPayment;
+        } else {
+          treatAsPaymentReceipt =
+            captionMentionsPayment ||
+            (!captionMentionsHelpUi && Boolean(ultimaFactura));
+        }
+
+        if (!treatAsPaymentReceipt) {
+          if (imageBase64) {
+            inboundImageForAgent = {
+              base64: imageBase64,
+              mimeType,
+              visualSummary: formatVisualSummary(classified),
+            };
+          }
+        } else {
+          if (!dryRunNoDb && downloaded.bytes) {
+            const ext = mimeType.includes("png")
+              ? "png"
+              : mimeType.includes("pdf")
+                ? "pdf"
+                : "jpg";
+            try {
+              await supabase.storage
+                .from("facturas-comprobantes")
+                .upload(
+                  `comprobantes/${inbound.fromDigits}_${Date.now()}.${ext}`,
+                  downloaded.bytes,
+                  { contentType: mimeType, upsert: true },
+                );
+            } catch {}
+          }
+
+          const facturaPendiente =
+            ultimaFactura &&
+            ["pendiente", "en_revision"].includes(ultimaFactura.estado)
+              ? ultimaFactura
+              : null;
+
+          const visionRes =
+            classified?.comprobante_extraido &&
+            typeof classified.comprobante_extraido === "object"
+              ? {
+                  ok: true,
+                  extracted: classified.comprobante_extraido,
+                  providerUsed: clsRes.providerUsed || "gemini",
+                  error: null,
+                }
+              : await extractPaymentReceiptWithVision({
+                  imageBase64,
+                  mimeType,
+                  caption: inbound.textBody,
+                  aiRouter,
+                });
+
+          const refCandidate = String(
+            visionRes?.extracted?.referencia_unica || "",
+          )
+            .trim()
+            .toUpperCase()
+            .replace(/\s+/g, "");
+          let referenciaYaUsada = false;
+          if (refCandidate && refCandidate.length >= 4) {
+            const { data: dupPago } = await supabase
+              .from("suscripcion_pagos")
+              .select("id")
+              .ilike("referencia_unica", refCandidate)
+              .in("estado", ["aprobado_auto", "aprobado_manual"])
+              .limit(1)
+              .maybeSingle();
+            referenciaYaUsada = Boolean(dupPago);
+          }
+
+          const evaluation = evaluatePaymentReceipt({
+            extracted: visionRes.extracted,
+            facturaPendiente,
+            nequiDestino: greenCfg.nequiDestino,
+            referenciaYaUsada,
+          });
+
+          if (evaluation.approved && facturaPendiente && empresa) {
+            if (!dryRunNoDb) {
+              await supabase.from("suscripcion_pagos").insert({
+                id_factura: facturaPendiente.id,
+                id_empresa: empresa.id,
+                metodo: evaluation.normalized.metodo,
+                monto_cop: evaluation.normalized.montoCop,
+                referencia_unica: evaluation.normalized.referenciaUnica,
+                cuenta_destino: evaluation.normalized.cuentaDestino,
+                fecha_comprobante: evaluation.normalized.fechaComprobante,
+                telefono_remitente: `+${inbound.fromDigits}`,
+                comprobante_url: inbound.downloadUrl || null,
+                validacion_ia_json: visionRes.extracted || {},
+                estado: "aprobado_auto",
+                aprobado_por: "veronica_vision",
+              });
+            }
+
+            const paidResult = await finalizeInvoicePayment({
+              factura: facturaPendiente,
+              empresaObj: empresa,
+              telefonoDestino: inbound.fromDigits,
+              metodoPago: evaluation.normalized.metodo.toUpperCase(),
+              referenciaPago: evaluation.normalized.referenciaUnica,
+              aprobadoPor: "veronica_vision",
+            });
+
+            await greenClient.sendTextMessage({
+              toPhone: greenCfg.engineerPhone,
+              message: `✅ Pago validado en automático, Johan 🧾⚡\n• Empresa: ${empresa.nombre}\n• Factura: ${facturaPendiente.numero_factura}\n• Valor: ${formatCOP(evaluation.normalized.montoCop)} COP\n• Método: ${evaluation.normalized.metodo.toUpperCase()} | Ref: ${evaluation.normalized.referenciaUnica}\nYa quedó PAGADA y le envié el PDF sellado al cliente 🚀`,
+            });
+
+            await finishBatch("sent");
+            return json({
+              ok: true,
+              batchedCount,
+              imageClassifiedAs: "comprobante_pago",
+              paymentValidation: "approved_auto",
+              evaluation,
+              replyText: paidResult.captionPagado,
+              ...(isSimulatedRequest ? { mockLog } : {}),
+            });
+          }
+
+          const codigo = makeApprovalCode("PAG");
+          let pagoId: number | null = null;
+          if (!dryRunNoDb) {
+            const { data: pagoRow } = await supabase
+              .from("suscripcion_pagos")
+              .insert({
+                id_factura: facturaPendiente?.id || null,
+                id_empresa: empresa?.id || null,
+                metodo: evaluation.normalized.metodo,
+                monto_cop: evaluation.normalized.montoCop,
+                referencia_unica: evaluation.normalized.referenciaUnica || null,
+                cuenta_destino: evaluation.normalized.cuentaDestino || null,
+                fecha_comprobante:
+                  evaluation.normalized.fechaComprobante || null,
+                telefono_remitente: `+${inbound.fromDigits}`,
+                comprobante_url: inbound.downloadUrl || null,
+                validacion_ia_json: visionRes.extracted || {
+                  error: visionRes.error,
+                },
+                estado: "pendiente_revision",
+                motivo_revision: evaluation.reasons.join(" | "),
+              })
+              .select("id")
+              .single();
+            pagoId = pagoRow?.id || null;
+
+            await supabase.from("softcreate_admin_approvals").insert({
+              codigo,
+              tipo: "pago_comprobante_revision",
+              id_empresa: empresa?.id || null,
+              id_factura: facturaPendiente?.id || null,
+              id_pago: pagoId,
+              telefono_cliente: inbound.fromDigits,
+              resumen: `Comprobante en revisión de ${empresa?.nombre || inbound.fromDigits}: ${evaluation.reasons[0] || "Revisar manualmente"}`,
+              detalles_json: {
+                evaluation,
+                extracted: visionRes.extracted,
+                downloadUrl: inbound.downloadUrl,
+              },
+              estado: "pendiente",
+            });
+          }
+
+          const msgJohan = [
+            `🔍 Johan — Comprobante para revisión manual [${codigo}] 🧾`,
+            `• Empresa: ${empresa?.nombre || "No identificada"} (+${inbound.fromDigits})`,
+            `• Factura: ${facturaPendiente ? `${facturaPendiente.numero_factura} (${formatCOP(facturaPendiente.saldo_pendiente_cop)} COP)` : "Sin factura pendiente"}`,
+            `• IA detectó: ${formatCOP(evaluation.normalized.montoCop)} | Destino ${evaluation.normalized.cuentaDestino || "N/A"} | Fecha ${evaluation.normalized.fechaComprobante || "N/A"} | Ref ${evaluation.normalized.referenciaUnica || "N/A"}`,
+            `• Motivo:`,
+            ...evaluation.reasons.map((r: string) => `  - ${r}`),
+            "",
+            `Responde SÍ ${codigo} para aprobar y mandar PDF PAGADO, o NO ${codigo} para rechazar ⚡`,
+          ].join("\n");
+
+          if (inbound.downloadUrl) {
+            await greenClient.sendFileByUrl({
+              toPhone: greenCfg.engineerPhone,
+              urlFile: inbound.downloadUrl,
+              fileName: inbound.fileName || `comprobante_${codigo}.jpg`,
+              caption: msgJohan,
+            });
+          } else {
+            await greenClient.sendTextMessage({
+              toPhone: greenCfg.engineerPhone,
+              message: msgJohan,
+            });
+          }
+
+          const replyClient = [
+            `📸 ¡Recibí tu comprobante, ${empresa?.nombre || inbound.contactName || "gracias"}!`,
+            `Para proteger tu pago, no pude aprobarlo automáticamente porque detecté lo siguiente:`,
+            ...evaluation.reasons.slice(0, 2).map((r: string) => `• ${r}`),
+            "",
+            `Ya se lo envié al ingeniero Johan Calderón (código ${codigo}) para confirmación manual. Apenas lo valide te enviaremos tu factura con sello PAGADO. Si deseas enviar una foto más nítida también puedes hacerlo por aquí 💜`,
+          ].join("\n");
+
+          await greenClient.sendTextMessage({
+            toPhone: inbound.fromDigits,
+            message: replyClient,
           });
 
           await finishBatch("sent");
@@ -1573,1237 +1779,1291 @@ serve(async (req) => {
             ok: true,
             batchedCount,
             imageClassifiedAs: "comprobante_pago",
-            paymentValidation: "approved_auto",
+            paymentValidation: "escalated_to_johan",
+            codigo,
             evaluation,
-            replyText: paidResult.captionPagado,
+            replyText: replyClient,
             ...(isSimulatedRequest ? { mockLog } : {}),
           });
         }
-
-        const codigo = makeApprovalCode("PAG");
-        let pagoId: number | null = null;
-        if (!dryRunNoDb) {
-          const { data: pagoRow } = await supabase
-            .from("suscripcion_pagos")
-            .insert({
-              id_factura: facturaPendiente?.id || null,
-              id_empresa: empresa?.id || null,
-              metodo: evaluation.normalized.metodo,
-              monto_cop: evaluation.normalized.montoCop,
-              referencia_unica: evaluation.normalized.referenciaUnica || null,
-              cuenta_destino: evaluation.normalized.cuentaDestino || null,
-              fecha_comprobante: evaluation.normalized.fechaComprobante || null,
-              telefono_remitente: `+${inbound.fromDigits}`,
-              comprobante_url: inbound.downloadUrl || null,
-              validacion_ia_json: visionRes.extracted || { error: visionRes.error },
-              estado: "pendiente_revision",
-              motivo_revision: evaluation.reasons.join(" | "),
-            })
-            .select("id")
-            .single();
-          pagoId = pagoRow?.id || null;
-
-          await supabase.from("softcreate_admin_approvals").insert({
-            codigo,
-            tipo: "pago_comprobante_revision",
-            id_empresa: empresa?.id || null,
-            id_factura: facturaPendiente?.id || null,
-            id_pago: pagoId,
-            telefono_cliente: inbound.fromDigits,
-            resumen: `Comprobante en revisión de ${empresa?.nombre || inbound.fromDigits}: ${evaluation.reasons[0] || "Revisar manualmente"}`,
-            detalles_json: {
-              evaluation,
-              extracted: visionRes.extracted,
-              downloadUrl: inbound.downloadUrl,
-            },
-            estado: "pendiente",
-          });
-        }
-
-        const msgJohan = [
-          `🔍 Johan — Comprobante para revisión manual [${codigo}] 🧾`,
-          `• Empresa: ${empresa?.nombre || "No identificada"} (+${inbound.fromDigits})`,
-          `• Factura: ${facturaPendiente ? `${facturaPendiente.numero_factura} (${formatCOP(facturaPendiente.saldo_pendiente_cop)} COP)` : "Sin factura pendiente"}`,
-          `• IA detectó: ${formatCOP(evaluation.normalized.montoCop)} | Destino ${evaluation.normalized.cuentaDestino || "N/A"} | Fecha ${evaluation.normalized.fechaComprobante || "N/A"} | Ref ${evaluation.normalized.referenciaUnica || "N/A"}`,
-          `• Motivo:`,
-          ...evaluation.reasons.map((r: string) => `  - ${r}`),
-          "",
-          `Responde SÍ ${codigo} para aprobar y mandar PDF PAGADO, o NO ${codigo} para rechazar ⚡`,
-        ].join("\n");
-
-        if (inbound.downloadUrl) {
-          await greenClient.sendFileByUrl({
-            toPhone: greenCfg.engineerPhone,
-            urlFile: inbound.downloadUrl,
-            fileName: inbound.fileName || `comprobante_${codigo}.jpg`,
-            caption: msgJohan,
-          });
-        } else {
-          await greenClient.sendTextMessage({
-            toPhone: greenCfg.engineerPhone,
-            message: msgJohan,
-          });
-        }
-
-        const replyClient = [
-          `📸 ¡Recibí tu comprobante, ${empresa?.nombre || inbound.contactName || "gracias"}!`,
-          `Para proteger tu pago, no pude aprobarlo automáticamente porque detecté lo siguiente:`,
-          ...evaluation.reasons.slice(0, 2).map((r: string) => `• ${r}`),
-          "",
-          `Ya se lo envié al ingeniero Johan Calderón (código ${codigo}) para confirmación manual. Apenas lo valide te enviaremos tu factura con sello PAGADO. Si deseas enviar una foto más nítida también puedes hacerlo por aquí 💜`,
-        ].join("\n");
-
-        await greenClient.sendTextMessage({
-          toPhone: inbound.fromDigits,
-          message: replyClient,
-        });
-
-        await finishBatch("sent");
-        return json({
-          ok: true,
-          batchedCount,
-          imageClassifiedAs: "comprobante_pago",
-          paymentValidation: "escalated_to_johan",
-          codigo,
-          evaluation,
-          replyText: replyClient,
-          ...(isSimulatedRequest ? { mockLog } : {}),
-        });
       }
-    }
 
-    // =========================================================================
-    // VISIÓN IA PARA JOHAN: Si Johan adjuntó una imagen/captura de pantalla
-    // (no video y no orden de subir estado), descargarla e inspeccionarla para
-    // que Verónica la VEA de verdad antes de responder.
-    // =========================================================================
-    if (isEngineer && inbound.isImageOrPdf && !inbound.isVideo) {
-      const downloaded = await downloadInboundImageForVision();
-      if (downloaded.base64) {
-        const normJohan = normalizeSearchText(inbound.textBody);
-        const isStatusMediaOrder = /\b(estado|estados|sube\s+esta|publica\s+esta|banco\s+de\s+estados)\b/.test(
-          normJohan,
-        );
-        let visualSummary = "";
-        if (!isStatusMediaOrder) {
-          const clsJohan = await classifyAndInspectInboundImage({
-            imageBase64: downloaded.base64,
+      if (isEngineer && inbound.isImageOrPdf && !inbound.isVideo) {
+        const downloaded = await downloadInboundImageForVision();
+        if (downloaded.base64) {
+          const normJohan = normalizeSearchText(inbound.textBody);
+          const isStatusMediaOrder =
+            /\b(estado|estados|sube\s+esta|publica\s+esta|banco\s+de\s+estados)\b/.test(
+              normJohan,
+            );
+          let visualSummary = "";
+          if (!isStatusMediaOrder) {
+            const clsJohan = await classifyAndInspectInboundImage({
+              imageBase64: downloaded.base64,
+              mimeType: downloaded.mimeType,
+              caption: inbound.textBody,
+              aiRouter,
+            });
+            if (clsJohan.ok && clsJohan.result) {
+              imageClassifiedAs = clsJohan.result.tipo_imagen || null;
+              visualSummary = formatVisualSummary(clsJohan.result);
+            }
+          }
+          inboundImageForAgent = {
+            base64: downloaded.base64,
             mimeType: downloaded.mimeType,
-            caption: inbound.textBody,
-            aiRouter,
-          });
-          if (clsJohan.ok && clsJohan.result) {
-            imageClassifiedAs = clsJohan.result.tipo_imagen || null;
-            visualSummary = formatVisualSummary(clsJohan.result);
-          }
+            visualSummary,
+          };
         }
-        inboundImageForAgent = {
-          base64: downloaded.base64,
-          mimeType: downloaded.mimeType,
-          visualSummary,
-        };
       }
-    }
 
-    // =========================================================================
-    // FLUJO B: ACCIONES / HERRAMIENTAS DE VERÓNICA (DUEÑO Y CLIENTES)
-    // =========================================================================
-    const actions = {
-      async consultarManualSistema(args: any = {}) {
-        const consulta = String(args?.consulta || "").trim();
-        const sistema = args?.sistema ? String(args.sistema).trim() : null;
-        const slugExacto = args?.slug_exacto ? String(args.slug_exacto).trim() : null;
-        const { data, error } = await supabase.rpc("veronica_buscar_conocimiento", {
-          p_consulta: consulta,
-          p_sistema: sistema,
-          p_slug: slugExacto,
-          p_limite: 3,
-        });
-        if (error) {
-          return { ok: false, error: error.message, resultados: [] };
-        }
-        const list = Array.isArray(data) ? data : [];
-        return {
-          ok: true,
-          total: list.length,
-          resultados: list,
-          ...(list.length === 0
-            ? {
-                sugerencia:
-                  "No hubo coincidencia directa con esas palabras; llama a listar_temas_manual_sistema para ver el índice completo de módulos y consultar por slug_exacto.",
-              }
-            : {}),
-        };
-      },
-
-      async listarTemasManualSistema(args: any = {}) {
-        const sistema = args?.sistema ? String(args.sistema).trim() : null;
-        const { data, error } = await supabase.rpc("veronica_listar_modulos_conocimiento", {
-          p_sistema: sistema,
-        });
-        if (error) {
-          return { ok: false, error: error.message, temas: [] };
-        }
-        return {
-          ok: true,
-          temas: Array.isArray(data) ? data : [],
-        };
-      },
-
-      async enviarGuiaVisual(args: any = {}) {
-        const slug = String(args?.slug || "").trim();
-        if (!slug) return { ok: false, error: "FALTA_SLUG" };
-        const { data: row } = await supabase
-          .from("veronica_conocimiento_sistema")
-          .select("slug, titulo, captura_guia_url, captura_guia_caption")
-          .eq("slug", slug)
-          .eq("activo", true)
-          .maybeSingle();
-        if (!row?.captura_guia_url) {
-          return {
-            ok: false,
-            error: "SIN_CAPTURA_ASOCIADA",
-            nota: "Este módulo no tiene captura guía guardada todavía; explica los clics exactos por texto.",
-          };
-        }
-        const sendRes = await greenClient.sendFileByUrl({
-          toPhone: inbound.fromDigits,
-          urlFile: row.captura_guia_url,
-          fileName: `Guia_${row.slug}.png`,
-          caption: row.captura_guia_caption || `📸 Guía visual: ${row.titulo}`,
-        });
-        return {
-          ok: Boolean(sendRes.ok),
-          enviado: Boolean(sendRes.ok),
-          slug: row.slug,
-          error: sendRes.error || null,
-        };
-      },
-
-      async consultarPendientesAdmin() {
-        const { data: rows } = await supabase
-          .from("softcreate_admin_approvals")
-          .select("codigo, tipo, resumen, created_at")
-          .eq("estado", "pendiente")
-          .order("created_at", { ascending: false })
-          .limit(10);
-        if (!rows || rows.length === 0) {
+      const actions = {
+        async consultarManualSistema(args: any = {}) {
+          const consulta = String(args?.consulta || "").trim();
+          const sistema = args?.sistema ? String(args.sistema).trim() : null;
+          const slugExacto = args?.slug_exacto
+            ? String(args.slug_exacto).trim()
+            : null;
+          const { data, error } = await supabase.rpc(
+            "veronica_buscar_conocimiento",
+            {
+              p_consulta: consulta,
+              p_sistema: sistema,
+              p_slug: slugExacto,
+              p_limite: 3,
+            },
+          );
+          if (error) {
+            return { ok: false, error: error.message, resultados: [] };
+          }
+          const list = Array.isArray(data) ? data : [];
           return {
             ok: true,
-            total: 0,
-            pendientes: [],
-            resumenTexto: "✅ Todo al día, Johan: cero pendientes en cola 🚀",
+            total: list.length,
+            resultados: list,
+            ...(list.length === 0
+              ? {
+                  sugerencia:
+                    "No hubo coincidencia directa con esas palabras; llama a listar_temas_manual_sistema para ver el índice completo de módulos y consultar por slug_exacto.",
+                }
+              : {}),
           };
-        }
-        const list = rows.map((r: any) => `• [${r.codigo}] (${r.tipo}): ${r.resumen}`).join("\n");
-        return {
-          ok: true,
-          total: rows.length,
-          pendientes: rows,
-          resumenTexto: `📋 Pendientes por aprobar, Johan (${rows.length}) ⚡:\n${list}\n\nResponde SÍ CODIGO o NO CODIGO.`,
-        };
-      },
+        },
 
-      async consultarResumenFacturacionAdmin() {
-        const ventana = calcularVentanaCiclo20a20(new Date());
-        const [{ data: emps }, { data: suscs }, { data: facts }, { data: pagos }] = await Promise.all([
-          supabase.from("empresa").select("id, nombre, telefono_celular, correo").order("id"),
-          supabase.from("empresa_suscripciones").select("*"),
-          supabase
-            .from("suscripcion_facturas")
-            .select("id, id_empresa, numero_factura, estado, plan, mes_facturado, total_cop, saldo_pendiente_cop, periodo_clave, fecha_vencimiento, metodo_pago_confirmado, referencia_pago_confirmada, pagada_at, created_at")
-            .neq("estado", "anulada")
-            .order("created_at", { ascending: false })
-            .limit(40),
-          supabase
-            .from("suscripcion_pagos")
-            .select("id, id_factura, metodo, monto_cop, referencia_unica, comprobante_url, estado, aprobado_por, created_at")
-            .in("estado", ["aprobado_auto", "aprobado_manual"])
-            .order("created_at", { ascending: false })
-            .limit(40),
-        ]);
-        const activas = (emps || []).filter(
-          (e: any) => String(e.telefono_celular || "").replace(/\D/g, "").length >= 10,
-        );
-        const suscMap = new Map((suscs || []).map((s: any) => [Number(s.id_empresa), s]));
-        const factMap = new Map();
-        for (const f of facts || []) {
-          if (!factMap.has(Number(f.id_empresa))) factMap.set(Number(f.id_empresa), f);
-        }
-        const pagoByFactMap = new Map();
-        for (const p of pagos || []) {
-          if (p.id_factura && !pagoByFactMap.has(Number(p.id_factura))) {
-            pagoByFactMap.set(Number(p.id_factura), p);
+        async listarTemasManualSistema(args: any = {}) {
+          const sistema = args?.sistema ? String(args.sistema).trim() : null;
+          const { data, error } = await supabase.rpc(
+            "veronica_listar_modulos_conocimiento",
+            {
+              p_sistema: sistema,
+            },
+          );
+          if (error) {
+            return { ok: false, error: error.message, temas: [] };
           }
-        }
-
-        // Calcular también el avance EN VIVO desde el 21 en curso con el nuevo algoritmo ($100k-$250k)
-        const resumenEmpresas = await Promise.all(
-          activas.map(async (e: any) => {
-            const s: any = suscMap.get(Number(e.id));
-            const f: any = factMap.get(Number(e.id));
-            const pagoOk: any = f ? pagoByFactMap.get(Number(f.id)) : null;
-            const { computed: liveNuevo } = await computeLiveCompanyBilling(supabase, e, true);
-            return {
-              id: e.id,
-              nombre: e.nombre,
-              telefono: e.telefono_celular,
-              plan: s?.plan_actual || "mensual",
-              pagadoHasta: s?.pagado_hasta || null,
-              facturaActual: f
-                ? {
-                    numero: f.numero_factura,
-                    mesFacturado: f.mes_facturado || ventana.mesFacturadoNombre,
-                    estado: f.estado,
-                    totalCop: Number(f.total_cop),
-                    saldoPendienteCop: Number(f.saldo_pendiente_cop),
-                    vence: f.fecha_vencimiento,
-                    metodoPago: f.metodo_pago_confirmado || pagoOk?.metodo || null,
-                    referenciaPago: f.referencia_pago_confirmada || pagoOk?.referencia_unica || null,
-                    tieneImagenComprobante: Boolean(pagoOk?.comprobante_url && String(pagoOk.comprobante_url).startsWith("http")),
-                  }
-                : null,
-              cicloNuevoEnCurso: {
-                mesFacturado: ventana.cicloEnCurso.mesFacturadoNombre,
-                desde: ventana.cicloEnCurso.periodoInicio,
-                ventasDesde21: liveNuevo.ventasCount,
-                cierresDesde21: liveNuevo.cierresCount,
-                indiceActualPct: liveNuevo.indiceConsumoPct,
-                proyeccionActualCop: liveNuevo.tarifaMensualCalculada,
-              },
-            };
-          }),
-        );
-
-        const pagadas = resumenEmpresas.filter((r: any) => r.facturaActual?.estado === "pagada");
-        const pendientes = resumenEmpresas.filter((r: any) => r.facturaActual?.estado === "pendiente");
-        const lineasVigente = resumenEmpresas.map((r: any) => {
-          const f = r.facturaActual;
-          if (!f) return `• ${r.nombre}: Sin factura`;
-          const icono = f.estado === "pagada" ? "✅ PAGADA" : "⏳ PENDIENTE";
-          return `• ${r.nombre} (${f.numero}): ${formatCOP(f.totalCop)} COP — ${icono}`;
-        });
-        const lineasNuevo = resumenEmpresas.map(
-          (r: any) =>
-            `• ${r.nombre}: ${r.cicloNuevoEnCurso.ventasDesde21} ventas, ${r.cicloNuevoEnCurso.cierresDesde21} cierres (${r.cicloNuevoEnCurso.indiceActualPct}% → ${formatCOP(r.cicloNuevoEnCurso.proyeccionActualCop)} COP)`,
-        );
-
-        return {
-          ok: true,
-          totalEmpresasActivas: activas.length,
-          pagadasCount: pagadas.length,
-          pendientesCount: pendientes.length,
-          mesVigente: ventana.mesFacturadoNombre,
-          mesEnCursoNuevoMetodo: ventana.cicloEnCurso.mesFacturadoNombre,
-          empresas: resumenEmpresas,
-          resumenTexto: [
-            `🧾 Facturación ${ventana.mesFacturadoNombre} — ✅ ${pagadas.length} pagadas | ⏳ ${pendientes.length} pendientes:`,
-            ...lineasVigente,
-            "",
-            `📊 Avance ${ventana.cicloEnCurso.mesFacturadoNombre} (desde ${formatDateOnly(ventana.cicloEnCurso.periodoInicio)}):`,
-            ...lineasNuevo,
-          ].join("\n"),
-        };
-      },
-
-      async enviarDocumentosFacturasAJohanAdmin(args: any = {}) {
-        const alcance = String(args?.alcance || "todas").trim().toLowerCase();
-        const queryStr = String(args?.nombre_o_numero_factura || "").trim();
-        const incluirComprobantes = args?.incluir_comprobantes !== false;
-        const johanPhone = greenCfg.engineerPhone;
-
-        const targets: Array<{ empresaObj: any; facturaObj: any }> = [];
-
-        if (alcance === "empresa_especifica" || (queryStr && !/^todas?$/i.test(queryStr))) {
-          if (!queryStr) {
-            return {
-              ok: false,
-              clientesContactados: 0,
-              error: "FALTA_EMPRESA",
-              mensaje: "Dime de cuál empresa o número de factura quieres el PDF.",
-            };
-          }
-          const found = await findEmpresaAndFacturaByQuery(supabase, queryStr);
-          if (!found.empresaObj || !found.facturaObj) {
-            return {
-              ok: false,
-              clientesContactados: 0,
-              error: "FACTURA_NO_ENCONTRADA",
-              mensaje: `No encontré factura registrada para "${queryStr}".`,
-            };
-          }
-          targets.push({ empresaObj: found.empresaObj, facturaObj: found.facturaObj });
-        } else {
-          const [{ data: emps }, { data: facts }] = await Promise.all([
-            supabase.from("empresa").select("id, nombre, correo, id_fiscal, telefono_celular").order("id"),
-            supabase
-              .from("suscripcion_facturas")
-              .select("*")
-              .neq("estado", "anulada")
-              .order("created_at", { ascending: false })
-              .limit(60),
-          ]);
-
-          const empMap = new Map((emps || []).map((e: any) => [Number(e.id), e]));
-          const seenEmp = new Set<number>();
-          for (const f of facts || []) {
-            const idEmp = Number(f.id_empresa);
-            if (seenEmp.has(idEmp)) continue;
-            const empRow: any = empMap.get(idEmp);
-            if (!empRow) continue;
-            seenEmp.add(idEmp);
-
-            if (alcance === "pendientes" && !["pendiente", "en_revision"].includes(f.estado)) continue;
-            if (alcance === "pagadas" && f.estado !== "pagada") continue;
-
-            targets.push({ empresaObj: empRow, facturaObj: f });
-          }
-          targets.sort((a, b) => Number(a.empresaObj.id) - Number(b.empresaObj.id));
-        }
-
-        if (targets.length === 0) {
           return {
             ok: true,
-            clientesContactados: 0,
-            enviadosCount: 0,
-            fallidosCount: 0,
-            documentos: [],
-            resumenTexto: "🧾 Johan, no encontré facturas que coincidan con ese filtro para enviarte.",
+            temas: Array.isArray(data) ? data : [],
           };
-        }
+        },
 
-        const documentos: any[] = [];
-        let enviadosCount = 0;
-        let fallidosCount = 0;
-        let comprobantesEnviadosCount = 0;
-
-        for (let i = 0; i < targets.length; i++) {
-          const { empresaObj, facturaObj } = targets[i];
-          const isPaid = facturaObj.estado === "pagada";
-          const mesFacturado =
-            facturaObj.mes_facturado ||
-            facturaObj.desglose_json?.mesFacturadoNombre ||
-            facturaObj.periodo_clave;
-          const montoCop = isPaid
-            ? Number(facturaObj.total_cop)
-            : Number(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop);
-
-          const pdfBytes = await buildFacturaSoftCreatePdf({
-            numeroFactura: facturaObj.numero_factura,
-            empresaNombre: empresaObj.nombre,
-            empresaCorreo: empresaObj.correo || "",
-            empresaIdFiscal: empresaObj.id_fiscal || "Consumidor Final",
-            fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
-            diasAntiguedad: 30,
-            esMesGratis: Boolean(facturaObj.es_mes_gratis),
-            planKey: facturaObj.plan || "mensual",
-            mesFacturado,
-            periodoInicio: facturaObj.periodo_inicio,
-            periodoFin: facturaObj.periodo_fin,
-            fechaEmision: formatDateOnly(facturaObj.fecha_emision),
-            fechaVencimiento: facturaObj.fecha_vencimiento,
-            tarifaMensualCop: Number(facturaObj.tarifa_mensual_cop),
-            descuentoPct: Number(facturaObj.descuento_pct || 0),
-            descuentoCop: Number(facturaObj.descuento_cop || 0),
-            totalCop: montoCop,
-            desglose: facturaObj.desglose_json || {},
-            pagado: isPaid,
-            fechaPagoStr: isPaid && facturaObj.pagada_at ? formatDateOnly(facturaObj.pagada_at) : "",
-            metodoPago: isPaid ? (facturaObj.metodo_pago_confirmado || "CONFIRMADO") : "",
-            referenciaPago: isPaid ? (facturaObj.referencia_pago_confirmada || facturaObj.numero_factura) : "",
-            nequiDestino: greenCfg.nequiDestino,
-          });
-
-          const safeNom = sanitizePdfText(empresaObj.nombre)
-            .replace(/[^a-zA-Z0-9_-]/g, "_")
-            .replace(/_+/g, "_");
-          const fileName = isPaid
-            ? `Factura_PAGADA_${facturaObj.numero_factura}_${safeNom}.pdf`
-            : `Factura_${facturaObj.numero_factura}_${safeNom}.pdf`;
-          const storagePath = `admin-copies/${facturaObj.periodo_clave}/${fileName}`;
-          const estadoBadge = isPaid ? "✅ PAGADA" : "⏳ PENDIENTE";
-          const caption = `🧾 ${empresaObj.nombre} · ${facturaObj.numero_factura} (${mesFacturado}) · ${formatCOP(montoCop)} COP · ${estadoBadge}`;
-
-          const waRes = await sendPdfToWhatsAppWithFallback({
-            toPhone: johanPhone,
-            pdfBytes,
-            fileName,
-            storagePath,
-            caption,
-          });
-
-          if (waRes.ok) {
-            enviadosCount++;
-            if (!dryRunNoDb && conversacion?.id) {
-              try {
-                await supabase.from("veronica_mensajes").insert({
-                  id_conversacion: conversacion.id,
-                  greenapi_message_id: waRes.idMessage || null,
-                  direccion: "outbound",
-                  tipo_mensaje: "document",
-                  contenido: `[PDF enviado a Johan] ${fileName}`,
-                  provider_usado: `greenapi_admin_pdf_${waRes.via}`,
-                  reply_state: "sent",
-                  metadata: {
-                    tipo: "admin_pdf_preview",
-                    numero_factura: facturaObj.numero_factura,
-                    empresa: empresaObj.nombre,
-                    destinatario: `+${johanPhone}`,
-                    clientesContactados: 0,
-                  },
-                });
-              } catch {
-                // silencioso
-              }
-            }
-          } else {
-            fallidosCount++;
-          }
-
-          // Si está pagada y Johan pidió comprobantes, adjuntar imagen de comprobante si existe
-          let comprobanteAdjunto = false;
-          let notaComprobante = isPaid ? "Confirmado directo (sin imagen adjunta)" : "Pendiente de pago";
-          if (isPaid && incluirComprobantes && facturaObj.id) {
-            const { data: pagoRow } = await supabase
-              .from("suscripcion_pagos")
-              .select("metodo, referencia_unica, comprobante_url, aprobado_por")
-              .eq("id_factura", facturaObj.id)
-              .in("estado", ["aprobado_auto", "aprobado_manual"])
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle();
-
-            if (pagoRow?.comprobante_url && String(pagoRow.comprobante_url).startsWith("http")) {
-              const compRes = await greenClient.sendFileByUrl({
-                toPhone: johanPhone,
-                urlFile: pagoRow.comprobante_url,
-                fileName: `Comprobante_${facturaObj.numero_factura}_${safeNom}.jpg`,
-                caption: `📸 Comprobante · ${empresaObj.nombre} (${facturaObj.numero_factura}) · ${String(pagoRow.metodo || "").toUpperCase()} · Ref: ${pagoRow.referencia_unica || "N/A"}`,
-              });
-              if (compRes.ok) {
-                comprobanteAdjunto = true;
-                comprobantesEnviadosCount++;
-                notaComprobante = "Imagen de comprobante enviada a tu chat";
-              } else {
-                notaComprobante = `Comprobante en BD pero falló envío: ${compRes.error}`;
-              }
-            } else if (pagoRow) {
-              notaComprobante = `Pago confirmado (${String(pagoRow.metodo || "directo").toUpperCase()} · sin imagen en BD)`;
-            }
-          }
-
-          documentos.push({
-            empresa: empresaObj.nombre,
-            numeroFactura: facturaObj.numero_factura,
-            estado: facturaObj.estado,
-            totalCop: montoCop,
-            fileName,
-            enviadoAJohan: waRes.ok,
-            via: waRes.via,
-            idMessage: waRes.idMessage,
-            error: waRes.error,
-            comprobanteAdjunto,
-            notaComprobante,
-          });
-
-          if (!skipRealExternalSideEffects && i < targets.length - 1) {
-            await sleepMs(350);
-          }
-        }
-
-        const lineas = documentos.map(
-          (d) =>
-            `• ${d.empresa} (${d.numeroFactura}): ${formatCOP(d.totalCop)} COP — ${d.estado === "pagada" ? "✅ PAGADA" : "⏳ PENDIENTE"}${d.enviadoAJohan ? "" : ` (⚠️ error: ${d.error})`}`,
-        );
-
-        return {
-          ok: enviadosCount > 0,
-          destinatario: `+${johanPhone} (chat de Johan)`,
-          clientesContactados: 0,
-          enviadosCount,
-          fallidosCount,
-          comprobantesEnviadosCount,
-          documentos,
-          resumenTexto: `🧾 Listo Johan, te envié ${enviadosCount} PDF(s) directo a tu chat (0 clientes contactados) 🚀:\n${lineas.join("\n")}`,
-        };
-      },
-
-      async consultarEstadosWhatsappAdmin() {
-        const mesClave = obtenerFechaColombia(new Date()).mesClave;
-        const [{ data: historialRows }, { data: bancoRows }] = await Promise.all([
-          supabase
-            .from("whatsapp_estados_historial")
-            .select("id, producto, categoria, contenido_enviado, estado_envio, publicado_at")
-            .eq("mes_clave", mesClave)
-            .order("publicado_at", { ascending: false })
-            .limit(100),
-          supabase
-            .from("whatsapp_estados_banco")
-            .select("id, titulo, producto, categoria, activo, veces_publicado")
+        async enviarGuiaVisual(args: any = {}) {
+          const slug = String(args?.slug || "").trim();
+          if (!slug) return { ok: false, error: "FALTA_SLUG" };
+          const { data: row } = await supabase
+            .from("veronica_conocimiento_sistema")
+            .select("slug, titulo, captura_guia_url, captura_guia_caption")
+            .eq("slug", slug)
             .eq("activo", true)
-            .order("id", { ascending: true }),
-        ]);
-        const enviados = (historialRows || []).filter((h: any) => h.estado_envio === "enviado");
-        const activos = bancoRows || [];
-        const limite = Number(dbCfg.estados_limite_mensual || 100);
-        const activosImg = activos.filter((b: any) => b.categoria === "imagen").length;
-        const activosVid = activos.filter((b: any) => b.categoria === "video").length;
-        const activosTxt = activos.length - activosImg - activosVid;
-        const estadosActivos = dbCfg.estados_activos !== false;
-        return {
-          ok: true,
-          mesClave,
-          estadosActivos,
-          horarioAutomatico: "3 veces al día (9:00 AM, 2:00 PM y 7:00 PM hora Colombia) con creación automática de IA y rotación inteligente",
-          publicadosMes: enviados.length,
-          limiteMensual: limite,
-          restantesMes: Math.max(0, limite - enviados.length),
-          activosEnBanco: activos.length,
-          detalleBanco: { textosYTestimonios: activosTxt, imagenes: activosImg, videos: activosVid },
-          ultimosPublicados: enviados.slice(0, 5),
-          resumenTexto: [
-            `📢 Estados de WhatsApp (${mesClave}), Johan 🚀:`,
-            `• Automático: ${estadosActivos ? "ACTIVO (9 AM, 2 PM y 7 PM)" : "PAUSADO"}`,
-            `• Mes: ${enviados.length} / ${limite} (quedan ${Math.max(0, limite - enviados.length)})`,
-            `• Banco: ${activos.length} (${activosTxt} textos, ${activosImg} imgs, ${activosVid} videos)`,
-          ].join("\n"),
-        };
-      },
-
-      async consultarRecomendacionesAdmin() {
-        const { data: recs } = await supabase
-          .from("softcreate_recomendaciones")
-          .select("nombre_empresa, sistema, mensaje, es_testimonio_positivo, created_at")
-          .order("created_at", { ascending: false })
-          .limit(8);
-        if (!recs || recs.length === 0) {
-          return {
-            ok: true,
-            recomendaciones: [],
-            resumenTexto: "💡 Cero recomendaciones nuevas en BD por ahora, Johan 📊",
-          };
-        }
-        const lineas = recs.map(
-          (r: any) =>
-            `• ${r.es_testimonio_positivo ? "⭐" : "💡"} ${r.nombre_empresa || "Cliente"} (${r.sistema}): ${r.mensaje}`,
-        );
-        return {
-          ok: true,
-          recomendaciones: recs,
-          resumenTexto: `💡 Últimas recomendaciones registradas (${recs.length}):\n${lineas.join("\n")}`,
-        };
-      },
-
-      async handleEngineerCommand(cmd: any, rawMsg: string) {
-        if (cmd.action === "list_pending") {
-          const r = await actions.consultarPendientesAdmin();
-          return { handled: true, replyText: r.resumenTexto };
-        }
-        if (cmd.action === "status_quota") {
-          const r = await actions.consultarEstadosWhatsappAdmin();
-          return { handled: true, replyText: r.resumenTexto };
-        }
-        if (cmd.action === "resume_ai") {
-          if (!dryRunNoDb) {
-            await supabase
-              .from("softcreate_agent_config")
-              .update({
-                ai_paused_by_credit_alert: false,
-                ai_fallback_approved: true,
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", 1);
+            .maybeSingle();
+          if (!row?.captura_guia_url) {
+            return {
+              ok: false,
+              error: "SIN_CAPTURA_ASOCIADA",
+              nota: "Este módulo no tiene captura guía guardada todavía; explica los clics exactos por texto.",
+            };
           }
+          const sendRes = await greenClient.sendFileByUrl({
+            toPhone: inbound.fromDigits,
+            urlFile: row.captura_guia_url,
+            fileName: `Guia_${row.slug}.png`,
+            caption:
+              row.captura_guia_caption || `📸 Guía visual: ${row.titulo}`,
+          });
           return {
-            handled: true,
-            replyText: "✅ Listo Johan, motor IA reactivado (Gemini + Groq) 🚀⚡",
+            ok: Boolean(sendRes.ok),
+            enviado: Boolean(sendRes.ok),
+            slug: row.slug,
+            error: sendRes.error || null,
           };
-        }
+        },
 
-        if (cmd.action === "approve" || cmd.action === "reject") {
-          let query = supabase
+        async consultarPendientesAdmin() {
+          const { data: rows } = await supabase
             .from("softcreate_admin_approvals")
-            .select("*")
+            .select("codigo, tipo, resumen, created_at")
             .eq("estado", "pendiente")
             .order("created_at", { ascending: false })
-            .limit(1);
-          if (cmd.code) {
-            query = supabase
-              .from("softcreate_admin_approvals")
-              .select("*")
-              .eq("codigo", cmd.code)
-              .eq("estado", "pendiente")
-              .limit(1);
-          }
-          const { data: apRows } = await query;
-          const approval = apRows?.[0] || null;
-          if (!approval) {
-            // Si Johan dijo un simple "ok"/"sí" sin código y NO hay pendientes, dejar que Verónica converse normal
-            if (!cmd.code) {
-              return { handled: false };
-            }
+            .limit(10);
+          if (!rows || rows.length === 0) {
             return {
-              handled: true,
-              replyText: `ℹ️ Johan, no encontré ninguna solicitud pendiente con el código ${cmd.code} 🔍`,
+              ok: true,
+              total: 0,
+              pendientes: [],
+              resumenTexto: "✅ Todo al día, Johan: cero pendientes en cola 🚀",
+            };
+          }
+          const list = rows
+            .map((r: any) => `• [${r.codigo}] (${r.tipo}): ${r.resumen}`)
+            .join("\n");
+          return {
+            ok: true,
+            total: rows.length,
+            pendientes: rows,
+            resumenTexto: `📋 Pendientes por aprobar, Johan (${rows.length}) ⚡:\n${list}\n\nResponde SÍ CODIGO o NO CODIGO.`,
+          };
+        },
+
+        async consultarResumenFacturacionAdmin() {
+          const ventana = calcularVentanaCiclo20a20(new Date());
+          const [
+            { data: emps },
+            { data: suscs },
+            { data: facts },
+            { data: pagos },
+          ] = await Promise.all([
+            supabase
+              .from("empresa")
+              .select("id, nombre, telefono_celular, correo")
+              .order("id"),
+            supabase.from("empresa_suscripciones").select("*"),
+            supabase
+              .from("suscripcion_facturas")
+              .select(
+                "id, id_empresa, numero_factura, estado, plan, mes_facturado, total_cop, saldo_pendiente_cop, periodo_clave, fecha_vencimiento, metodo_pago_confirmado, referencia_pago_confirmada, pagada_at, created_at",
+              )
+              .neq("estado", "anulada")
+              .order("created_at", { ascending: false })
+              .limit(40),
+            supabase
+              .from("suscripcion_pagos")
+              .select(
+                "id, id_factura, metodo, monto_cop, referencia_unica, comprobante_url, estado, aprobado_por, created_at",
+              )
+              .in("estado", ["aprobado_auto", "aprobado_manual"])
+              .order("created_at", { ascending: false })
+              .limit(40),
+          ]);
+          const activas = (emps || []).filter(
+            (e: any) =>
+              String(e.telefono_celular || "").replace(/\D/g, "").length >= 10,
+          );
+          const suscMap = new Map(
+            (suscs || []).map((s: any) => [Number(s.id_empresa), s]),
+          );
+          const factMap = new Map();
+          for (const f of facts || []) {
+            if (!factMap.has(Number(f.id_empresa)))
+              factMap.set(Number(f.id_empresa), f);
+          }
+          const pagoByFactMap = new Map();
+          for (const p of pagos || []) {
+            if (p.id_factura && !pagoByFactMap.has(Number(p.id_factura))) {
+              pagoByFactMap.set(Number(p.id_factura), p);
+            }
+          }
+
+          const resumenEmpresas = await Promise.all(
+            activas.map(async (e: any) => {
+              const s: any = suscMap.get(Number(e.id));
+              const f: any = factMap.get(Number(e.id));
+              const pagoOk: any = f ? pagoByFactMap.get(Number(f.id)) : null;
+              const { computed: liveNuevo } = await computeLiveCompanyBilling(
+                supabase,
+                e,
+                true,
+              );
+              return {
+                id: e.id,
+                nombre: e.nombre,
+                telefono: e.telefono_celular,
+                plan: s?.plan_actual || "mensual",
+                pagadoHasta: s?.pagado_hasta || null,
+                facturaActual: f
+                  ? {
+                      numero: f.numero_factura,
+                      mesFacturado:
+                        f.mes_facturado || ventana.mesFacturadoNombre,
+                      estado: f.estado,
+                      totalCop: Number(f.total_cop),
+                      saldoPendienteCop: Number(f.saldo_pendiente_cop),
+                      vence: f.fecha_vencimiento,
+                      metodoPago:
+                        f.metodo_pago_confirmado || pagoOk?.metodo || null,
+                      referenciaPago:
+                        f.referencia_pago_confirmada ||
+                        pagoOk?.referencia_unica ||
+                        null,
+                      tieneImagenComprobante: Boolean(
+                        pagoOk?.comprobante_url &&
+                        String(pagoOk.comprobante_url).startsWith("http"),
+                      ),
+                    }
+                  : null,
+                cicloNuevoEnCurso: {
+                  mesFacturado: ventana.cicloEnCurso.mesFacturadoNombre,
+                  desde: ventana.cicloEnCurso.periodoInicio,
+                  ventasDesde21: liveNuevo.ventasCount,
+                  cierresDesde21: liveNuevo.cierresCount,
+                  indiceActualPct: liveNuevo.indiceConsumoPct,
+                  proyeccionActualCop: liveNuevo.tarifaMensualCalculada,
+                },
+              };
+            }),
+          );
+
+          const pagadas = resumenEmpresas.filter(
+            (r: any) => r.facturaActual?.estado === "pagada",
+          );
+          const pendientes = resumenEmpresas.filter(
+            (r: any) => r.facturaActual?.estado === "pendiente",
+          );
+          const lineasVigente = resumenEmpresas.map((r: any) => {
+            const f = r.facturaActual;
+            if (!f) return `• ${r.nombre}: Sin factura`;
+            const icono = f.estado === "pagada" ? "✅ PAGADA" : "⏳ PENDIENTE";
+            return `• ${r.nombre} (${f.numero}): ${formatCOP(f.totalCop)} COP — ${icono}`;
+          });
+          const lineasNuevo = resumenEmpresas.map(
+            (r: any) =>
+              `• ${r.nombre}: ${r.cicloNuevoEnCurso.ventasDesde21} ventas, ${r.cicloNuevoEnCurso.cierresDesde21} cierres (${r.cicloNuevoEnCurso.indiceActualPct}% → ${formatCOP(r.cicloNuevoEnCurso.proyeccionActualCop)} COP)`,
+          );
+
+          return {
+            ok: true,
+            totalEmpresasActivas: activas.length,
+            pagadasCount: pagadas.length,
+            pendientesCount: pendientes.length,
+            mesVigente: ventana.mesFacturadoNombre,
+            mesEnCursoNuevoMetodo: ventana.cicloEnCurso.mesFacturadoNombre,
+            empresas: resumenEmpresas,
+            resumenTexto: [
+              `🧾 Facturación ${ventana.mesFacturadoNombre} — ✅ ${pagadas.length} pagadas | ⏳ ${pendientes.length} pendientes:`,
+              ...lineasVigente,
+              "",
+              `📊 Avance ${ventana.cicloEnCurso.mesFacturadoNombre} (desde ${formatDateOnly(ventana.cicloEnCurso.periodoInicio)}):`,
+              ...lineasNuevo,
+            ].join("\n"),
+          };
+        },
+
+        async enviarDocumentosFacturasAJohanAdmin(args: any = {}) {
+          const alcance = String(args?.alcance || "todas")
+            .trim()
+            .toLowerCase();
+          const queryStr = String(args?.nombre_o_numero_factura || "").trim();
+          const incluirComprobantes = args?.incluir_comprobantes !== false;
+          const johanPhone = greenCfg.engineerPhone;
+
+          const targets: Array<{ empresaObj: any; facturaObj: any }> = [];
+
+          if (
+            alcance === "empresa_especifica" ||
+            (queryStr && !/^todas?$/i.test(queryStr))
+          ) {
+            if (!queryStr) {
+              return {
+                ok: false,
+                clientesContactados: 0,
+                error: "FALTA_EMPRESA",
+                mensaje:
+                  "Dime de cuál empresa o número de factura quieres el PDF.",
+              };
+            }
+            const found = await findEmpresaAndFacturaByQuery(
+              supabase,
+              queryStr,
+            );
+            if (!found.empresaObj || !found.facturaObj) {
+              return {
+                ok: false,
+                clientesContactados: 0,
+                error: "FACTURA_NO_ENCONTRADA",
+                mensaje: `No encontré factura registrada para "${queryStr}".`,
+              };
+            }
+            targets.push({
+              empresaObj: found.empresaObj,
+              facturaObj: found.facturaObj,
+            });
+          } else {
+            const [{ data: emps }, { data: facts }] = await Promise.all([
+              supabase
+                .from("empresa")
+                .select("id, nombre, correo, id_fiscal, telefono_celular")
+                .order("id"),
+              supabase
+                .from("suscripcion_facturas")
+                .select("*")
+                .neq("estado", "anulada")
+                .order("created_at", { ascending: false })
+                .limit(60),
+            ]);
+
+            const empMap = new Map(
+              (emps || []).map((e: any) => [Number(e.id), e]),
+            );
+            const seenEmp = new Set<number>();
+            for (const f of facts || []) {
+              const idEmp = Number(f.id_empresa);
+              if (seenEmp.has(idEmp)) continue;
+              const empRow: any = empMap.get(idEmp);
+              if (!empRow) continue;
+              seenEmp.add(idEmp);
+
+              if (
+                alcance === "pendientes" &&
+                !["pendiente", "en_revision"].includes(f.estado)
+              )
+                continue;
+              if (alcance === "pagadas" && f.estado !== "pagada") continue;
+
+              targets.push({ empresaObj: empRow, facturaObj: f });
+            }
+            targets.sort(
+              (a, b) => Number(a.empresaObj.id) - Number(b.empresaObj.id),
+            );
+          }
+
+          if (targets.length === 0) {
+            return {
+              ok: true,
+              clientesContactados: 0,
+              enviadosCount: 0,
+              fallidosCount: 0,
+              documentos: [],
+              resumenTexto:
+                "🧾 Johan, no encontré facturas que coincidan con ese filtro para enviarte.",
             };
           }
 
-          const isApprove = cmd.action === "approve";
-          if (!dryRunNoDb) {
-            await supabase
-              .from("softcreate_admin_approvals")
-              .update({
-                estado: isApprove ? "aprobado" : "rechazado",
-                respuesta_johan: rawMsg,
-                resuelto_at: new Date().toISOString(),
-              })
-              .eq("id", approval.id);
+          const documentos: any[] = [];
+          let enviadosCount = 0;
+          let fallidosCount = 0;
+          let comprobantesEnviadosCount = 0;
+
+          for (let i = 0; i < targets.length; i++) {
+            const { empresaObj, facturaObj } = targets[i];
+            const isPaid = facturaObj.estado === "pagada";
+            const mesFacturado =
+              facturaObj.mes_facturado ||
+              facturaObj.desglose_json?.mesFacturadoNombre ||
+              facturaObj.periodo_clave;
+            const montoCop = isPaid
+              ? Number(facturaObj.total_cop)
+              : Number(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop);
+
+            const pdfBytes = await buildFacturaSoftCreatePdf({
+              numeroFactura: facturaObj.numero_factura,
+              empresaNombre: empresaObj.nombre,
+              empresaCorreo: empresaObj.correo || "",
+              empresaIdFiscal: empresaObj.id_fiscal || "Consumidor Final",
+              fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
+              diasAntiguedad: 30,
+              esMesGratis: Boolean(facturaObj.es_mes_gratis),
+              planKey: facturaObj.plan || "mensual",
+              mesFacturado,
+              periodoInicio: facturaObj.periodo_inicio,
+              periodoFin: facturaObj.periodo_fin,
+              fechaEmision: formatDateOnly(facturaObj.fecha_emision),
+              fechaVencimiento: facturaObj.fecha_vencimiento,
+              tarifaMensualCop: Number(facturaObj.tarifa_mensual_cop),
+              descuentoPct: Number(facturaObj.descuento_pct || 0),
+              descuentoCop: Number(facturaObj.descuento_cop || 0),
+              totalCop: montoCop,
+              desglose: facturaObj.desglose_json || {},
+              pagado: isPaid,
+              fechaPagoStr:
+                isPaid && facturaObj.pagada_at
+                  ? formatDateOnly(facturaObj.pagada_at)
+                  : "",
+              metodoPago: isPaid
+                ? facturaObj.metodo_pago_confirmado || "CONFIRMADO"
+                : "",
+              referenciaPago: isPaid
+                ? facturaObj.referencia_pago_confirmada ||
+                  facturaObj.numero_factura
+                : "",
+              nequiDestino: greenCfg.nequiDestino,
+            });
+
+            const safeNom = sanitizePdfText(empresaObj.nombre)
+              .replace(/[^a-zA-Z0-9_-]/g, "_")
+              .replace(/_+/g, "_");
+            const fileName = isPaid
+              ? `Factura_PAGADA_${facturaObj.numero_factura}_${safeNom}.pdf`
+              : `Factura_${facturaObj.numero_factura}_${safeNom}.pdf`;
+            const storagePath = `admin-copies/${facturaObj.periodo_clave}/${fileName}`;
+            const estadoBadge = isPaid ? "✅ PAGADA" : "⏳ PENDIENTE";
+            const caption = `🧾 ${empresaObj.nombre} · ${facturaObj.numero_factura} (${mesFacturado}) · ${formatCOP(montoCop)} COP · ${estadoBadge}`;
+
+            const waRes = await sendPdfToWhatsAppWithFallback({
+              toPhone: johanPhone,
+              pdfBytes,
+              fileName,
+              storagePath,
+              caption,
+            });
+
+            if (waRes.ok) {
+              enviadosCount++;
+              if (!dryRunNoDb && conversacion?.id) {
+                try {
+                  await supabase.from("veronica_mensajes").insert({
+                    id_conversacion: conversacion.id,
+                    greenapi_message_id: waRes.idMessage || null,
+                    direccion: "outbound",
+                    tipo_mensaje: "document",
+                    contenido: `[PDF enviado a Johan] ${fileName}`,
+                    provider_usado: `greenapi_admin_pdf_${waRes.via}`,
+                    reply_state: "sent",
+                    metadata: {
+                      tipo: "admin_pdf_preview",
+                      numero_factura: facturaObj.numero_factura,
+                      empresa: empresaObj.nombre,
+                      destinatario: `+${johanPhone}`,
+                      clientesContactados: 0,
+                    },
+                  });
+                } catch {}
+              }
+            } else {
+              fallidosCount++;
+            }
+
+            let comprobanteAdjunto = false;
+            let notaComprobante = isPaid
+              ? "Confirmado directo (sin imagen adjunta)"
+              : "Pendiente de pago";
+            if (isPaid && incluirComprobantes && facturaObj.id) {
+              const { data: pagoRow } = await supabase
+                .from("suscripcion_pagos")
+                .select(
+                  "metodo, referencia_unica, comprobante_url, aprobado_por",
+                )
+                .eq("id_factura", facturaObj.id)
+                .in("estado", ["aprobado_auto", "aprobado_manual"])
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+              if (
+                pagoRow?.comprobante_url &&
+                String(pagoRow.comprobante_url).startsWith("http")
+              ) {
+                const compRes = await greenClient.sendFileByUrl({
+                  toPhone: johanPhone,
+                  urlFile: pagoRow.comprobante_url,
+                  fileName: `Comprobante_${facturaObj.numero_factura}_${safeNom}.jpg`,
+                  caption: `📸 Comprobante · ${empresaObj.nombre} (${facturaObj.numero_factura}) · ${String(pagoRow.metodo || "").toUpperCase()} · Ref: ${pagoRow.referencia_unica || "N/A"}`,
+                });
+                if (compRes.ok) {
+                  comprobanteAdjunto = true;
+                  comprobantesEnviadosCount++;
+                  notaComprobante = "Imagen de comprobante enviada a tu chat";
+                } else {
+                  notaComprobante = `Comprobante en BD pero falló envío: ${compRes.error}`;
+                }
+              } else if (pagoRow) {
+                notaComprobante = `Pago confirmado (${String(pagoRow.metodo || "directo").toUpperCase()} · sin imagen en BD)`;
+              }
+            }
+
+            documentos.push({
+              empresa: empresaObj.nombre,
+              numeroFactura: facturaObj.numero_factura,
+              estado: facturaObj.estado,
+              totalCop: montoCop,
+              fileName,
+              enviadoAJohan: waRes.ok,
+              via: waRes.via,
+              idMessage: waRes.idMessage,
+              error: waRes.error,
+              comprobanteAdjunto,
+              notaComprobante,
+            });
+
+            if (!skipRealExternalSideEffects && i < targets.length - 1) {
+              await sleepMs(350);
+            }
           }
 
-          if (approval.tipo === "alerta_creditos_ia") {
+          const lineas = documentos.map(
+            (d) =>
+              `• ${d.empresa} (${d.numeroFactura}): ${formatCOP(d.totalCop)} COP — ${d.estado === "pagada" ? "✅ PAGADA" : "⏳ PENDIENTE"}${d.enviadoAJohan ? "" : ` (⚠️ error: ${d.error})`}`,
+          );
+
+          return {
+            ok: enviadosCount > 0,
+            destinatario: `+${johanPhone} (chat de Johan)`,
+            clientesContactados: 0,
+            enviadosCount,
+            fallidosCount,
+            comprobantesEnviadosCount,
+            documentos,
+            resumenTexto: `🧾 Listo Johan, te envié ${enviadosCount} PDF(s) directo a tu chat (0 clientes contactados) 🚀:\n${lineas.join("\n")}`,
+          };
+        },
+
+        async consultarEstadosWhatsappAdmin() {
+          const mesClave = obtenerFechaColombia(new Date()).mesClave;
+          const [{ data: historialRows }, { data: bancoRows }] =
+            await Promise.all([
+              supabase
+                .from("whatsapp_estados_historial")
+                .select(
+                  "id, producto, categoria, contenido_enviado, estado_envio, publicado_at",
+                )
+                .eq("mes_clave", mesClave)
+                .order("publicado_at", { ascending: false })
+                .limit(100),
+              supabase
+                .from("whatsapp_estados_banco")
+                .select(
+                  "id, titulo, producto, categoria, activo, veces_publicado",
+                )
+                .eq("activo", true)
+                .order("id", { ascending: true }),
+            ]);
+          const enviados = (historialRows || []).filter(
+            (h: any) => h.estado_envio === "enviado",
+          );
+          const activos = bancoRows || [];
+          const limite = Number(dbCfg.estados_limite_mensual || 100);
+          const activosImg = activos.filter(
+            (b: any) => b.categoria === "imagen",
+          ).length;
+          const activosVid = activos.filter(
+            (b: any) => b.categoria === "video",
+          ).length;
+          const activosTxt = activos.length - activosImg - activosVid;
+          const estadosActivos = dbCfg.estados_activos !== false;
+          return {
+            ok: true,
+            mesClave,
+            estadosActivos,
+            horarioAutomatico:
+              "3 veces al día (9:00 AM, 2:00 PM y 7:00 PM hora Colombia) con creación automática de IA y rotación inteligente",
+            publicadosMes: enviados.length,
+            limiteMensual: limite,
+            restantesMes: Math.max(0, limite - enviados.length),
+            activosEnBanco: activos.length,
+            detalleBanco: {
+              textosYTestimonios: activosTxt,
+              imagenes: activosImg,
+              videos: activosVid,
+            },
+            ultimosPublicados: enviados.slice(0, 5),
+            resumenTexto: [
+              `📢 Estados de WhatsApp (${mesClave}), Johan 🚀:`,
+              `• Automático: ${estadosActivos ? "ACTIVO (9 AM, 2 PM y 7 PM)" : "PAUSADO"}`,
+              `• Mes: ${enviados.length} / ${limite} (quedan ${Math.max(0, limite - enviados.length)})`,
+              `• Banco: ${activos.length} (${activosTxt} textos, ${activosImg} imgs, ${activosVid} videos)`,
+            ].join("\n"),
+          };
+        },
+
+        async consultarRecomendacionesAdmin() {
+          const { data: recs } = await supabase
+            .from("softcreate_recomendaciones")
+            .select(
+              "nombre_empresa, sistema, mensaje, es_testimonio_positivo, created_at",
+            )
+            .order("created_at", { ascending: false })
+            .limit(8);
+          if (!recs || recs.length === 0) {
+            return {
+              ok: true,
+              recomendaciones: [],
+              resumenTexto:
+                "💡 Cero recomendaciones nuevas en BD por ahora, Johan 📊",
+            };
+          }
+          const lineas = recs.map(
+            (r: any) =>
+              `• ${r.es_testimonio_positivo ? "⭐" : "💡"} ${r.nombre_empresa || "Cliente"} (${r.sistema}): ${r.mensaje}`,
+          );
+          return {
+            ok: true,
+            recomendaciones: recs,
+            resumenTexto: `💡 Últimas recomendaciones registradas (${recs.length}):\n${lineas.join("\n")}`,
+          };
+        },
+
+        async handleEngineerCommand(cmd: any, rawMsg: string) {
+          if (cmd.action === "list_pending") {
+            const r = await actions.consultarPendientesAdmin();
+            return { handled: true, replyText: r.resumenTexto };
+          }
+          if (cmd.action === "status_quota") {
+            const r = await actions.consultarEstadosWhatsappAdmin();
+            return { handled: true, replyText: r.resumenTexto };
+          }
+          if (cmd.action === "resume_ai") {
             if (!dryRunNoDb) {
               await supabase
                 .from("softcreate_agent_config")
                 .update({
-                  ai_fallback_approved: isApprove,
-                  ai_paused_by_credit_alert: !isApprove,
+                  ai_paused_by_credit_alert: false,
+                  ai_fallback_approved: true,
                   updated_at: new Date().toISOString(),
                 })
                 .eq("id", 1);
             }
             return {
               handled: true,
-              replyText: isApprove
-                ? `✅ De una, Johan (${approval.codigo}) ⚡ Mantengo activo el respaldo de Groq.`
-                : `⏸️ Listo, Johan (${approval.codigo}). Pausé la IA; escríbeme REANUDAR IA cuando quieras activarla.`,
+              replyText:
+                "✅ Listo Johan, motor IA reactivado (Gemini + Groq) 🚀⚡",
             };
           }
 
-          if (
-            approval.tipo === "pago_efectivo" ||
-            approval.tipo === "pago_comprobante_revision"
-          ) {
-            const { data: empRow } = approval.id_empresa
-              ? await supabase
-                  .from("empresa")
-                  .select("id, nombre, correo, id_fiscal, telefono_celular")
-                  .eq("id", approval.id_empresa)
-                  .maybeSingle()
-              : { data: null };
-            const { data: factRow } = approval.id_factura
-              ? await supabase
-                  .from("suscripcion_facturas")
-                  .select("*")
-                  .eq("id", approval.id_factura)
-                  .maybeSingle()
-              : { data: null };
-
-            if (isApprove) {
-              if (!dryRunNoDb && approval.id_pago) {
-                await supabase
-                  .from("suscripcion_pagos")
-                  .update({
-                    estado: "aprobado_manual",
-                    aprobado_por: "johan_calderon",
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq("id", approval.id_pago);
-              }
-              let paidResult: any = null;
-              if (factRow) {
-                paidResult = await finalizeInvoicePayment({
-                  factura: factRow,
-                  empresaObj: empRow,
-                  telefonoDestino: approval.telefono_cliente || "",
-                  metodoPago: approval.tipo === "pago_efectivo" ? "EFECTIVO" : "NEQUI / MANUAL",
-                  referenciaPago: approval.codigo,
-                  aprobadoPor: "johan_calderon",
-                });
-              } else if (approval.telefono_cliente) {
-                await greenClient.sendTextMessage({
-                  toPhone: approval.telefono_cliente,
-                  message: `✅ ¡Tu pago (${approval.codigo}) fue confirmado por el ingeniero Johan Calderón! Gracias por tu pago oportuno 💜`,
-                });
-              }
-              const detalleEnvio = paidResult
-                ? paidResult.whatsappEnviado
-                  ? `y le envié el PDF con sello PAGADO al WhatsApp +${paidResult.telefonoDestino} (ID: ${paidResult.whatsappIdMessage || "OK"})${paidResult.correoEnviado ? " y copia a su correo" : ""}.`
-                  : `pero NO pude entregar el PDF por WhatsApp (${paidResult.whatsappError || "error de envío"}).`
-                : "y notifiqué al cliente por WhatsApp.";
-              return {
-                handled: true,
-                replyText: `✅ Listo Johan, aprobé ${approval.codigo} (${empRow?.nombre || approval.telefono_cliente}) 🧾🚀 Factura PAGADA en BD ${detalleEnvio}`,
-              };
-            } else {
-              if (!dryRunNoDb && approval.id_pago) {
-                await supabase
-                  .from("suscripcion_pagos")
-                  .update({
-                    estado: "rechazado",
-                    aprobado_por: "johan_calderon",
-                    motivo_revision: "Rechazado por Johan Calderón",
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq("id", approval.id_pago);
-              }
-              if (approval.telefono_cliente) {
-                await greenClient.sendTextMessage({
-                  toPhone: approval.telefono_cliente,
-                  message: [
-                    "⚠️ PAGO NO CONFIRMADO",
-                    "",
-                    `Hola, ${empRow?.nombre || "cliente"}. Validamos tu reporte (${approval.codigo}) con el ingeniero Johan Calderón y no se logró confirmar el ingreso del pago.`,
-                    "Por este motivo la factura continúa pendiente y seguirán llegando los avisos y recordatorios hasta que el pago quede confirmado.",
-                    "Si hubo algún error o tienes el comprobante correcto, envíalo aquí o comunícate con Johan Calderón al 3116025328.",
-                  ].join("\n"),
-                });
+          if (cmd.action === "approve" || cmd.action === "reject") {
+            let query = supabase
+              .from("softcreate_admin_approvals")
+              .select("*")
+              .eq("estado", "pendiente")
+              .order("created_at", { ascending: false })
+              .limit(1);
+            if (cmd.code) {
+              query = supabase
+                .from("softcreate_admin_approvals")
+                .select("*")
+                .eq("codigo", cmd.code)
+                .eq("estado", "pendiente")
+                .limit(1);
+            }
+            const { data: apRows } = await query;
+            const approval = apRows?.[0] || null;
+            if (!approval) {
+              if (!cmd.code) {
+                return { handled: false };
               }
               return {
                 handled: true,
-                replyText: `❌ Rechazado ${approval.codigo}, Johan. Ya le avisé al cliente que el pago no se confirmó 🧾`,
+                replyText: `ℹ️ Johan, no encontré ninguna solicitud pendiente con el código ${cmd.code} 🔍`,
               };
             }
+
+            const isApprove = cmd.action === "approve";
+            if (!dryRunNoDb) {
+              await supabase
+                .from("softcreate_admin_approvals")
+                .update({
+                  estado: isApprove ? "aprobado" : "rechazado",
+                  respuesta_johan: rawMsg,
+                  resuelto_at: new Date().toISOString(),
+                })
+                .eq("id", approval.id);
+            }
+
+            if (approval.tipo === "alerta_creditos_ia") {
+              if (!dryRunNoDb) {
+                await supabase
+                  .from("softcreate_agent_config")
+                  .update({
+                    ai_fallback_approved: isApprove,
+                    ai_paused_by_credit_alert: !isApprove,
+                    updated_at: new Date().toISOString(),
+                  })
+                  .eq("id", 1);
+              }
+              return {
+                handled: true,
+                replyText: isApprove
+                  ? `✅ De una, Johan (${approval.codigo}) ⚡ Mantengo activo el respaldo de Groq.`
+                  : `⏸️ Listo, Johan (${approval.codigo}). Pausé la IA; escríbeme REANUDAR IA cuando quieras activarla.`,
+              };
+            }
+
+            if (
+              approval.tipo === "pago_efectivo" ||
+              approval.tipo === "pago_comprobante_revision"
+            ) {
+              const { data: empRow } = approval.id_empresa
+                ? await supabase
+                    .from("empresa")
+                    .select("id, nombre, correo, id_fiscal, telefono_celular")
+                    .eq("id", approval.id_empresa)
+                    .maybeSingle()
+                : { data: null };
+              const { data: factRow } = approval.id_factura
+                ? await supabase
+                    .from("suscripcion_facturas")
+                    .select("*")
+                    .eq("id", approval.id_factura)
+                    .maybeSingle()
+                : { data: null };
+
+              if (isApprove) {
+                if (!dryRunNoDb && approval.id_pago) {
+                  await supabase
+                    .from("suscripcion_pagos")
+                    .update({
+                      estado: "aprobado_manual",
+                      aprobado_por: "johan_calderon",
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq("id", approval.id_pago);
+                }
+                let paidResult: any = null;
+                if (factRow) {
+                  paidResult = await finalizeInvoicePayment({
+                    factura: factRow,
+                    empresaObj: empRow,
+                    telefonoDestino: approval.telefono_cliente || "",
+                    metodoPago:
+                      approval.tipo === "pago_efectivo"
+                        ? "EFECTIVO"
+                        : "NEQUI / MANUAL",
+                    referenciaPago: approval.codigo,
+                    aprobadoPor: "johan_calderon",
+                  });
+                } else if (approval.telefono_cliente) {
+                  await greenClient.sendTextMessage({
+                    toPhone: approval.telefono_cliente,
+                    message: `✅ ¡Tu pago (${approval.codigo}) fue confirmado por el ingeniero Johan Calderón! Gracias por tu pago oportuno 💜`,
+                  });
+                }
+                const detalleEnvio = paidResult
+                  ? paidResult.whatsappEnviado
+                    ? `y le envié el PDF con sello PAGADO al WhatsApp +${paidResult.telefonoDestino} (ID: ${paidResult.whatsappIdMessage || "OK"})${paidResult.correoEnviado ? " y copia a su correo" : ""}.`
+                    : `pero NO pude entregar el PDF por WhatsApp (${paidResult.whatsappError || "error de envío"}).`
+                  : "y notifiqué al cliente por WhatsApp.";
+                return {
+                  handled: true,
+                  replyText: `✅ Listo Johan, aprobé ${approval.codigo} (${empRow?.nombre || approval.telefono_cliente}) 🧾🚀 Factura PAGADA en BD ${detalleEnvio}`,
+                };
+              } else {
+                if (!dryRunNoDb && approval.id_pago) {
+                  await supabase
+                    .from("suscripcion_pagos")
+                    .update({
+                      estado: "rechazado",
+                      aprobado_por: "johan_calderon",
+                      motivo_revision: "Rechazado por Johan Calderón",
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq("id", approval.id_pago);
+                }
+                if (approval.telefono_cliente) {
+                  await greenClient.sendTextMessage({
+                    toPhone: approval.telefono_cliente,
+                    message: [
+                      "⚠️ PAGO NO CONFIRMADO",
+                      "",
+                      `Hola, ${empRow?.nombre || "cliente"}. Validamos tu reporte (${approval.codigo}) con el ingeniero Johan Calderón y no se logró confirmar el ingreso del pago.`,
+                      "Por este motivo la factura continúa pendiente y seguirán llegando los avisos y recordatorios hasta que el pago quede confirmado.",
+                      "Si hubo algún error o tienes el comprobante correcto, envíalo aquí o comunícate con Johan Calderón al 3116025328.",
+                    ].join("\n"),
+                  });
+                }
+                return {
+                  handled: true,
+                  replyText: `❌ Rechazado ${approval.codigo}, Johan. Ya le avisé al cliente que el pago no se confirmó 🧾`,
+                };
+              }
+            }
           }
-        }
-        return { handled: false };
-      },
+          return { handled: false };
+        },
 
-      async registrarPagoYEnviarFacturaPagadaAdmin(args: any = {}) {
-        const queryStr = String(args?.nombre_o_numero_factura || "").trim();
-        if (!queryStr) {
-          return {
-            ok: false,
-            error: "FALTA_EMPRESA_O_FACTURA",
-            mensaje: "Indica el nombre de la empresa o número de factura para registrar el pago y enviar el PDF.",
-          };
-        }
-
-        const { empresaObj, facturaObj } = await findEmpresaAndFacturaByQuery(supabase, queryStr);
-        if (!empresaObj) {
-          return {
-            ok: false,
-            error: "EMPRESA_NO_ENCONTRADA",
-            mensaje: `No encontré ninguna empresa o factura que coincida con "${queryStr}".`,
-          };
-        }
-        if (!facturaObj) {
-          return {
-            ok: false,
-            error: "SIN_FACTURA_REGISTRADA",
-            empresa: empresaObj.nombre,
-            mensaje: `La empresa ${empresaObj.nombre} no tiene ninguna factura emitida en suscripcion_facturas.`,
-          };
-        }
-
-        const { metodoDb, metodoDisplay } = normalizePaymentMethodForDb(args?.metodo_pago || "");
-        const hoyCo = obtenerFechaColombia(new Date());
-        const refUnique = String(args?.referencia_pago || "").trim() ||
-          `JOHAN-${facturaObj.numero_factura}-${Date.now().toString().slice(-4)}`;
-        const enviarAlCliente = args?.enviar_al_cliente !== false;
-        const yaEstabaPagada = facturaObj.estado === "pagada";
-
-        if (!dryRunNoDb && !yaEstabaPagada) {
-          try {
-            await supabase.from("suscripcion_pagos").insert({
-              id_factura: facturaObj.id,
-              id_empresa: empresaObj.id,
-              metodo: metodoDb,
-              monto_cop: Number(facturaObj.saldo_pendiente_cop || facturaObj.total_cop || 0),
-              referencia_unica: refUnique,
-              cuenta_destino: greenCfg.nequiDestino,
-              fecha_comprobante: hoyCo.fechaStr,
-              telefono_remitente: `+${greenCfg.engineerPhone}`,
-              estado: "aprobado_manual",
-              aprobado_por: "johan_calderon",
-              motivo_revision: "Confirmado directamente por el Ing. Johan Calderón por WhatsApp",
-            });
-          } catch {
-            // Si la referencia ya existía, continuar sin bloquear la marcación y envío
-          }
-
-          await supabase
-            .from("softcreate_admin_approvals")
-            .update({
-              estado: "aprobado",
-              respuesta_johan: "Confirmado directamente por Johan Calderón",
-              resuelto_at: new Date().toISOString(),
-            })
-            .eq("id_factura", facturaObj.id)
-            .eq("estado", "pendiente");
-        }
-
-        const paidResult = await finalizeInvoicePayment({
-          factura: facturaObj,
-          empresaObj,
-          telefonoDestino: "",
-          metodoPago: metodoDisplay,
-          referenciaPago: refUnique,
-          aprobadoPor: "johan_calderon",
-          enviarAlCliente,
-          soloReenviarSiYaPagada: true,
-        });
-
-        const resumenActualizado = await actions.consultarResumenFacturacionAdmin();
-
-        return {
-          ok: true,
-          empresa: empresaObj.nombre,
-          idEmpresa: empresaObj.id,
-          numeroFactura: facturaObj.numero_factura,
-          totalCop: Number(facturaObj.total_cop),
-          metodoPago: metodoDisplay,
-          referenciaPago: refUnique,
-          yaEstabaPagada,
-          actualizadaEnBd: !dryRunNoDb,
-          telefonoCliente: paidResult.telefonoDestino ? `+${paidResult.telefonoDestino}` : "No registrado",
-          whatsappEnviado: paidResult.whatsappEnviado,
-          whatsappIdMessage: paidResult.whatsappIdMessage,
-          whatsappVia: paidResult.whatsappVia,
-          whatsappError: paidResult.whatsappError,
-          correoEnviado: paidResult.correoEnviado,
-          fileNamePagado: paidResult.fileNamePagado,
-          proximoCorte: paidResult.cobertura?.proximoCorte || null,
-          balanceActualizado: {
-            pagadasCount: resumenActualizado.pagadasCount,
-            pendientesCount: resumenActualizado.pendientesCount,
-            resumenTexto: resumenActualizado.resumenTexto,
-          },
-        };
-      },
-
-      async enviarFacturaClienteAdmin(args: any = {}) {
-        // Blindaje determinista de raíz: JAMÁS enviar facturas a clientes si Johan
-        // solo pidió los PDFs para revisarlos él o no dio orden explícita de envío a cliente.
-        const explicitClientOrder = hasExplicitClientSendOrder(inbound.textBody);
-        const selfRequest = isSelfAdminPdfRequest(inbound.textBody);
-        if (
-          !explicitClientOrder ||
-          args?.confirmacion_envio_a_clientes_reales === false
-        ) {
-          return {
-            ok: false,
-            blocked: true,
-            clientesContactados: 0,
-            selfRequestDetected: selfRequest,
-            error: "BLOQUEO_SEGURIDAD_ENVIO_A_CLIENTES",
-            instruccion:
-              "BLOQUEADO POR SEGURIDAD: Johan NO dio una orden explícita de enviarle facturas a los clientes (pidió revisar los PDFs él mismo). NO se envió nada a ningún cliente. Llama ahora mismo a enviar_documentos_facturas_a_johan_admin para mandarle los PDFs adjuntos directo al chat de Johan (3116025328).",
-          };
-        }
-
-        const todasPendientes = Boolean(args?.todas_pendientes);
-        const queryStr = String(args?.nombre_o_numero_factura || "").trim();
-        const tipoEnvio = String(args?.tipo_envio || "auto").trim().toLowerCase();
-        const enviarCorreo = args?.enviar_correo !== false;
-
-        const targets: Array<{ empresaObj: any; facturaObj: any }> = [];
-
-        if (todasPendientes || /^todas?\b/i.test(queryStr)) {
-          const { data: factsPend } = await supabase
-            .from("suscripcion_facturas")
-            .select("*")
-            .eq("estado", "pendiente")
-            .order("created_at", { ascending: false });
-          const seenEmp = new Set<number>();
-          for (const f of factsPend || []) {
-            if (seenEmp.has(Number(f.id_empresa))) continue;
-            seenEmp.add(Number(f.id_empresa));
-            const { data: empRow } = await supabase
-              .from("empresa")
-              .select("id, nombre, correo, id_fiscal, telefono_celular")
-              .eq("id", f.id_empresa)
-              .maybeSingle();
-            if (empRow) targets.push({ empresaObj: empRow, facturaObj: f });
-          }
-        } else {
+        async registrarPagoYEnviarFacturaPagadaAdmin(args: any = {}) {
+          const queryStr = String(args?.nombre_o_numero_factura || "").trim();
           if (!queryStr) {
             return {
               ok: false,
-              error: "FALTA_DESTINATARIO",
-              mensaje: "Indica el nombre de la empresa, número de factura o especifica todas_pendientes=true.",
+              error: "FALTA_EMPRESA_O_FACTURA",
+              mensaje:
+                "Indica el nombre de la empresa o número de factura para registrar el pago y enviar el PDF.",
             };
           }
-          const found = await findEmpresaAndFacturaByQuery(supabase, queryStr);
-          if (!found.empresaObj) {
+
+          const { empresaObj, facturaObj } = await findEmpresaAndFacturaByQuery(
+            supabase,
+            queryStr,
+          );
+          if (!empresaObj) {
             return {
               ok: false,
               error: "EMPRESA_NO_ENCONTRADA",
               mensaje: `No encontré ninguna empresa o factura que coincida con "${queryStr}".`,
             };
           }
-          if (!found.facturaObj) {
-            // Si la empresa no tiene factura emitida aún, calcular la proyección del ciclo y generarla
-            const { computed } = await computeLiveCompanyBilling(supabase, found.empresaObj, false);
-            const hoyCo = obtenerFechaColombia(new Date());
-            const numFactura = `SC-${computed.periodoClave.replace("-", "")}-${found.empresaObj.id}`;
-            let factCreada: any = {
-              id: null,
-              numero_factura: numFactura,
-              id_empresa: found.empresaObj.id,
-              plan: computed.planFacturado || "mensual",
-              meses_cubiertos: computed.mesesCubiertos || 1,
-              periodo_clave: computed.periodoClave,
-              mes_facturado: computed.mesFacturado,
-              periodo_inicio: computed.periodoInicio,
-              periodo_fin: computed.periodoFin,
-              fecha_emision: hoyCo.fechaStr,
-              fecha_vencimiento: computed.fechaVencimiento,
-              tarifa_mensual_cop: computed.tarifaMensualCalculada,
-              descuento_pct: computed.descuentoPct,
-              descuento_cop: computed.descuentoCop,
-              total_cop: computed.totalAPagar,
-              saldo_pendiente_cop: computed.totalAPagar,
-              es_mes_gratis: computed.esMesGratis,
-              estado: computed.esMesGratis ? "mes_gratis" : "pendiente",
-              desglose_json: computed.desglose,
-            };
-            if (!dryRunNoDb) {
-              const { data: ins } = await supabase
-                .from("suscripcion_facturas")
-                .insert({
-                  numero_factura: factCreada.numero_factura,
-                  id_empresa: factCreada.id_empresa,
-                  tipo_factura: "ciclo_mensual",
-                  plan: factCreada.plan,
-                  meses_cubiertos: factCreada.meses_cubiertos,
-                  periodo_clave: factCreada.periodo_clave,
-                  mes_facturado: factCreada.mes_facturado,
-                  periodo_inicio: factCreada.periodo_inicio,
-                  periodo_fin: factCreada.periodo_fin,
-                  fecha_emision: factCreada.fecha_emision,
-                  fecha_vencimiento: factCreada.fecha_vencimiento,
-                  tarifa_mensual_cop: factCreada.tarifa_mensual_cop,
-                  descuento_pct: factCreada.descuento_pct,
-                  descuento_cop: factCreada.descuento_cop,
-                  total_cop: factCreada.total_cop,
-                  saldo_pendiente_cop: factCreada.saldo_pendiente_cop,
-                  es_mes_gratis: factCreada.es_mes_gratis,
-                  estado: factCreada.estado,
-                  desglose_json: factCreada.desglose_json,
-                })
-                .select("*")
-                .single();
-              if (ins) factCreada = ins;
-            }
-            targets.push({ empresaObj: found.empresaObj, facturaObj: factCreada });
-          } else {
-            targets.push({ empresaObj: found.empresaObj, facturaObj: found.facturaObj });
-          }
-        }
-
-        if (targets.length === 0) {
-          return {
-            ok: true,
-            enviadas: 0,
-            resultados: [],
-            mensaje: "No hay facturas pendientes por enviar en este momento.",
-          };
-        }
-
-        const resultados: any[] = [];
-        for (const { empresaObj, facturaObj } of targets) {
-          const isPaid = facturaObj.estado === "pagada";
-
-          if (tipoEnvio === "pagada" && !isPaid) {
-            resultados.push({
-              empresa: empresaObj.nombre,
-              numeroFactura: facturaObj.numero_factura,
+          if (!facturaObj) {
+            return {
               ok: false,
-              whatsappEnviado: false,
-              error: "FACTURA_AUN_PENDIENTE",
-              instruccion:
-                "La factura sigue en estado pendiente. Si deseas marcarla como PAGADA y enviarla con sello PAGADO, usa registrar_pago_y_enviar_factura_pagada_admin.",
-            });
-            continue;
-          }
-
-          if (isPaid && (tipoEnvio === "auto" || tipoEnvio === "pagada")) {
-            const paidSend = await finalizeInvoicePayment({
-              factura: facturaObj,
-              empresaObj,
-              telefonoDestino: "",
-              metodoPago: facturaObj.metodo_pago_confirmado || "CONFIRMADO",
-              referenciaPago: facturaObj.referencia_pago_confirmada || facturaObj.numero_factura,
-              aprobadoPor: "johan_calderon",
-              enviarAlCliente: true,
-              soloReenviarSiYaPagada: true,
-            });
-            resultados.push({
+              error: "SIN_FACTURA_REGISTRADA",
               empresa: empresaObj.nombre,
-              numeroFactura: facturaObj.numero_factura,
-              tipoEnviado: "factura_pagada_con_sello",
-              totalCop: Number(facturaObj.total_cop),
-              telefonoCliente: paidSend.telefonoDestino ? `+${paidSend.telefonoDestino}` : "No registrado",
-              whatsappEnviado: paidSend.whatsappEnviado,
-              whatsappIdMessage: paidSend.whatsappIdMessage,
-              whatsappError: paidSend.whatsappError,
-              correoEnviado: paidSend.correoEnviado,
-              fileName: paidSend.fileNamePagado,
-            });
-            continue;
+              mensaje: `La empresa ${empresaObj.nombre} no tiene ninguna factura emitida en suscripcion_facturas.`,
+            };
           }
 
-          // Envío de factura pendiente / recordatorio / alerta
-          const telDestino = await resolveEmpresaPhone(supabase, empresaObj);
-          const mesFacturado =
-            facturaObj.mes_facturado ||
-            facturaObj.desglose_json?.mesFacturadoNombre ||
-            "Período mensual";
-          const tipoEventoMsg =
-            tipoEnvio === "alerta_suspension"
-              ? "alerta_suspension_dia_2"
-              : tipoEnvio === "recordatorio"
-                ? "recordatorio_dia_25"
-                : "emitir_y_enviar_dia_20";
+          const { metodoDb, metodoDisplay } = normalizePaymentMethodForDb(
+            args?.metodo_pago || "",
+          );
+          const hoyCo = obtenerFechaColombia(new Date());
+          const refUnique =
+            String(args?.referencia_pago || "").trim() ||
+            `JOHAN-${facturaObj.numero_factura}-${Date.now().toString().slice(-4)}`;
+          const enviarAlCliente = args?.enviar_al_cliente !== false;
+          const yaEstabaPagada = facturaObj.estado === "pagada";
 
-          const pdfBytes = await buildFacturaSoftCreatePdf({
-            numeroFactura: facturaObj.numero_factura,
-            empresaNombre: empresaObj.nombre,
-            empresaCorreo: empresaObj.correo || "",
-            empresaIdFiscal: empresaObj.id_fiscal || "Consumidor Final",
-            fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
-            diasAntiguedad: 30,
-            esMesGratis: Boolean(facturaObj.es_mes_gratis),
-            planKey: facturaObj.plan || "mensual",
-            mesFacturado,
-            periodoInicio: facturaObj.periodo_inicio,
-            periodoFin: facturaObj.periodo_fin,
-            fechaEmision: formatDateOnly(facturaObj.fecha_emision),
-            fechaVencimiento: facturaObj.fecha_vencimiento,
-            tarifaMensualCop: Number(facturaObj.tarifa_mensual_cop),
-            descuentoPct: Number(facturaObj.descuento_pct || 0),
-            descuentoCop: Number(facturaObj.descuento_cop || 0),
-            totalCop: Number(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop),
-            desglose: facturaObj.desglose_json || {},
-            pagado: false,
-            nequiDestino: greenCfg.nequiDestino,
+          if (!dryRunNoDb && !yaEstabaPagada) {
+            try {
+              await supabase.from("suscripcion_pagos").insert({
+                id_factura: facturaObj.id,
+                id_empresa: empresaObj.id,
+                metodo: metodoDb,
+                monto_cop: Number(
+                  facturaObj.saldo_pendiente_cop || facturaObj.total_cop || 0,
+                ),
+                referencia_unica: refUnique,
+                cuenta_destino: greenCfg.nequiDestino,
+                fecha_comprobante: hoyCo.fechaStr,
+                telefono_remitente: `+${greenCfg.engineerPhone}`,
+                estado: "aprobado_manual",
+                aprobado_por: "johan_calderon",
+                motivo_revision:
+                  "Confirmado directamente por el Ing. Johan Calderón por WhatsApp",
+              });
+            } catch {}
+
+            await supabase
+              .from("softcreate_admin_approvals")
+              .update({
+                estado: "aprobado",
+                respuesta_johan: "Confirmado directamente por Johan Calderón",
+                resuelto_at: new Date().toISOString(),
+              })
+              .eq("id_factura", facturaObj.id)
+              .eq("estado", "pendiente");
+          }
+
+          const paidResult = await finalizeInvoicePayment({
+            factura: facturaObj,
+            empresaObj,
+            telefonoDestino: "",
+            metodoPago: metodoDisplay,
+            referenciaPago: refUnique,
+            aprobadoPor: "johan_calderon",
+            enviarAlCliente,
+            soloReenviarSiYaPagada: true,
           });
 
-          const safeNom = sanitizePdfText(empresaObj.nombre)
-            .replace(/[^a-zA-Z0-9_-]/g, "_")
-            .replace(/_+/g, "_");
-          const fileName = `Factura_${facturaObj.numero_factura}_${safeNom}.pdf`;
-          const storagePath = `facturas/${facturaObj.periodo_clave}/${fileName}`;
+          const resumenActualizado =
+            await actions.consultarResumenFacturacionAdmin();
 
-          const captionPend = construirMensajeWhatsappFacturacion({
-            emp: {
-              nombre: empresaObj.nombre,
+          return {
+            ok: true,
+            empresa: empresaObj.nombre,
+            idEmpresa: empresaObj.id,
+            numeroFactura: facturaObj.numero_factura,
+            totalCop: Number(facturaObj.total_cop),
+            metodoPago: metodoDisplay,
+            referenciaPago: refUnique,
+            yaEstabaPagada,
+            actualizadaEnBd: !dryRunNoDb,
+            telefonoCliente: paidResult.telefonoDestino
+              ? `+${paidResult.telefonoDestino}`
+              : "No registrado",
+            whatsappEnviado: paidResult.whatsappEnviado,
+            whatsappIdMessage: paidResult.whatsappIdMessage,
+            whatsappVia: paidResult.whatsappVia,
+            whatsappError: paidResult.whatsappError,
+            correoEnviado: paidResult.correoEnviado,
+            fileNamePagado: paidResult.fileNamePagado,
+            proximoCorte: paidResult.cobertura?.proximoCorte || null,
+            balanceActualizado: {
+              pagadasCount: resumenActualizado.pagadasCount,
+              pendientesCount: resumenActualizado.pendientesCount,
+              resumenTexto: resumenActualizado.resumenTexto,
+            },
+          };
+        },
+
+        async enviarFacturaClienteAdmin(args: any = {}) {
+          const explicitClientOrder = hasExplicitClientSendOrder(
+            inbound.textBody,
+          );
+          const selfRequest = isSelfAdminPdfRequest(inbound.textBody);
+          if (
+            !explicitClientOrder ||
+            args?.confirmacion_envio_a_clientes_reales === false
+          ) {
+            return {
+              ok: false,
+              blocked: true,
+              clientesContactados: 0,
+              selfRequestDetected: selfRequest,
+              error: "BLOQUEO_SEGURIDAD_ENVIO_A_CLIENTES",
+              instruccion:
+                "BLOQUEADO POR SEGURIDAD: Johan NO dio una orden explícita de enviarle facturas a los clientes (pidió revisar los PDFs él mismo). NO se envió nada a ningún cliente. Llama ahora mismo a enviar_documentos_facturas_a_johan_admin para mandarle los PDFs adjuntos directo al chat de Johan (3116025328).",
+            };
+          }
+
+          const todasPendientes = Boolean(args?.todas_pendientes);
+          const queryStr = String(args?.nombre_o_numero_factura || "").trim();
+          const tipoEnvio = String(args?.tipo_envio || "auto")
+            .trim()
+            .toLowerCase();
+          const enviarCorreo = args?.enviar_correo !== false;
+
+          const targets: Array<{ empresaObj: any; facturaObj: any }> = [];
+
+          if (todasPendientes || /^todas?\b/i.test(queryStr)) {
+            const { data: factsPend } = await supabase
+              .from("suscripcion_facturas")
+              .select("*")
+              .eq("estado", "pendiente")
+              .order("created_at", { ascending: false });
+            const seenEmp = new Set<number>();
+            for (const f of factsPend || []) {
+              if (seenEmp.has(Number(f.id_empresa))) continue;
+              seenEmp.add(Number(f.id_empresa));
+              const { data: empRow } = await supabase
+                .from("empresa")
+                .select("id, nombre, correo, id_fiscal, telefono_celular")
+                .eq("id", f.id_empresa)
+                .maybeSingle();
+              if (empRow) targets.push({ empresaObj: empRow, facturaObj: f });
+            }
+          } else {
+            if (!queryStr) {
+              return {
+                ok: false,
+                error: "FALTA_DESTINATARIO",
+                mensaje:
+                  "Indica el nombre de la empresa, número de factura o especifica todas_pendientes=true.",
+              };
+            }
+            const found = await findEmpresaAndFacturaByQuery(
+              supabase,
+              queryStr,
+            );
+            if (!found.empresaObj) {
+              return {
+                ok: false,
+                error: "EMPRESA_NO_ENCONTRADA",
+                mensaje: `No encontré ninguna empresa o factura que coincida con "${queryStr}".`,
+              };
+            }
+            if (!found.facturaObj) {
+              const { computed } = await computeLiveCompanyBilling(
+                supabase,
+                found.empresaObj,
+                false,
+              );
+              const hoyCo = obtenerFechaColombia(new Date());
+              const numFactura = `SC-${computed.periodoClave.replace("-", "")}-${found.empresaObj.id}`;
+              let factCreada: any = {
+                id: null,
+                numero_factura: numFactura,
+                id_empresa: found.empresaObj.id,
+                plan: computed.planFacturado || "mensual",
+                meses_cubiertos: computed.mesesCubiertos || 1,
+                periodo_clave: computed.periodoClave,
+                mes_facturado: computed.mesFacturado,
+                periodo_inicio: computed.periodoInicio,
+                periodo_fin: computed.periodoFin,
+                fecha_emision: hoyCo.fechaStr,
+                fecha_vencimiento: computed.fechaVencimiento,
+                tarifa_mensual_cop: computed.tarifaMensualCalculada,
+                descuento_pct: computed.descuentoPct,
+                descuento_cop: computed.descuentoCop,
+                total_cop: computed.totalAPagar,
+                saldo_pendiente_cop: computed.totalAPagar,
+                es_mes_gratis: computed.esMesGratis,
+                estado: computed.esMesGratis ? "mes_gratis" : "pendiente",
+                desglose_json: computed.desglose,
+              };
+              if (!dryRunNoDb) {
+                const { data: ins } = await supabase
+                  .from("suscripcion_facturas")
+                  .insert({
+                    numero_factura: factCreada.numero_factura,
+                    id_empresa: factCreada.id_empresa,
+                    tipo_factura: "ciclo_mensual",
+                    plan: factCreada.plan,
+                    meses_cubiertos: factCreada.meses_cubiertos,
+                    periodo_clave: factCreada.periodo_clave,
+                    mes_facturado: factCreada.mes_facturado,
+                    periodo_inicio: factCreada.periodo_inicio,
+                    periodo_fin: factCreada.periodo_fin,
+                    fecha_emision: factCreada.fecha_emision,
+                    fecha_vencimiento: factCreada.fecha_vencimiento,
+                    tarifa_mensual_cop: factCreada.tarifa_mensual_cop,
+                    descuento_pct: factCreada.descuento_pct,
+                    descuento_cop: factCreada.descuento_cop,
+                    total_cop: factCreada.total_cop,
+                    saldo_pendiente_cop: factCreada.saldo_pendiente_cop,
+                    es_mes_gratis: factCreada.es_mes_gratis,
+                    estado: factCreada.estado,
+                    desglose_json: factCreada.desglose_json,
+                  })
+                  .select("*")
+                  .single();
+                if (ins) factCreada = ins;
+              }
+              targets.push({
+                empresaObj: found.empresaObj,
+                facturaObj: factCreada,
+              });
+            } else {
+              targets.push({
+                empresaObj: found.empresaObj,
+                facturaObj: found.facturaObj,
+              });
+            }
+          }
+
+          if (targets.length === 0) {
+            return {
+              ok: true,
+              enviadas: 0,
+              resultados: [],
+              mensaje: "No hay facturas pendientes por enviar en este momento.",
+            };
+          }
+
+          const resultados: any[] = [];
+          for (const { empresaObj, facturaObj } of targets) {
+            const isPaid = facturaObj.estado === "pagada";
+
+            if (tipoEnvio === "pagada" && !isPaid) {
+              resultados.push({
+                empresa: empresaObj.nombre,
+                numeroFactura: facturaObj.numero_factura,
+                ok: false,
+                whatsappEnviado: false,
+                error: "FACTURA_AUN_PENDIENTE",
+                instruccion:
+                  "La factura sigue en estado pendiente. Si deseas marcarla como PAGADA y enviarla con sello PAGADO, usa registrar_pago_y_enviar_factura_pagada_admin.",
+              });
+              continue;
+            }
+
+            if (isPaid && (tipoEnvio === "auto" || tipoEnvio === "pagada")) {
+              const paidSend = await finalizeInvoicePayment({
+                factura: facturaObj,
+                empresaObj,
+                telefonoDestino: "",
+                metodoPago: facturaObj.metodo_pago_confirmado || "CONFIRMADO",
+                referenciaPago:
+                  facturaObj.referencia_pago_confirmada ||
+                  facturaObj.numero_factura,
+                aprobadoPor: "johan_calderon",
+                enviarAlCliente: true,
+                soloReenviarSiYaPagada: true,
+              });
+              resultados.push({
+                empresa: empresaObj.nombre,
+                numeroFactura: facturaObj.numero_factura,
+                tipoEnviado: "factura_pagada_con_sello",
+                totalCop: Number(facturaObj.total_cop),
+                telefonoCliente: paidSend.telefonoDestino
+                  ? `+${paidSend.telefonoDestino}`
+                  : "No registrado",
+                whatsappEnviado: paidSend.whatsappEnviado,
+                whatsappIdMessage: paidSend.whatsappIdMessage,
+                whatsappError: paidSend.whatsappError,
+                correoEnviado: paidSend.correoEnviado,
+                fileName: paidSend.fileNamePagado,
+              });
+              continue;
+            }
+
+            const telDestino = await resolveEmpresaPhone(supabase, empresaObj);
+            const mesFacturado =
+              facturaObj.mes_facturado ||
+              facturaObj.desglose_json?.mesFacturadoNombre ||
+              "Período mensual";
+            const tipoEventoMsg =
+              tipoEnvio === "alerta_suspension"
+                ? "alerta_suspension_dia_2"
+                : tipoEnvio === "recordatorio"
+                  ? "recordatorio_dia_25"
+                  : "emitir_y_enviar_dia_20";
+
+            const pdfBytes = await buildFacturaSoftCreatePdf({
+              numeroFactura: facturaObj.numero_factura,
+              empresaNombre: empresaObj.nombre,
+              empresaCorreo: empresaObj.correo || "",
+              empresaIdFiscal: empresaObj.id_fiscal || "Consumidor Final",
+              fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
+              diasAntiguedad: 30,
+              esMesGratis: Boolean(facturaObj.es_mes_gratis),
+              planKey: facturaObj.plan || "mensual",
               mesFacturado,
               periodoInicio: facturaObj.periodo_inicio,
               periodoFin: facturaObj.periodo_fin,
-              planFacturado: facturaObj.plan || "mensual",
-              tarifaMensualCalculada: Number(facturaObj.tarifa_mensual_cop),
+              fechaEmision: formatDateOnly(facturaObj.fecha_emision),
+              fechaVencimiento: facturaObj.fecha_vencimiento,
+              tarifaMensualCop: Number(facturaObj.tarifa_mensual_cop),
               descuentoPct: Number(facturaObj.descuento_pct || 0),
               descuentoCop: Number(facturaObj.descuento_cop || 0),
-              totalAPagar: Number(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop),
-              esMesGratis: Boolean(facturaObj.es_mes_gratis),
+              totalCop: Number(
+                facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop,
+              ),
               desglose: facturaObj.desglose_json || {},
-              indiceConsumoPct: facturaObj.desglose_json?.indicePct ?? 0,
-              nivelFlujo: facturaObj.desglose_json?.nivelFlujo || "Flujo comercial",
-              ventasCount: facturaObj.desglose_json?.metricas?.ventasMes ?? 0,
-              cierresCount: facturaObj.desglose_json?.metricas?.cierresMes ?? 0,
-              sucursalesCount: facturaObj.desglose_json?.metricas?.sucursalesTotal ?? 1,
-              cajasCount: facturaObj.desglose_json?.metricas?.cajasTotal ?? 1,
-              almacenesCount: facturaObj.desglose_json?.metricas?.almacenesTotal ?? 1,
-              usuariosCount: facturaObj.desglose_json?.metricas?.usuariosTotal ?? 1,
-            },
-            numeroFactura: facturaObj.numero_factura,
-            tipoEvento: tipoEventoMsg,
-            nequiDestino: greenCfg.nequiDestino,
-          });
+              pagado: false,
+              nequiDestino: greenCfg.nequiDestino,
+            });
 
-          const waRes = await sendPdfToWhatsAppWithFallback({
-            toPhone: telDestino,
-            pdfBytes,
-            fileName,
-            storagePath,
-            caption: captionPend,
-          });
+            const safeNom = sanitizePdfText(empresaObj.nombre)
+              .replace(/[^a-zA-Z0-9_-]/g, "_")
+              .replace(/_+/g, "_");
+            const fileName = `Factura_${facturaObj.numero_factura}_${safeNom}.pdf`;
+            const storagePath = `facturas/${facturaObj.periodo_clave}/${fileName}`;
 
-          if (waRes.ok) {
-            await logOutboundToClientChat({
-              empresaId: empresaObj.id,
-              toPhone: telDestino,
-              contactName: empresaObj.nombre,
-              content: `[PDF Factura ${facturaObj.numero_factura}]\n${captionPend}`,
-              idMessage: waRes.idMessage,
-              metadata: {
-                tipo: "factura_pendiente",
-                numero_factura: facturaObj.numero_factura,
-                enviado_por: "johan_calderon_admin",
-                via: waRes.via,
+            const captionPend = construirMensajeWhatsappFacturacion({
+              emp: {
+                nombre: empresaObj.nombre,
+                mesFacturado,
+                periodoInicio: facturaObj.periodo_inicio,
+                periodoFin: facturaObj.periodo_fin,
+                planFacturado: facturaObj.plan || "mensual",
+                tarifaMensualCalculada: Number(facturaObj.tarifa_mensual_cop),
+                descuentoPct: Number(facturaObj.descuento_pct || 0),
+                descuentoCop: Number(facturaObj.descuento_cop || 0),
+                totalAPagar: Number(
+                  facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop,
+                ),
+                esMesGratis: Boolean(facturaObj.es_mes_gratis),
+                desglose: facturaObj.desglose_json || {},
+                indiceConsumoPct: facturaObj.desglose_json?.indicePct ?? 0,
+                nivelFlujo:
+                  facturaObj.desglose_json?.nivelFlujo || "Flujo comercial",
+                ventasCount: facturaObj.desglose_json?.metricas?.ventasMes ?? 0,
+                cierresCount:
+                  facturaObj.desglose_json?.metricas?.cierresMes ?? 0,
+                sucursalesCount:
+                  facturaObj.desglose_json?.metricas?.sucursalesTotal ?? 1,
+                cajasCount: facturaObj.desglose_json?.metricas?.cajasTotal ?? 1,
+                almacenesCount:
+                  facturaObj.desglose_json?.metricas?.almacenesTotal ?? 1,
+                usuariosCount:
+                  facturaObj.desglose_json?.metricas?.usuariosTotal ?? 1,
               },
+              numeroFactura: facturaObj.numero_factura,
+              tipoEvento: tipoEventoMsg,
+              nequiDestino: greenCfg.nequiDestino,
             });
-          }
 
-          let correoEnviado = false;
-          if (enviarCorreo) {
-            const logoPublicUrl = getSoftCreateLogoPublicUrl(supabase);
-            const mailRes = await sendEmailCopyWithPdf({
-              resendKey,
-              toEmail: empresaObj.correo || "",
-              subject: `Factura ${mesFacturado} SoftCreate POS (${formatCOP(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop)} COP) | ${empresaObj.nombre}`,
-              html: buildFacturaEmailHtml({
-                emp: {
-                  nombre: empresaObj.nombre,
-                  mesFacturado,
-                  fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
-                  planFacturado: facturaObj.plan || "mensual",
-                  tarifaMensualCalculada: Number(facturaObj.tarifa_mensual_cop),
-                  descuentoPct: Number(facturaObj.descuento_pct || 0),
-                  descuentoCop: Number(facturaObj.descuento_cop || 0),
-                  totalAPagar: Number(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop),
-                  esMesGratis: Boolean(facturaObj.es_mes_gratis),
-                  nivelFlujo: facturaObj.desglose_json?.nivelFlujo || "Flujo Comercial",
-                  desglose: facturaObj.desglose_json || {},
-                },
-                numeroFactura: facturaObj.numero_factura,
-                tipoEvento: tipoEventoMsg,
-                logoPublicUrl,
-                nequiDestino: greenCfg.nequiDestino,
-                veronicaPhone: greenCfg.agentPhone,
-              }),
-              fileName,
+            const waRes = await sendPdfToWhatsAppWithFallback({
+              toPhone: telDestino,
               pdfBytes,
-              skipRealSend: skipRealExternalSideEffects,
+              fileName,
+              storagePath,
+              caption: captionPend,
             });
-            correoEnviado = Boolean(mailRes.sent);
+
+            if (waRes.ok) {
+              await logOutboundToClientChat({
+                empresaId: empresaObj.id,
+                toPhone: telDestino,
+                contactName: empresaObj.nombre,
+                content: `[PDF Factura ${facturaObj.numero_factura}]\n${captionPend}`,
+                idMessage: waRes.idMessage,
+                metadata: {
+                  tipo: "factura_pendiente",
+                  numero_factura: facturaObj.numero_factura,
+                  enviado_por: "johan_calderon_admin",
+                  via: waRes.via,
+                },
+              });
+            }
+
+            let correoEnviado = false;
+            if (enviarCorreo) {
+              const logoPublicUrl = getSoftCreateLogoPublicUrl(supabase);
+              const mailRes = await sendEmailCopyWithPdf({
+                resendKey,
+                toEmail: empresaObj.correo || "",
+                subject: `Factura ${mesFacturado} SoftCreate POS (${formatCOP(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop)} COP) | ${empresaObj.nombre}`,
+                html: buildFacturaEmailHtml({
+                  emp: {
+                    nombre: empresaObj.nombre,
+                    mesFacturado,
+                    fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
+                    planFacturado: facturaObj.plan || "mensual",
+                    tarifaMensualCalculada: Number(
+                      facturaObj.tarifa_mensual_cop,
+                    ),
+                    descuentoPct: Number(facturaObj.descuento_pct || 0),
+                    descuentoCop: Number(facturaObj.descuento_cop || 0),
+                    totalAPagar: Number(
+                      facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop,
+                    ),
+                    esMesGratis: Boolean(facturaObj.es_mes_gratis),
+                    nivelFlujo:
+                      facturaObj.desglose_json?.nivelFlujo || "Flujo Comercial",
+                    desglose: facturaObj.desglose_json || {},
+                  },
+                  numeroFactura: facturaObj.numero_factura,
+                  tipoEvento: tipoEventoMsg,
+                  logoPublicUrl,
+                  nequiDestino: greenCfg.nequiDestino,
+                  veronicaPhone: greenCfg.agentPhone,
+                }),
+                fileName,
+                pdfBytes,
+                skipRealSend: skipRealExternalSideEffects,
+              });
+              correoEnviado = Boolean(mailRes.sent);
+            }
+
+            resultados.push({
+              empresa: empresaObj.nombre,
+              numeroFactura: facturaObj.numero_factura,
+              tipoEnviado: "factura_pendiente",
+              totalCop: Number(
+                facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop,
+              ),
+              telefonoCliente: telDestino ? `+${telDestino}` : "No registrado",
+              whatsappEnviado: waRes.ok,
+              whatsappIdMessage: waRes.idMessage,
+              whatsappError: waRes.error,
+              correoEnviado,
+              fileName,
+            });
           }
 
-          resultados.push({
-            empresa: empresaObj.nombre,
-            numeroFactura: facturaObj.numero_factura,
-            tipoEnviado: "factura_pendiente",
-            totalCop: Number(facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop),
-            telefonoCliente: telDestino ? `+${telDestino}` : "No registrado",
-            whatsappEnviado: waRes.ok,
-            whatsappIdMessage: waRes.idMessage,
-            whatsappError: waRes.error,
-            correoEnviado,
-            fileName,
-          });
-        }
+          const totalWaOk = resultados.filter((r) => r.whatsappEnviado).length;
+          return {
+            ok: totalWaOk > 0,
+            totalProcesadas: resultados.length,
+            whatsappEnviadosCount: totalWaOk,
+            resultados,
+          };
+        },
 
-        const totalWaOk = resultados.filter((r) => r.whatsappEnviado).length;
-        return {
-          ok: totalWaOk > 0,
-          totalProcesadas: resultados.length,
-          whatsappEnviadosCount: totalWaOk,
-          resultados,
-        };
-      },
+        async crearYPublicarEstadoWhatsappAdmin(args: any = {}) {
+          const co = obtenerFechaColombia(new Date());
+          const limite = Math.min(
+            MAX_ESTADOS_POR_MES,
+            Number(dbCfg.estados_limite_mensual || MAX_ESTADOS_POR_MES),
+          );
+          const publicarAhora = args?.publicar_ahora !== false;
 
-      async crearYPublicarEstadoWhatsappAdmin(args: any = {}) {
-        const co = obtenerFechaColombia(new Date());
-        const limite = Math.min(
-          MAX_ESTADOS_POR_MES,
-          Number(dbCfg.estados_limite_mensual || MAX_ESTADOS_POR_MES),
-        );
-        const publicarAhora = args?.publicar_ahora !== false;
-
-        const [{ data: bancoRows }, { data: historialMes }, { data: testimonios }] =
-          await Promise.all([
-            supabase.from("whatsapp_estados_banco").select("id, titulo, producto, categoria").order("id"),
+          const [
+            { data: bancoRows },
+            { data: historialMes },
+            { data: testimonios },
+          ] = await Promise.all([
+            supabase
+              .from("whatsapp_estados_banco")
+              .select("id, titulo, producto, categoria")
+              .order("id"),
             supabase
               .from("whatsapp_estados_historial")
               .select("id, contenido_enviado, estado_envio, publicado_at")
@@ -2817,992 +3077,1102 @@ serve(async (req) => {
               .limit(4),
           ]);
 
-        const enviadosMes = (historialMes || []).filter((h: any) => h.estado_envio === "enviado");
-        if (publicarAhora && enviadosMes.length >= limite) {
-          return {
-            ok: false,
-            publicado: false,
-            error: "LIMITE_MENSUAL_ALCANZADO",
-            publicadosMes: enviadosMes.length,
-            limiteMensual: limite,
-            mensaje: `Ya se alcanzó el límite mensual de ${limite} estados en ${co.mesClave}.`,
-          };
-        }
-
-        const existingTitles = (bancoRows || []).map((b: any) => b.titulo);
-        let statusData: any;
-        let creadoPorIa = false;
-
-        if (args?.texto_exacto && String(args.texto_exacto).trim().length >= 10) {
-          statusData = sanitizeStatusPayload(
-            {
-              titulo: args?.tema || `${args?.producto || "SoftCreate"} - Estado Johan`,
-              producto: args?.producto || "SoftCreate POS",
-              categoria: args?.categoria || "promocional_texto",
-              texto: args.texto_exacto,
-              color_fondo: args?.color_fondo || "#111827",
-              fuente: "SANS_SERIF",
-            },
-            {},
-            existingTitles,
+          const enviadosMes = (historialMes || []).filter(
+            (h: any) => h.estado_envio === "enviado",
           );
-        } else {
-          creadoPorIa = true;
-          statusData = await generateAiWhatsAppStatus({
-            aiRouter,
-            producto: args?.producto || "",
-            categoria: args?.categoria || "",
-            tema: args?.tema || "",
-            instrucciones: args?.color_fondo ? `Usa color de fondo ${args.color_fondo}.` : "",
-            titulosExistentes: existingTitles,
-            textosRecientes: (historialMes || []).map((h: any) => h.contenido_enviado),
-            testimoniosReales: testimonios || [],
-          });
-          if (args?.color_fondo) {
+          if (publicarAhora && enviadosMes.length >= limite) {
+            return {
+              ok: false,
+              publicado: false,
+              error: "LIMITE_MENSUAL_ALCANZADO",
+              publicadosMes: enviadosMes.length,
+              limiteMensual: limite,
+              mensaje: `Ya se alcanzó el límite mensual de ${limite} estados en ${co.mesClave}.`,
+            };
+          }
+
+          const existingTitles = (bancoRows || []).map((b: any) => b.titulo);
+          let statusData: any;
+          let creadoPorIa = false;
+
+          if (
+            args?.texto_exacto &&
+            String(args.texto_exacto).trim().length >= 10
+          ) {
             statusData = sanitizeStatusPayload(
-              { ...statusData, color_fondo: args.color_fondo },
-              statusData,
+              {
+                titulo:
+                  args?.tema ||
+                  `${args?.producto || "SoftCreate"} - Estado Johan`,
+                producto: args?.producto || "SoftCreate POS",
+                categoria: args?.categoria || "promocional_texto",
+                texto: args.texto_exacto,
+                color_fondo: args?.color_fondo || "#111827",
+                fuente: "SANS_SERIF",
+              },
+              {},
               existingTitles,
             );
+          } else {
+            creadoPorIa = true;
+            statusData = await generateAiWhatsAppStatus({
+              aiRouter,
+              producto: args?.producto || "",
+              categoria: args?.categoria || "",
+              tema: args?.tema || "",
+              instrucciones: args?.color_fondo
+                ? `Usa color de fondo ${args.color_fondo}.`
+                : "",
+              titulosExistentes: existingTitles,
+              textosRecientes: (historialMes || []).map(
+                (h: any) => h.contenido_enviado,
+              ),
+              testimoniosReales: testimonios || [],
+            });
+            if (args?.color_fondo) {
+              statusData = sanitizeStatusPayload(
+                { ...statusData, color_fondo: args.color_fondo },
+                statusData,
+                existingTitles,
+              );
+            }
           }
-        }
 
-        let savedId: number | null = null;
-        if (!dryRunNoDb) {
-          const { data: inserted, error: insErr } = await supabase
-            .from("whatsapp_estados_banco")
-            .insert({
-              titulo: statusData.titulo,
-              producto: statusData.producto,
+          let savedId: number | null = null;
+          if (!dryRunNoDb) {
+            const { data: inserted, error: insErr } = await supabase
+              .from("whatsapp_estados_banco")
+              .insert({
+                titulo: statusData.titulo,
+                producto: statusData.producto,
+                categoria: statusData.categoria,
+                texto: statusData.texto,
+                color_fondo: statusData.color_fondo,
+                fuente: statusData.fuente,
+                prioridad: 2,
+                activo: true,
+              })
+              .select("id")
+              .single();
+            if (insErr) {
+              return { ok: false, publicado: false, error: insErr.message };
+            }
+            savedId = inserted?.id || null;
+          }
+
+          if (!publicarAhora) {
+            return {
+              ok: true,
+              guardadoEnBanco: true,
+              publicado: false,
+              creadoPorIa,
+              idEstado: savedId,
+              estado: statusData,
+              publicadosMes: enviadosMes.length,
+              limiteMensual: limite,
+            };
+          }
+
+          const sendRes = await greenClient.sendTextStatus({
+            message: statusData.texto,
+            backgroundColor: statusData.color_fondo,
+            font: statusData.fuente,
+          });
+
+          if (!dryRunNoDb) {
+            await supabase.from("whatsapp_estados_historial").insert({
+              id_estado_banco: savedId,
+              mes_clave: co.mesClave,
               categoria: statusData.categoria,
-              texto: statusData.texto,
-              color_fondo: statusData.color_fondo,
-              fuente: statusData.fuente,
-              prioridad: 2,
-              activo: true,
-            })
-            .select("id")
-            .single();
-          if (insErr) {
-            return { ok: false, publicado: false, error: insErr.message };
+              producto: statusData.producto,
+              contenido_enviado: statusData.texto,
+              greenapi_id_message: sendRes.idMessage || null,
+              simulado: false,
+              estado_envio: sendRes.ok ? "enviado" : "error",
+              detalle_error: sendRes.ok ? null : sendRes.error,
+            });
+            if (sendRes.ok && savedId) {
+              await supabase
+                .from("whatsapp_estados_banco")
+                .update({
+                  veces_publicado: 1,
+                  ultimo_publicado_en: new Date().toISOString(),
+                })
+                .eq("id", savedId);
+            }
           }
-          savedId = inserted?.id || null;
-        }
 
-        if (!publicarAhora) {
           return {
-            ok: true,
-            guardadoEnBanco: true,
-            publicado: false,
+            ok: sendRes.ok,
+            publicado: sendRes.ok,
+            guardadoEnBanco: !dryRunNoDb,
             creadoPorIa,
             idEstado: savedId,
+            greenApiIdMessage: sendRes.idMessage || null,
+            greenApiError: sendRes.error || null,
             estado: statusData,
-            publicadosMes: enviadosMes.length,
+            publicadosMes: sendRes.ok
+              ? enviadosMes.length + 1
+              : enviadosMes.length,
             limiteMensual: limite,
           };
-        }
+        },
 
-        const sendRes = await greenClient.sendTextStatus({
-          message: statusData.texto,
-          backgroundColor: statusData.color_fondo,
-          font: statusData.fuente,
-        });
+        async publicarEstadoExistenteWhatsappAdmin(args: any = {}) {
+          const co = obtenerFechaColombia(new Date());
+          const limite = Math.min(
+            MAX_ESTADOS_POR_MES,
+            Number(dbCfg.estados_limite_mensual || MAX_ESTADOS_POR_MES),
+          );
 
-        if (!dryRunNoDb) {
-          await supabase.from("whatsapp_estados_historial").insert({
-            id_estado_banco: savedId,
-            mes_clave: co.mesClave,
-            categoria: statusData.categoria,
-            producto: statusData.producto,
-            contenido_enviado: statusData.texto,
-            greenapi_id_message: sendRes.idMessage || null,
-            simulado: false,
-            estado_envio: sendRes.ok ? "enviado" : "error",
-            detalle_error: sendRes.ok ? null : sendRes.error,
-          });
-          if (sendRes.ok && savedId) {
-            await supabase
+          const [{ data: banco }, { data: historialMes }] = await Promise.all([
+            supabase
               .from("whatsapp_estados_banco")
-              .update({
-                veces_publicado: 1,
-                ultimo_publicado_en: new Date().toISOString(),
-              })
-              .eq("id", savedId);
+              .select("*")
+              .eq("activo", true)
+              .order("id"),
+            supabase
+              .from("whatsapp_estados_historial")
+              .select("*")
+              .eq("mes_clave", co.mesClave)
+              .order("publicado_at", { ascending: false }),
+          ]);
+
+          const bancoNormalizado = (banco || []).map((item: any) => {
+            if (
+              (item.categoria === "imagen" || item.categoria === "video") &&
+              !item.media_public_url &&
+              item.media_storage_path
+            ) {
+              const { data: pub } = supabase.storage
+                .from("estados-whatsapp")
+                .getPublicUrl(item.media_storage_path);
+              return { ...item, media_public_url: pub?.publicUrl || "" };
+            }
+            return item;
+          });
+
+          const decision = selectNextWhatsAppStatus({
+            banco: bancoNormalizado,
+            historialMes: historialMes || [],
+            limiteMensual: limite,
+            ahora: new Date(),
+          });
+
+          if (!decision.canPublish || !decision.selected) {
+            return {
+              ok: false,
+              publicado: false,
+              error: decision.reason || "NO_DISPONIBLE",
+              publicadosMes: decision.publicadosMes,
+              limiteMensual: decision.limiteMensual,
+            };
           }
-        }
 
-        return {
-          ok: sendRes.ok,
-          publicado: sendRes.ok,
-          guardadoEnBanco: !dryRunNoDb,
-          creadoPorIa,
-          idEstado: savedId,
-          greenApiIdMessage: sendRes.idMessage || null,
-          greenApiError: sendRes.error || null,
-          estado: statusData,
-          publicadosMes: sendRes.ok ? enviadosMes.length + 1 : enviadosMes.length,
-          limiteMensual: limite,
-        };
-      },
+          let item = decision.selected;
+          if (args?.id_estado_opcional) {
+            const found = bancoNormalizado.find(
+              (b: any) => Number(b.id) === Number(args.id_estado_opcional),
+            );
+            if (found) item = found;
+          }
 
-      async publicarEstadoExistenteWhatsappAdmin(args: any = {}) {
-        const co = obtenerFechaColombia(new Date());
-        const limite = Math.min(
-          MAX_ESTADOS_POR_MES,
-          Number(dbCfg.estados_limite_mensual || MAX_ESTADOS_POR_MES),
-        );
+          let sendRes: any;
+          if (item.categoria === "imagen" || item.categoria === "video") {
+            const fileName =
+              item.media_filename ||
+              item.media_storage_path?.split("/").pop() ||
+              (item.categoria === "video"
+                ? "estado_softcreate.mp4"
+                : "estado_softcreate.jpg");
+            sendRes = await greenClient.sendMediaStatus({
+              urlFile: item.media_public_url,
+              fileName,
+              caption: item.texto || "",
+            });
+          } else {
+            sendRes = await greenClient.sendTextStatus({
+              message: item.texto,
+              backgroundColor: item.color_fondo || "#111827",
+              font: item.fuente || "SANS_SERIF",
+            });
+          }
 
-        const [{ data: banco }, { data: historialMes }] = await Promise.all([
-          supabase.from("whatsapp_estados_banco").select("*").eq("activo", true).order("id"),
-          supabase
+          if (!dryRunNoDb) {
+            await supabase.from("whatsapp_estados_historial").insert({
+              id_estado_banco: item.id,
+              mes_clave: co.mesClave,
+              categoria: item.categoria,
+              producto: item.producto,
+              contenido_enviado: item.texto || item.titulo,
+              media_url: item.media_public_url || null,
+              greenapi_id_message: sendRes.idMessage || null,
+              simulado: false,
+              estado_envio: sendRes.ok ? "enviado" : "error",
+              detalle_error: sendRes.ok ? null : sendRes.error,
+            });
+            if (sendRes.ok) {
+              await supabase
+                .from("whatsapp_estados_banco")
+                .update({
+                  veces_publicado: Number(item.veces_publicado || 0) + 1,
+                  ultimo_publicado_en: new Date().toISOString(),
+                })
+                .eq("id", item.id);
+            }
+          }
+
+          return {
+            ok: sendRes.ok,
+            publicado: sendRes.ok,
+            greenApiIdMessage: sendRes.idMessage || null,
+            greenApiError: sendRes.error || null,
+            estado: {
+              id: item.id,
+              titulo: item.titulo,
+              producto: item.producto,
+              categoria: item.categoria,
+              texto: item.texto,
+            },
+            publicadosMes: sendRes.ok
+              ? decision.publicadosMes + 1
+              : decision.publicadosMes,
+            limiteMensual: limite,
+          };
+        },
+
+        async publicarOGuardarMediaEstadoAdmin(args: any = {}) {
+          if (!inbound.isImageOrPdf && !inbound.isVideo) {
+            return {
+              ok: false,
+              publicado: false,
+              error: "SIN_MULTIMEDIA_ADJUNTO",
+              mensaje:
+                "No hay una imagen o video adjunto en este mensaje para subir como estado.",
+            };
+          }
+
+          const co = obtenerFechaColombia(new Date());
+          const limite = Math.min(
+            MAX_ESTADOS_POR_MES,
+            Number(dbCfg.estados_limite_mensual || MAX_ESTADOS_POR_MES),
+          );
+          const publicarAhora = args?.publicar_ahora !== false;
+
+          const { count: enviadosMes } = await supabase
             .from("whatsapp_estados_historial")
-            .select("*")
+            .select("*", { count: "exact", head: true })
             .eq("mes_clave", co.mesClave)
-            .order("publicado_at", { ascending: false }),
-        ]);
+            .eq("estado_envio", "enviado");
 
-        const bancoNormalizado = (banco || []).map((item: any) => {
-          if ((item.categoria === "imagen" || item.categoria === "video") && !item.media_public_url && item.media_storage_path) {
-            const { data: pub } = supabase.storage.from("estados-whatsapp").getPublicUrl(item.media_storage_path);
-            return { ...item, media_public_url: pub?.publicUrl || "" };
+          if (publicarAhora && (enviadosMes || 0) >= limite) {
+            return {
+              ok: false,
+              publicado: false,
+              error: "LIMITE_MENSUAL_ALCANZADO",
+              publicadosMes: enviadosMes || 0,
+              limiteMensual: limite,
+            };
           }
-          return item;
-        });
 
-        const decision = selectNextWhatsAppStatus({
-          banco: bancoNormalizado,
-          historialMes: historialMes || [],
-          limiteMensual: limite,
-          ahora: new Date(),
-        });
+          const mediaMeta = normalizeStatusMediaMime(
+            inbound.mimeType,
+            inbound.fileName,
+            Boolean(inbound.isVideo),
+          );
+          const producto = normalizeProductName(
+            args?.producto || "SoftCreate POS",
+          );
+          const cleanTitle = sanitizePdfText(
+            args?.titulo || `Estado ${producto} ${Date.now()}`,
+          ).slice(0, 70);
+          const safeFileName = `${Date.now()}_${cleanTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.${mediaMeta.ext}`;
+          const storagePath = `${mediaMeta.categoria}s/${safeFileName}`;
 
-        if (!decision.canPublish || !decision.selected) {
-          return {
-            ok: false,
-            publicado: false,
-            error: decision.reason || "NO_DISPONIBLE",
-            publicadosMes: decision.publicadosMes,
-            limiteMensual: decision.limiteMensual,
-          };
-        }
+          let publicUrl = inbound.downloadUrl || "";
 
-        let item = decision.selected;
-        if (args?.id_estado_opcional) {
-          const found = bancoNormalizado.find((b: any) => Number(b.id) === Number(args.id_estado_opcional));
-          if (found) item = found;
-        }
+          if (!dryRunNoDb) {
+            let dlUrl = inbound.downloadUrl;
+            if (!dlUrl && inbound.idMessage) {
+              const dlRes = await greenClient.downloadFile({
+                chatId: inbound.chatId,
+                idMessage: inbound.idMessage,
+              });
+              if (dlRes.ok) dlUrl = dlRes.downloadUrl;
+            }
+            if (!dlUrl) {
+              return {
+                ok: false,
+                publicado: false,
+                error: "NO_SE_PUDO_DESCARGAR_ARCHIVO_DE_WHATSAPP",
+              };
+            }
+            const mediaRes = await fetch(dlUrl);
+            if (!mediaRes.ok) {
+              return {
+                ok: false,
+                publicado: false,
+                error: `ERROR_DESCARGA_MEDIA_HTTP_${mediaRes.status}`,
+              };
+            }
+            const mediaBytes = new Uint8Array(await mediaRes.arrayBuffer());
+            const { error: upErr } = await supabase.storage
+              .from("estados-whatsapp")
+              .upload(storagePath, mediaBytes, {
+                contentType: mediaMeta.mime,
+                upsert: true,
+              });
+            if (upErr) {
+              return {
+                ok: false,
+                publicado: false,
+                error: `STORAGE_UPLOAD_ERROR: ${upErr.message}`,
+              };
+            }
+            const { data: pub } = supabase.storage
+              .from("estados-whatsapp")
+              .getPublicUrl(storagePath);
+            publicUrl = pub?.publicUrl || dlUrl;
+          } else if (!publicUrl) {
+            publicUrl = `https://mock.local/estados-whatsapp/${storagePath}`;
+          }
 
-        let sendRes: any;
-        if (item.categoria === "imagen" || item.categoria === "video") {
-          const fileName =
-            item.media_filename ||
-            item.media_storage_path?.split("/").pop() ||
-            (item.categoria === "video" ? "estado_softcreate.mp4" : "estado_softcreate.jpg");
-          sendRes = await greenClient.sendMediaStatus({
-            urlFile: item.media_public_url,
-            fileName,
-            caption: item.texto || "",
-          });
-        } else {
-          sendRes = await greenClient.sendTextStatus({
-            message: item.texto,
-            backgroundColor: item.color_fondo || "#111827",
-            font: item.fuente || "SANS_SERIF",
-          });
-        }
-
-        if (!dryRunNoDb) {
-          await supabase.from("whatsapp_estados_historial").insert({
-            id_estado_banco: item.id,
-            mes_clave: co.mesClave,
-            categoria: item.categoria,
-            producto: item.producto,
-            contenido_enviado: item.texto || item.titulo,
-            media_url: item.media_public_url || null,
-            greenapi_id_message: sendRes.idMessage || null,
-            simulado: false,
-            estado_envio: sendRes.ok ? "enviado" : "error",
-            detalle_error: sendRes.ok ? null : sendRes.error,
-          });
-          if (sendRes.ok) {
-            await supabase
+          const captionClean = String(args?.caption || "").trim();
+          let savedId: number | null = null;
+          if (!dryRunNoDb) {
+            const uniqueTitulo = `${cleanTitle} (${Date.now().toString().slice(-4)})`;
+            const { data: ins, error: insErr } = await supabase
               .from("whatsapp_estados_banco")
-              .update({
-                veces_publicado: Number(item.veces_publicado || 0) + 1,
-                ultimo_publicado_en: new Date().toISOString(),
+              .insert({
+                titulo: uniqueTitulo,
+                producto,
+                categoria: mediaMeta.categoria,
+                texto: captionClean || null,
+                media_storage_path: storagePath,
+                media_public_url: publicUrl,
+                media_filename: safeFileName,
+                prioridad: 2,
+                activo: true,
               })
-              .eq("id", item.id);
+              .select("id")
+              .single();
+            if (insErr) {
+              return { ok: false, publicado: false, error: insErr.message };
+            }
+            savedId = ins?.id || null;
           }
-        }
 
-        return {
-          ok: sendRes.ok,
-          publicado: sendRes.ok,
-          greenApiIdMessage: sendRes.idMessage || null,
-          greenApiError: sendRes.error || null,
-          estado: {
-            id: item.id,
-            titulo: item.titulo,
-            producto: item.producto,
-            categoria: item.categoria,
-            texto: item.texto,
-          },
-          publicadosMes: sendRes.ok ? decision.publicadosMes + 1 : decision.publicadosMes,
-          limiteMensual: limite,
-        };
-      },
-
-      async publicarOGuardarMediaEstadoAdmin(args: any = {}) {
-        if (!inbound.isImageOrPdf && !inbound.isVideo) {
-          return {
-            ok: false,
-            publicado: false,
-            error: "SIN_MULTIMEDIA_ADJUNTO",
-            mensaje: "No hay una imagen o video adjunto en este mensaje para subir como estado.",
-          };
-        }
-
-        const co = obtenerFechaColombia(new Date());
-        const limite = Math.min(
-          MAX_ESTADOS_POR_MES,
-          Number(dbCfg.estados_limite_mensual || MAX_ESTADOS_POR_MES),
-        );
-        const publicarAhora = args?.publicar_ahora !== false;
-
-        const { count: enviadosMes } = await supabase
-          .from("whatsapp_estados_historial")
-          .select("*", { count: "exact", head: true })
-          .eq("mes_clave", co.mesClave)
-          .eq("estado_envio", "enviado");
-
-        if (publicarAhora && (enviadosMes || 0) >= limite) {
-          return {
-            ok: false,
-            publicado: false,
-            error: "LIMITE_MENSUAL_ALCANZADO",
-            publicadosMes: enviadosMes || 0,
-            limiteMensual: limite,
-          };
-        }
-
-        const mediaMeta = normalizeStatusMediaMime(
-          inbound.mimeType,
-          inbound.fileName,
-          Boolean(inbound.isVideo),
-        );
-        const producto = normalizeProductName(args?.producto || "SoftCreate POS");
-        const cleanTitle = sanitizePdfText(args?.titulo || `Estado ${producto} ${Date.now()}`).slice(0, 70);
-        const safeFileName = `${Date.now()}_${cleanTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.${mediaMeta.ext}`;
-        const storagePath = `${mediaMeta.categoria}s/${safeFileName}`;
-
-        let publicUrl = inbound.downloadUrl || "";
-
-        if (!dryRunNoDb) {
-          let dlUrl = inbound.downloadUrl;
-          if (!dlUrl && inbound.idMessage) {
-            const dlRes = await greenClient.downloadFile({
-              chatId: inbound.chatId,
-              idMessage: inbound.idMessage,
-            });
-            if (dlRes.ok) dlUrl = dlRes.downloadUrl;
-          }
-          if (!dlUrl) {
+          if (!publicarAhora) {
             return {
-              ok: false,
+              ok: true,
+              guardadoEnBanco: true,
               publicado: false,
-              error: "NO_SE_PUDO_DESCARGAR_ARCHIVO_DE_WHATSAPP",
-            };
-          }
-          const mediaRes = await fetch(dlUrl);
-          if (!mediaRes.ok) {
-            return {
-              ok: false,
-              publicado: false,
-              error: `ERROR_DESCARGA_MEDIA_HTTP_${mediaRes.status}`,
-            };
-          }
-          const mediaBytes = new Uint8Array(await mediaRes.arrayBuffer());
-          const { error: upErr } = await supabase.storage
-            .from("estados-whatsapp")
-            .upload(storagePath, mediaBytes, {
-              contentType: mediaMeta.mime,
-              upsert: true,
-            });
-          if (upErr) {
-            return { ok: false, publicado: false, error: `STORAGE_UPLOAD_ERROR: ${upErr.message}` };
-          }
-          const { data: pub } = supabase.storage
-            .from("estados-whatsapp")
-            .getPublicUrl(storagePath);
-          publicUrl = pub?.publicUrl || dlUrl;
-        } else if (!publicUrl) {
-          publicUrl = `https://mock.local/estados-whatsapp/${storagePath}`;
-        }
-
-        const captionClean = String(args?.caption || "").trim();
-        let savedId: number | null = null;
-        if (!dryRunNoDb) {
-          const uniqueTitulo = `${cleanTitle} (${Date.now().toString().slice(-4)})`;
-          const { data: ins, error: insErr } = await supabase
-            .from("whatsapp_estados_banco")
-            .insert({
-              titulo: uniqueTitulo,
-              producto,
+              idEstado: savedId,
               categoria: mediaMeta.categoria,
-              texto: captionClean || null,
-              media_storage_path: storagePath,
-              media_public_url: publicUrl,
-              media_filename: safeFileName,
-              prioridad: 2,
-              activo: true,
-            })
-            .select("id")
-            .single();
-          if (insErr) {
-            return { ok: false, publicado: false, error: insErr.message };
+              producto,
+              publicUrl,
+              caption: captionClean,
+            };
           }
-          savedId = ins?.id || null;
-        }
 
-        if (!publicarAhora) {
+          const sendRes = await greenClient.sendMediaStatus({
+            urlFile: publicUrl,
+            fileName: safeFileName,
+            caption: captionClean,
+          });
+
+          if (!dryRunNoDb) {
+            await supabase.from("whatsapp_estados_historial").insert({
+              id_estado_banco: savedId,
+              mes_clave: co.mesClave,
+              categoria: mediaMeta.categoria,
+              producto,
+              contenido_enviado: captionClean || cleanTitle,
+              media_url: publicUrl,
+              greenapi_id_message: sendRes.idMessage || null,
+              simulado: false,
+              estado_envio: sendRes.ok ? "enviado" : "error",
+              detalle_error: sendRes.ok ? null : sendRes.error,
+            });
+            if (sendRes.ok && savedId) {
+              await supabase
+                .from("whatsapp_estados_banco")
+                .update({
+                  veces_publicado: 1,
+                  ultimo_publicado_en: new Date().toISOString(),
+                })
+                .eq("id", savedId);
+            }
+          }
+
           return {
-            ok: true,
-            guardadoEnBanco: true,
-            publicado: false,
+            ok: sendRes.ok,
+            publicado: sendRes.ok,
+            guardadoEnBanco: !dryRunNoDb,
             idEstado: savedId,
             categoria: mediaMeta.categoria,
             producto,
-            publicUrl,
             caption: captionClean,
+            greenApiIdMessage: sendRes.idMessage || null,
+            greenApiError: sendRes.error || null,
+            publicadosMes: sendRes.ok
+              ? (enviadosMes || 0) + 1
+              : enviadosMes || 0,
+            limiteMensual: limite,
           };
-        }
+        },
 
-        const sendRes = await greenClient.sendMediaStatus({
-          urlFile: publicUrl,
-          fileName: safeFileName,
-          caption: captionClean,
-        });
-
-        if (!dryRunNoDb) {
-          await supabase.from("whatsapp_estados_historial").insert({
-            id_estado_banco: savedId,
-            mes_clave: co.mesClave,
-            categoria: mediaMeta.categoria,
-            producto,
-            contenido_enviado: captionClean || cleanTitle,
-            media_url: publicUrl,
-            greenapi_id_message: sendRes.idMessage || null,
-            simulado: false,
-            estado_envio: sendRes.ok ? "enviado" : "error",
-            detalle_error: sendRes.ok ? null : sendRes.error,
-          });
-          if (sendRes.ok && savedId) {
-            await supabase
-              .from("whatsapp_estados_banco")
-              .update({
-                veces_publicado: 1,
-                ultimo_publicado_en: new Date().toISOString(),
-              })
-              .eq("id", savedId);
+        async configurarEstadosWhatsappAdmin(args: any = {}) {
+          const patch: Record<string, any> = {
+            updated_at: new Date().toISOString(),
+          };
+          if (typeof args?.estados_activos === "boolean") {
+            patch.estados_activos = args.estados_activos;
           }
-        }
-
-        return {
-          ok: sendRes.ok,
-          publicado: sendRes.ok,
-          guardadoEnBanco: !dryRunNoDb,
-          idEstado: savedId,
-          categoria: mediaMeta.categoria,
-          producto,
-          caption: captionClean,
-          greenApiIdMessage: sendRes.idMessage || null,
-          greenApiError: sendRes.error || null,
-          publicadosMes: sendRes.ok ? (enviadosMes || 0) + 1 : (enviadosMes || 0),
-          limiteMensual: limite,
-        };
-      },
-
-      async configurarEstadosWhatsappAdmin(args: any = {}) {
-        const patch: Record<string, any> = { updated_at: new Date().toISOString() };
-        if (typeof args?.estados_activos === "boolean") {
-          patch.estados_activos = args.estados_activos;
-        }
-        if (args?.limite_mensual !== undefined) {
-          const lim = Math.max(1, Math.min(100, Math.round(Number(args.limite_mensual) || 100)));
-          patch.estados_limite_mensual = lim;
-        }
-        if (!dryRunNoDb) {
-          await supabase.from("softcreate_agent_config").update(patch).eq("id", 1);
-        }
-        return {
-          ok: true,
-          actualizado: patch,
-        };
-      },
-
-      async consultarFacturaYDesglose(args: any = {}) {
-        const empTarget =
-          empresa ||
-          (args?.nombre_empresa_opcional
-            ? await findEmpresaByPhoneOrName(supabase, "", args.nombre_empresa_opcional)
-            : null);
-
-        if (!empTarget) {
-          return {
-            ok: false,
-            error: "EMPRESA_NO_IDENTIFICADA",
-            mensaje:
-              "No tengo vinculado este número a una empresa todavía. Por favor dime el nombre exacto de tu negocio para consultar tu factura y explicarte el desglose.",
-          };
-        }
-
-        const { data: factDb } = await supabase
-          .from("suscripcion_facturas")
-          .select("*")
-          .eq("id_empresa", empTarget.id)
-          .neq("estado", "anulada")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (factDb) {
-          return {
-            ok: true,
-            factura: {
-              numero_factura: factDb.numero_factura,
-              mes_facturado: factDb.mes_facturado || factDb.desglose_json?.mesFacturadoNombre || "",
-              estado: factDb.estado,
-              plan: factDb.plan,
-              total_cop: factDb.total_cop,
-              saldo_pendiente_cop: factDb.saldo_pendiente_cop,
-              periodo_inicio: factDb.periodo_inicio,
-              periodo_fin: factDb.periodo_fin,
-              fecha_vencimiento: factDb.fecha_vencimiento,
-              es_mes_gratis: factDb.es_mes_gratis,
-            },
-            explicacion: explicarDesgloseTransparente(factDb, empTarget.nombre),
-          };
-        }
-
-        const { computed } = await computeLiveCompanyBilling(supabase, empTarget);
-        const fakeFactura = {
-          numero_factura: "(Proyección actual)",
-          periodo_inicio: computed.periodoInicio,
-          periodo_fin: computed.periodoFin,
-          tarifa_mensual_cop: computed.tarifaMensualCalculada,
-          plan: computed.planFacturado,
-          total_cop: computed.totalAPagar,
-          es_mes_gratis: computed.esMesGratis,
-          desglose_json: computed.desglose,
-        };
-        return {
-          ok: true,
-          proyeccionEnVivo: true,
-          explicacion: explicarDesgloseTransparente(fakeFactura, empTarget.nombre),
-        };
-      },
-
-      async cotizarPlanesSuscripcion(args: any = {}) {
-        let m = Number(args?.tarifa_mensual_referencia) || 0;
-        let esMesGratis = false;
-        const empNombre = empresa?.nombre || "";
-
-        if (!m && empresa) {
-          if (ultimaFactura?.tarifa_mensual_cop) {
-            m = Number(ultimaFactura.tarifa_mensual_cop);
-            esMesGratis = Boolean(ultimaFactura.es_mes_gratis);
-          } else {
-            const { computed } = await computeLiveCompanyBilling(supabase, empresa);
-            m = computed.tarifaMensualCalculada;
-            esMesGratis = computed.esMesGratis;
+          if (args?.limite_mensual !== undefined) {
+            const lim = Math.max(
+              1,
+              Math.min(100, Math.round(Number(args.limite_mensual) || 100)),
+            );
+            patch.estados_limite_mensual = lim;
           }
-        }
-        if (!m) m = 100000;
-
-        const cots = calcularTodasLasCotizaciones(m);
-        const notaNuevo = esMesGratis
-          ? "\n\n🎁 Como eres empresa nueva (Primer Mes Gratis): primero disfrutas tu mes totalmente GRATIS mientras estudiamos el movimiento real de tu negocio, y al finalizar ese mes calculamos tu tarifa promedio M y aplicamos el descuento elegido (5%, 10% o 16,7%)."
-          : "\n\n📌 Recuerda: El pago del plan seleccionado se realiza el mismo día del cambio y, una vez confirmado, no volverás a recibir facturas hasta el próximo trimestre, semestre o año.";
-
-        const resumenTexto = [
-          `💎 Planes SoftCreate POS${empNombre ? ` para ${empNombre}` : ""} (sobre mensualidad base M = ${formatCOP(m)} COP):`,
-          `• Mensual: ${formatCOP(cots.mensual.totalCop)} COP / mes`,
-          `• Trimestral (-5%): ${formatCOP(cots.trimestral.totalCop)} COP (ahorras ${formatCOP(cots.trimestral.descuentoCop)} · M × 3 × 0.95)`,
-          `• Semestral (-10%): ${formatCOP(cots.semestral.totalCop)} COP (ahorras ${formatCOP(cots.semestral.descuentoCop)} · M × 6 × 0.90)`,
-          `• Anual (-16,7%): ${formatCOP(cots.anual.totalCop)} COP (ahorras ${formatCOP(cots.anual.descuentoCop)} · pagas solo 10 meses = M × 10)`,
-          notaNuevo,
-        ].join("\n");
-
-        return { ok: true, esMesGratis, tarifaBaseM: m, cotizaciones: cots, resumenTexto };
-      },
-
-      async solicitarCambioPlan(args: any = {}) {
-        const planNuevo = normalizarPlanKey(args?.plan_nuevo);
-        if (!planNuevo) {
-          return { ok: false, error: "PLAN_INVALIDO", mensaje: "Indícame si prefieres plan mensual, trimestral, semestral o anual." };
-        }
-        if (!empresa) {
-          return {
-            ok: false,
-            error: "EMPRESA_NO_IDENTIFICADA",
-            mensaje: "Para registrar el cambio de plan en la base de datos necesito saber el nombre de tu empresa registrada.",
-          };
-        }
-
-        const { computed } = await computeLiveCompanyBilling(supabase, empresa);
-        const tarifaM = Number(ultimaFactura?.tarifa_mensual_cop || computed.tarifaMensualCalculada);
-        const cot = calcularCotizacionPlan(tarifaM, planNuevo);
-        const planAnterior = suscripcion?.plan_actual || "mensual";
-
-        if (!args?.confirmado_por_cliente) {
-          return {
-            ok: true,
-            requiereConfirmacion: true,
-            cotizacion: cot,
-            esMesGratis: computed.esMesGratis,
-            mensaje: computed.esMesGratis
-              ? `Como estás en tu primer mes gratis, puedo dejarte reservado el plan ${cot.planNombre} (${cot.etiquetaDescuento}). Durante este mes gratis mediremos el consumo real de tu negocio y al terminar te daremos el valor exacto con el descuento. ¿Confirmas que lo dejemos programado?`
-              : `El cambio a Plan ${cot.planNombre} sobre tu tarifa mensual ${formatCOP(tarifaM)} quedaría en ${formatCOP(cot.totalCop)} COP (${cot.etiquetaDescuento}, ahorrando ${formatCOP(cot.descuentoCop)} COP) para pago hoy mismo. ¿Confirmas el cambio para generarte la factura ahora?`,
-          };
-        }
-
-        if (computed.esMesGratis && planNuevo !== "mensual") {
           if (!dryRunNoDb) {
+            await supabase
+              .from("softcreate_agent_config")
+              .update(patch)
+              .eq("id", 1);
+          }
+          return {
+            ok: true,
+            actualizado: patch,
+          };
+        },
+
+        async consultarFacturaYDesglose(args: any = {}) {
+          const empTarget =
+            empresa ||
+            (args?.nombre_empresa_opcional
+              ? await findEmpresaByPhoneOrName(
+                  supabase,
+                  "",
+                  args.nombre_empresa_opcional,
+                )
+              : null);
+
+          if (!empTarget) {
+            return {
+              ok: false,
+              error: "EMPRESA_NO_IDENTIFICADA",
+              mensaje:
+                "No tengo vinculado este número a una empresa todavía. Por favor dime el nombre exacto de tu negocio para consultar tu factura y explicarte el desglose.",
+            };
+          }
+
+          const { data: factDb } = await supabase
+            .from("suscripcion_facturas")
+            .select("*")
+            .eq("id_empresa", empTarget.id)
+            .neq("estado", "anulada")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (factDb) {
+            return {
+              ok: true,
+              factura: {
+                numero_factura: factDb.numero_factura,
+                mes_facturado:
+                  factDb.mes_facturado ||
+                  factDb.desglose_json?.mesFacturadoNombre ||
+                  "",
+                estado: factDb.estado,
+                plan: factDb.plan,
+                total_cop: factDb.total_cop,
+                saldo_pendiente_cop: factDb.saldo_pendiente_cop,
+                periodo_inicio: factDb.periodo_inicio,
+                periodo_fin: factDb.periodo_fin,
+                fecha_vencimiento: factDb.fecha_vencimiento,
+                es_mes_gratis: factDb.es_mes_gratis,
+              },
+              explicacion: explicarDesgloseTransparente(
+                factDb,
+                empTarget.nombre,
+              ),
+            };
+          }
+
+          const { computed } = await computeLiveCompanyBilling(
+            supabase,
+            empTarget,
+          );
+          const fakeFactura = {
+            numero_factura: "(Proyección actual)",
+            periodo_inicio: computed.periodoInicio,
+            periodo_fin: computed.periodoFin,
+            tarifa_mensual_cop: computed.tarifaMensualCalculada,
+            plan: computed.planFacturado,
+            total_cop: computed.totalAPagar,
+            es_mes_gratis: computed.esMesGratis,
+            desglose_json: computed.desglose,
+          };
+          return {
+            ok: true,
+            proyeccionEnVivo: true,
+            explicacion: explicarDesgloseTransparente(
+              fakeFactura,
+              empTarget.nombre,
+            ),
+          };
+        },
+
+        async cotizarPlanesSuscripcion(args: any = {}) {
+          let m = Number(args?.tarifa_mensual_referencia) || 0;
+          let esMesGratis = false;
+          const empNombre = empresa?.nombre || "";
+
+          if (!m && empresa) {
+            if (ultimaFactura?.tarifa_mensual_cop) {
+              m = Number(ultimaFactura.tarifa_mensual_cop);
+              esMesGratis = Boolean(ultimaFactura.es_mes_gratis);
+            } else {
+              const { computed } = await computeLiveCompanyBilling(
+                supabase,
+                empresa,
+              );
+              m = computed.tarifaMensualCalculada;
+              esMesGratis = computed.esMesGratis;
+            }
+          }
+          if (!m) m = 100000;
+
+          const cots = calcularTodasLasCotizaciones(m);
+          const notaNuevo = esMesGratis
+            ? "\n\n🎁 Como eres empresa nueva (Primer Mes Gratis): primero disfrutas tu mes totalmente GRATIS mientras estudiamos el movimiento real de tu negocio, y al finalizar ese mes calculamos tu tarifa promedio M y aplicamos el descuento elegido (5%, 10% o 16,7%)."
+            : "\n\n📌 Recuerda: El pago del plan seleccionado se realiza el mismo día del cambio y, una vez confirmado, no volverás a recibir facturas hasta el próximo trimestre, semestre o año.";
+
+          const resumenTexto = [
+            `💎 Planes SoftCreate POS${empNombre ? ` para ${empNombre}` : ""} (sobre mensualidad base M = ${formatCOP(m)} COP):`,
+            `• Mensual: ${formatCOP(cots.mensual.totalCop)} COP / mes`,
+            `• Trimestral (-5%): ${formatCOP(cots.trimestral.totalCop)} COP (ahorras ${formatCOP(cots.trimestral.descuentoCop)} · M × 3 × 0.95)`,
+            `• Semestral (-10%): ${formatCOP(cots.semestral.totalCop)} COP (ahorras ${formatCOP(cots.semestral.descuentoCop)} · M × 6 × 0.90)`,
+            `• Anual (-16,7%): ${formatCOP(cots.anual.totalCop)} COP (ahorras ${formatCOP(cots.anual.descuentoCop)} · pagas solo 10 meses = M × 10)`,
+            notaNuevo,
+          ].join("\n");
+
+          return {
+            ok: true,
+            esMesGratis,
+            tarifaBaseM: m,
+            cotizaciones: cots,
+            resumenTexto,
+          };
+        },
+
+        async solicitarCambioPlan(args: any = {}) {
+          const planNuevo = normalizarPlanKey(args?.plan_nuevo);
+          if (!planNuevo) {
+            return {
+              ok: false,
+              error: "PLAN_INVALIDO",
+              mensaje:
+                "Indícame si prefieres plan mensual, trimestral, semestral o anual.",
+            };
+          }
+          if (!empresa) {
+            return {
+              ok: false,
+              error: "EMPRESA_NO_IDENTIFICADA",
+              mensaje:
+                "Para registrar el cambio de plan en la base de datos necesito saber el nombre de tu empresa registrada.",
+            };
+          }
+
+          const { computed } = await computeLiveCompanyBilling(
+            supabase,
+            empresa,
+          );
+          const tarifaM = Number(
+            ultimaFactura?.tarifa_mensual_cop ||
+              computed.tarifaMensualCalculada,
+          );
+          const cot = calcularCotizacionPlan(tarifaM, planNuevo);
+          const planAnterior = suscripcion?.plan_actual || "mensual";
+
+          if (!args?.confirmado_por_cliente) {
+            return {
+              ok: true,
+              requiereConfirmacion: true,
+              cotizacion: cot,
+              esMesGratis: computed.esMesGratis,
+              mensaje: computed.esMesGratis
+                ? `Como estás en tu primer mes gratis, puedo dejarte reservado el plan ${cot.planNombre} (${cot.etiquetaDescuento}). Durante este mes gratis mediremos el consumo real de tu negocio y al terminar te daremos el valor exacto con el descuento. ¿Confirmas que lo dejemos programado?`
+                : `El cambio a Plan ${cot.planNombre} sobre tu tarifa mensual ${formatCOP(tarifaM)} quedaría en ${formatCOP(cot.totalCop)} COP (${cot.etiquetaDescuento}, ahorrando ${formatCOP(cot.descuentoCop)} COP) para pago hoy mismo. ¿Confirmas el cambio para generarte la factura ahora?`,
+            };
+          }
+
+          if (computed.esMesGratis && planNuevo !== "mensual") {
+            if (!dryRunNoDb) {
+              await supabase.from("empresa_suscripciones").upsert(
+                {
+                  id_empresa: empresa.id,
+                  plan_actual: "mensual",
+                  plan_solicitado_post_gratis: planNuevo,
+                  estado: "mes_gratis",
+                  fecha_inicio_servicio: computed.fechaCreacionIso,
+                  tarifa_mensual_base_cop: tarifaM,
+                  updated_at: new Date().toISOString(),
+                },
+                { onConflict: "id_empresa" },
+              );
+              await supabase.from("suscripcion_cambios_plan").insert({
+                id_empresa: empresa.id,
+                plan_anterior: planAnterior,
+                plan_nuevo: planNuevo,
+                es_usuario_nuevo_mes_gratis: true,
+                tarifa_mensual_cop: tarifaM,
+                descuento_pct: cot.descuentoPct,
+                total_calculado_cop: 0,
+                solicitado_por_telefono: `+${inbound.fromDigits}`,
+                estado: "programado_post_gratis",
+                notas:
+                  "Primer mes gratis vigente: se estudia consumo promedio antes de liquidar el plan con descuento.",
+              });
+            }
+
+            return {
+              ok: true,
+              direct_reply: [
+                `🎁 ¡Listo, ${empresa.nombre}! Plan ${cot.planNombre} pre-registrado.`,
+                "",
+                "Como estás en tu Primer Mes Gratis, hoy NO pagas nada ($ 0 COP).",
+                `Durante este primer mes gratuito vamos a estudiar el consumo promedio real de tu negocio y, al finalizarlo, te calcularemos tu Plan ${cot.planNombre} aplicando el ${cot.etiquetaDescuento} sobre tu consumo real.`,
+                `(Como referencia actual, con M = ${formatCOP(tarifaM)} quedaría en ${formatCOP(cot.totalCop)} COP) 💜`,
+              ].join("\n"),
+            };
+          }
+
+          const hoyCo = obtenerFechaColombia(new Date());
+          const numFactura = `SC-PLAN-${hoyCo.fechaStr.replace(/-/g, "")}-${empresa.id}`;
+          const periodoClave = `plan-${hoyCo.fechaStr}-${planNuevo}`;
+
+          const pdfBytes = await buildFacturaSoftCreatePdf({
+            numeroFactura: numFactura,
+            empresaNombre: empresa.nombre,
+            empresaCorreo: empresa.correo || "",
+            empresaIdFiscal: empresa.id_fiscal || "Consumidor Final",
+            fechaCreacionStr: computed.fechaCreacionStr,
+            diasAntiguedad: computed.diasAntiguedad,
+            esMesGratis: false,
+            planKey: planNuevo,
+            periodoInicio: hoyCo.fechaStr,
+            periodoFin: calcularCoberturaPlan(new Date(), planNuevo)
+              .pagadoHasta,
+            fechaEmision: formatDateOnly(hoyCo.fechaStr),
+            fechaVencimiento: hoyCo.fechaStr,
+            tarifaMensualCop: tarifaM,
+            descuentoPct: cot.descuentoPct,
+            descuentoCop: cot.descuentoCop,
+            totalCop: cot.totalCop,
+            desglose: computed.desglose,
+            pagado: false,
+            nequiDestino: greenCfg.nequiDestino,
+          });
+
+          let idFacturaCreada: number | null = null;
+          const safeNom = sanitizePdfText(empresa.nombre).replace(
+            /[^a-zA-Z0-9_-]/g,
+            "_",
+          );
+          const fileName = `Factura_${numFactura}_${safeNom}.pdf`;
+          const storagePath = `facturas/planes/${fileName}`;
+
+          if (!dryRunNoDb) {
+            try {
+              await supabase.storage
+                .from("facturas-comprobantes")
+                .upload(storagePath, pdfBytes, {
+                  contentType: "application/pdf",
+                  upsert: true,
+                });
+            } catch {}
+
+            const { data: insFact } = await supabase
+              .from("suscripcion_facturas")
+              .upsert(
+                {
+                  numero_factura: numFactura,
+                  id_empresa: empresa.id,
+                  tipo_factura: "cambio_plan",
+                  plan: planNuevo,
+                  meses_cubiertos: cot.meses,
+                  periodo_clave: periodoClave,
+                  periodo_inicio: hoyCo.fechaStr,
+                  periodo_fin: calcularCoberturaPlan(new Date(), planNuevo)
+                    .pagadoHasta,
+                  fecha_emision: hoyCo.fechaStr,
+                  fecha_vencimiento: hoyCo.fechaStr,
+                  tarifa_mensual_cop: tarifaM,
+                  descuento_pct: cot.descuentoPct,
+                  descuento_cop: cot.descuentoCop,
+                  total_cop: cot.totalCop,
+                  saldo_pendiente_cop: cot.totalCop,
+                  es_mes_gratis: false,
+                  estado: "pendiente",
+                  desglose_json: computed.desglose,
+                  pdf_storage_path: storagePath,
+                },
+                { onConflict: "numero_factura" },
+              )
+              .select("id")
+              .single();
+            idFacturaCreada = insFact?.id || null;
+
             await supabase.from("empresa_suscripciones").upsert(
               {
                 id_empresa: empresa.id,
-                plan_actual: "mensual",
-                plan_solicitado_post_gratis: planNuevo,
-                estado: "mes_gratis",
-                fecha_inicio_servicio: computed.fechaCreacionIso,
+                plan_actual: planNuevo,
                 tarifa_mensual_base_cop: tarifaM,
+                estado: "pendiente_pago",
                 updated_at: new Date().toISOString(),
               },
               { onConflict: "id_empresa" },
             );
+
             await supabase.from("suscripcion_cambios_plan").insert({
               id_empresa: empresa.id,
               plan_anterior: planAnterior,
               plan_nuevo: planNuevo,
-              es_usuario_nuevo_mes_gratis: true,
+              es_usuario_nuevo_mes_gratis: false,
               tarifa_mensual_cop: tarifaM,
               descuento_pct: cot.descuentoPct,
-              total_calculado_cop: 0,
+              total_calculado_cop: cot.totalCop,
+              id_factura: idFacturaCreada,
               solicitado_por_telefono: `+${inbound.fromDigits}`,
-              estado: "programado_post_gratis",
-              notas: "Primer mes gratis vigente: se estudia consumo promedio antes de liquidar el plan con descuento.",
+              estado: "pendiente_pago",
             });
           }
 
+          const msgPdf = construirMensajeWhatsappFacturacion({
+            emp: {
+              ...computed,
+              planFacturado: planNuevo,
+              periodoInicio: hoyCo.fechaStr,
+              periodoFin: calcularCoberturaPlan(new Date(), planNuevo)
+                .pagadoHasta,
+              tarifaMensualCalculada: tarifaM,
+              descuentoPct: cot.descuentoPct,
+              descuentoCop: cot.descuentoCop,
+              totalAPagar: cot.totalCop,
+              esMesGratis: false,
+            },
+            numeroFactura: numFactura,
+            tipoEvento: "cambio_plan",
+            nequiDestino: greenCfg.nequiDestino,
+          });
+
+          await greenClient.sendFileByUpload({
+            toPhone: inbound.fromDigits,
+            fileBytes: pdfBytes,
+            mimeType: "application/pdf",
+            fileName,
+            caption: msgPdf,
+          });
+
           return {
             ok: true,
-            direct_reply: [
-              `🎁 ¡Listo, ${empresa.nombre}! Plan ${cot.planNombre} pre-registrado.`,
-              "",
-              "Como estás en tu Primer Mes Gratis, hoy NO pagas nada ($ 0 COP).",
-              `Durante este primer mes gratuito vamos a estudiar el consumo promedio real de tu negocio y, al finalizarlo, te calcularemos tu Plan ${cot.planNombre} aplicando el ${cot.etiquetaDescuento} sobre tu consumo real.`,
-              `(Como referencia actual, con M = ${formatCOP(tarifaM)} quedaría en ${formatCOP(cot.totalCop)} COP) 💜`,
-            ].join("\n"),
+            facturaCreada: numFactura,
+            direct_reply: `✅ ¡Cambio a Plan ${cot.planNombre} registrado en el sistema! Acabo de enviarte tu factura ${numFactura} por ${formatCOP(cot.totalCop)} COP (pago hoy mismo). Envíame el comprobante de Nequi (${greenCfg.nequiDestino}) aquí mismo para sellarla como PAGADO y pausar tus cobros mensuales durante los próximos ${cot.meses} meses 💜`,
           };
-        }
+        },
 
-        const hoyCo = obtenerFechaColombia(new Date());
-        const numFactura = `SC-PLAN-${hoyCo.fechaStr.replace(/-/g, "")}-${empresa.id}`;
-        const periodoClave = `plan-${hoyCo.fechaStr}-${planNuevo}`;
+        async registrarPagoEfectivo(args: any = {}) {
+          const montoCop = Math.round(Number(args?.monto_cop) || 0);
+          const detalle = String(args?.detalle_entrega || "").trim();
+          const facturaPend =
+            ultimaFactura &&
+            ["pendiente", "en_revision"].includes(ultimaFactura.estado)
+              ? ultimaFactura
+              : null;
+          const codigo = makeApprovalCode("EF");
 
-        const pdfBytes = await buildFacturaSoftCreatePdf({
-          numeroFactura: numFactura,
-          empresaNombre: empresa.nombre,
-          empresaCorreo: empresa.correo || "",
-          empresaIdFiscal: empresa.id_fiscal || "Consumidor Final",
-          fechaCreacionStr: computed.fechaCreacionStr,
-          diasAntiguedad: computed.diasAntiguedad,
-          esMesGratis: false,
-          planKey: planNuevo,
-          periodoInicio: hoyCo.fechaStr,
-          periodoFin: calcularCoberturaPlan(new Date(), planNuevo).pagadoHasta,
-          fechaEmision: formatDateOnly(hoyCo.fechaStr),
-          fechaVencimiento: hoyCo.fechaStr,
-          tarifaMensualCop: tarifaM,
-          descuentoPct: cot.descuentoPct,
-          descuentoCop: cot.descuentoCop,
-          totalCop: cot.totalCop,
-          desglose: computed.desglose,
-          pagado: false,
-          nequiDestino: greenCfg.nequiDestino,
-        });
+          let pagoId: number | null = null;
+          if (!dryRunNoDb) {
+            const { data: pagoRow } = await supabase
+              .from("suscripcion_pagos")
+              .insert({
+                id_factura: facturaPend?.id || null,
+                id_empresa: empresa?.id || null,
+                metodo: "efectivo",
+                monto_cop: montoCop,
+                telefono_remitente: `+${inbound.fromDigits}`,
+                estado: "pendiente_confirmacion_efectivo",
+                motivo_revision: detalle,
+              })
+              .select("id")
+              .single();
+            pagoId = pagoRow?.id || null;
 
-        let idFacturaCreada: number | null = null;
-        const safeNom = sanitizePdfText(empresa.nombre).replace(/[^a-zA-Z0-9_-]/g, "_");
-        const fileName = `Factura_${numFactura}_${safeNom}.pdf`;
-        const storagePath = `facturas/planes/${fileName}`;
-
-        if (!dryRunNoDb) {
-          try {
-            await supabase.storage
-              .from("facturas-comprobantes")
-              .upload(storagePath, pdfBytes, { contentType: "application/pdf", upsert: true });
-          } catch {
-            // silencioso
-          }
-
-          const { data: insFact } = await supabase
-            .from("suscripcion_facturas")
-            .upsert(
-              {
-                numero_factura: numFactura,
-                id_empresa: empresa.id,
-                tipo_factura: "cambio_plan",
-                plan: planNuevo,
-                meses_cubiertos: cot.meses,
-                periodo_clave: periodoClave,
-                periodo_inicio: hoyCo.fechaStr,
-                periodo_fin: calcularCoberturaPlan(new Date(), planNuevo).pagadoHasta,
-                fecha_emision: hoyCo.fechaStr,
-                fecha_vencimiento: hoyCo.fechaStr,
-                tarifa_mensual_cop: tarifaM,
-                descuento_pct: cot.descuentoPct,
-                descuento_cop: cot.descuentoCop,
-                total_cop: cot.totalCop,
-                saldo_pendiente_cop: cot.totalCop,
-                es_mes_gratis: false,
-                estado: "pendiente",
-                desglose_json: computed.desglose,
-                pdf_storage_path: storagePath,
-              },
-              { onConflict: "numero_factura" },
-            )
-            .select("id")
-            .single();
-          idFacturaCreada = insFact?.id || null;
-
-          await supabase.from("empresa_suscripciones").upsert(
-            {
-              id_empresa: empresa.id,
-              plan_actual: planNuevo,
-              tarifa_mensual_base_cop: tarifaM,
-              estado: "pendiente_pago",
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "id_empresa" },
-          );
-
-          await supabase.from("suscripcion_cambios_plan").insert({
-            id_empresa: empresa.id,
-            plan_anterior: planAnterior,
-            plan_nuevo: planNuevo,
-            es_usuario_nuevo_mes_gratis: false,
-            tarifa_mensual_cop: tarifaM,
-            descuento_pct: cot.descuentoPct,
-            total_calculado_cop: cot.totalCop,
-            id_factura: idFacturaCreada,
-            solicitado_por_telefono: `+${inbound.fromDigits}`,
-            estado: "pendiente_pago",
-          });
-        }
-
-        const msgPdf = construirMensajeWhatsappFacturacion({
-          emp: {
-            ...computed,
-            planFacturado: planNuevo,
-            periodoInicio: hoyCo.fechaStr,
-            periodoFin: calcularCoberturaPlan(new Date(), planNuevo).pagadoHasta,
-            tarifaMensualCalculada: tarifaM,
-            descuentoPct: cot.descuentoPct,
-            descuentoCop: cot.descuentoCop,
-            totalAPagar: cot.totalCop,
-            esMesGratis: false,
-          },
-          numeroFactura: numFactura,
-          tipoEvento: "cambio_plan",
-          nequiDestino: greenCfg.nequiDestino,
-        });
-
-        await greenClient.sendFileByUpload({
-          toPhone: inbound.fromDigits,
-          fileBytes: pdfBytes,
-          mimeType: "application/pdf",
-          fileName,
-          caption: msgPdf,
-        });
-
-        return {
-          ok: true,
-          facturaCreada: numFactura,
-          direct_reply: `✅ ¡Cambio a Plan ${cot.planNombre} registrado en el sistema! Acabo de enviarte tu factura ${numFactura} por ${formatCOP(cot.totalCop)} COP (pago hoy mismo). Envíame el comprobante de Nequi (${greenCfg.nequiDestino}) aquí mismo para sellarla como PAGADO y pausar tus cobros mensuales durante los próximos ${cot.meses} meses 💜`,
-        };
-      },
-
-      async registrarPagoEfectivo(args: any = {}) {
-        const montoCop = Math.round(Number(args?.monto_cop) || 0);
-        const detalle = String(args?.detalle_entrega || "").trim();
-        const facturaPend =
-          ultimaFactura && ["pendiente", "en_revision"].includes(ultimaFactura.estado)
-            ? ultimaFactura
-            : null;
-        const codigo = makeApprovalCode("EF");
-
-        let pagoId: number | null = null;
-        if (!dryRunNoDb) {
-          const { data: pagoRow } = await supabase
-            .from("suscripcion_pagos")
-            .insert({
-              id_factura: facturaPend?.id || null,
+            await supabase.from("softcreate_admin_approvals").insert({
+              codigo,
+              tipo: "pago_efectivo",
               id_empresa: empresa?.id || null,
-              metodo: "efectivo",
-              monto_cop: montoCop,
-              telefono_remitente: `+${inbound.fromDigits}`,
-              estado: "pendiente_confirmacion_efectivo",
-              motivo_revision: detalle,
-            })
-            .select("id")
-            .single();
-          pagoId = pagoRow?.id || null;
-
-          await supabase.from("softcreate_admin_approvals").insert({
-            codigo,
-            tipo: "pago_efectivo",
-            id_empresa: empresa?.id || null,
-            id_factura: facturaPend?.id || null,
-            id_pago: pagoId,
-            telefono_cliente: inbound.fromDigits,
-            resumen: `Pago en EFECTIVO de ${empresa?.nombre || inbound.fromDigits}: ${formatCOP(montoCop)} COP — ${detalle}`,
-            detalles_json: { montoCop, detalle },
-            estado: "pendiente",
-          });
-        }
-
-        await greenClient.sendTextMessage({
-          toPhone: greenCfg.engineerPhone,
-          message: [
-            `💵 Johan — Pago en efectivo por confirmar [${codigo}] 🧾`,
-            `• Empresa: ${empresa?.nombre || "No identificada"} (+${inbound.fromDigits})`,
-            `• Factura: ${facturaPend ? `${facturaPend.numero_factura} (${formatCOP(facturaPend.saldo_pendiente_cop)} COP)` : "Sin factura vinculada"}`,
-            `• Reportado: ${formatCOP(montoCop)} COP — ${detalle}`,
-            "",
-            `¿Lo recibiste? Responde SÍ ${codigo} o NO ${codigo} ⚡`,
-          ].join("\n"),
-        });
-
-        return {
-          ok: true,
-          codigo,
-          direct_reply: `💵 ¡Gracias! Ya registré tu reporte de pago en efectivo por ${formatCOP(montoCop)} COP (código ${codigo}) y le pregunté al ingeniero Johan Calderón para confirmarlo. Apenas nos confirme te enviaré tu factura con sello PAGADO por este mismo chat 💜`,
-        };
-      },
-
-      async registrarRecomendacion(args: any = {}) {
-        const sistema = String(args?.sistema || "General");
-        const mensajeRec = String(args?.mensaje || inbound.textBody).trim();
-        const esTestimonio = Boolean(args?.es_testimonio_positivo);
-
-        if (!dryRunNoDb) {
-          await supabase.from("softcreate_recomendaciones").insert({
-            id_empresa: empresa?.id || null,
-            nombre_empresa: empresa?.nombre || inbound.contactName || "Cliente WhatsApp",
-            telefono_cliente: `+${inbound.fromDigits}`,
-            sistema,
-            mensaje: mensajeRec,
-            es_testimonio_positivo: esTestimonio,
-            notificado_johan: true,
-          });
-        }
-
-        await greenClient.sendTextMessage({
-          toPhone: greenCfg.engineerPhone,
-          message: [
-            esTestimonio
-              ? "⭐ Johan — Nuevo testimonio positivo 🚀"
-              : "💡 Johan — Nueva recomendación de cliente 💻",
-            `• Sistema: ${sistema}`,
-            `• Cliente: ${empresa?.nombre || inbound.contactName || "Contacto"} (+${inbound.fromDigits})`,
-            `• Mensaje: ${mensajeRec}`,
-          ].join("\n"),
-        });
-
-        return {
-          ok: true,
-          direct_reply: `💡 ¡Muchas gracias por tu aporte! Ya le avisé directamente al ingeniero ${greenCfg.engineerName} y él ya está revisando y resolviendo tu recomendación para seguir mejorando ${sistema}.\n\nSi necesitas hablar directamente con el ingeniero ${greenCfg.engineerName}, su número es 3116025328 📲💜`,
-        };
-      },
-
-      async escalarAJohanCalderon(args: any = {}) {
-        const motivo = String(args?.motivo || inbound.textBody).trim();
-        const codigo = makeApprovalCode("SOP");
-
-        if (!dryRunNoDb) {
-          await supabase.from("softcreate_admin_approvals").insert({
-            codigo,
-            tipo: "soporte_escalado",
-            id_empresa: empresa?.id || null,
-            telefono_cliente: inbound.fromDigits,
-            resumen: `Soporte escalado de ${empresa?.nombre || inbound.contactName}: ${motivo}`,
-            detalles_json: { motivo },
-            estado: "pendiente",
-          });
-        }
-
-        await greenClient.sendTextMessage({
-          toPhone: greenCfg.engineerPhone,
-          message: [
-            `🆘 Johan — Soporte escalado [${codigo}] 💻⚡`,
-            `• Cliente: ${empresa?.nombre || inbound.contactName || "Cliente"} (+${inbound.fromDigits})`,
-            `• Motivo: ${motivo}`,
-          ].join("\n"),
-        });
-
-        return {
-          ok: true,
-          codigo,
-          direct_reply: `👨‍💻 Para darte la mejor solución en este caso, ya le notifiqué al ingeniero y programador ${greenCfg.engineerName} (caso ${codigo}) para que lo revise contigo.\n\nPuedes escribirle o llamarlo directamente al 3116025328 📲💜`,
-        };
-      },
-
-      async reenviarFacturaPdf() {
-        if (!empresa || !ultimaFactura) {
-          return { ok: false, mensaje: "No encontré una factura emitida todavía para tu empresa." };
-        }
-        const isPaid = ultimaFactura.estado === "pagada";
-        const pdfBytes = await buildFacturaSoftCreatePdf({
-          numeroFactura: ultimaFactura.numero_factura,
-          empresaNombre: empresa.nombre,
-          empresaCorreo: empresa.correo || "",
-          empresaIdFiscal: empresa.id_fiscal || "Consumidor Final",
-          fechaCreacionStr: formatDateOnly(ultimaFactura.fecha_emision),
-          diasAntiguedad: 30,
-          esMesGratis: Boolean(ultimaFactura.es_mes_gratis),
-          planKey: ultimaFactura.plan || "mensual",
-          mesFacturado:
-            ultimaFactura.mes_facturado ||
-            ultimaFactura.desglose_json?.mesFacturadoNombre ||
-            "",
-          periodoInicio: ultimaFactura.periodo_inicio,
-          periodoFin: ultimaFactura.periodo_fin,
-          fechaEmision: formatDateOnly(ultimaFactura.fecha_emision),
-          fechaVencimiento: ultimaFactura.fecha_vencimiento,
-          tarifaMensualCop: Number(ultimaFactura.tarifa_mensual_cop),
-          descuentoPct: Number(ultimaFactura.descuento_pct || 0),
-          descuentoCop: Number(ultimaFactura.descuento_cop || 0),
-          totalCop: Number(ultimaFactura.total_cop),
-          desglose: ultimaFactura.desglose_json || {},
-          pagado: isPaid,
-          fechaPagoStr: ultimaFactura.pagada_at ? formatDateOnly(ultimaFactura.pagada_at) : "",
-          metodoPago: ultimaFactura.metodo_pago_confirmado || "",
-          referenciaPago: ultimaFactura.referencia_pago_confirmada || "",
-          nequiDestino: greenCfg.nequiDestino,
-        });
-        const fileName = `Factura_${isPaid ? "PAGADA_" : ""}${ultimaFactura.numero_factura}.pdf`;
-        const storagePath = `facturas/${ultimaFactura.periodo_clave}/${fileName}`;
-        const sendRes = await sendPdfToWhatsAppWithFallback({
-          toPhone: inbound.fromDigits,
-          pdfBytes,
-          fileName,
-          storagePath,
-          caption: isPaid
-            ? `📄 Aquí tienes nuevamente tu factura ${ultimaFactura.numero_factura} con sello PAGADO ✅`
-            : `📄 Aquí tienes nuevamente tu factura ${ultimaFactura.numero_factura} (Saldo: ${formatCOP(ultimaFactura.saldo_pendiente_cop)} COP).`,
-        });
-        if (!sendRes.ok) {
-          return {
-            ok: false,
-            error: sendRes.error,
-            mensaje: "En este momento hubo un inconveniente enviando el archivo PDF por WhatsApp. Intenta de nuevo en un minuto o avísale al Ing. Johan Calderón (3116025328).",
-          };
-        }
-        return {
-          ok: true,
-          direct_reply: `📄 ¡Listo! Acabo de reenviarte el PDF de tu factura ${ultimaFactura.numero_factura} por este chat.`,
-        };
-      },
-    };
-
-    const engineerMediaContext =
-      isEngineer && (inbound.isImageOrPdf || inbound.isVideo)
-        ? {
-            kind: inbound.isVideo ? "video" : "imagen",
-            fileName: inbound.fileName,
-            mimeType: inbound.mimeType,
+              id_factura: facturaPend?.id || null,
+              id_pago: pagoId,
+              telefono_cliente: inbound.fromDigits,
+              resumen: `Pago en EFECTIVO de ${empresa?.nombre || inbound.fromDigits}: ${formatCOP(montoCop)} COP — ${detalle}`,
+              detalles_json: { montoCop, detalle },
+              estado: "pendiente",
+            });
           }
-        : null;
 
-    const rawMsgForTurn =
-      inboundImageForAgent &&
-      (!inbound.textBody || inbound.textBody === "[Comprobante/Imagen adjunta]")
-        ? "[El usuario envió esta captura de pantalla del sistema sin texto adicional; analiza lo que ves en la imagen y ayúdalo con exactitud.]"
-        : inbound.textBody || (engineerMediaContext ? `[Adjuntó ${engineerMediaContext.kind}]` : "");
+          await greenClient.sendTextMessage({
+            toPhone: greenCfg.engineerPhone,
+            message: [
+              `💵 Johan — Pago en efectivo por confirmar [${codigo}] 🧾`,
+              `• Empresa: ${empresa?.nombre || "No identificada"} (+${inbound.fromDigits})`,
+              `• Factura: ${facturaPend ? `${facturaPend.numero_factura} (${formatCOP(facturaPend.saldo_pendiente_cop)} COP)` : "Sin factura vinculada"}`,
+              `• Reportado: ${formatCOP(montoCop)} COP — ${detalle}`,
+              "",
+              `¿Lo recibiste? Responde SÍ ${codigo} o NO ${codigo} ⚡`,
+            ].join("\n"),
+          });
 
-    const turnResult = await runVeronicaTurn({
-      isEngineer,
-      engineerPendingCount,
-      engineerMediaContext,
-      inboundImage: inboundImageForAgent,
-      message: rawMsgForTurn,
-      contactoNombre: isEngineer ? greenCfg.engineerName : inbound.contactName,
-      empresa,
-      suscripcion,
-      ultimaFactura,
-      recentMessages,
-      aiRouter,
-      aiPaused: Boolean(dbCfg.ai_paused_by_credit_alert),
-      actions,
-    });
+          return {
+            ok: true,
+            codigo,
+            direct_reply: `💵 ¡Gracias! Ya registré tu reporte de pago en efectivo por ${formatCOP(montoCop)} COP (código ${codigo}) y le pregunté al ingeniero Johan Calderón para confirmarlo. Apenas nos confirme te enviaré tu factura con sello PAGADO por este mismo chat 💜`,
+          };
+        },
 
-    if (turnResult?.replyText) {
-      const sendRes = await greenClient.sendTextMessage({
-        toPhone: inbound.fromDigits,
-        message: turnResult.replyText,
+        async registrarRecomendacion(args: any = {}) {
+          const sistema = String(args?.sistema || "General");
+          const mensajeRec = String(args?.mensaje || inbound.textBody).trim();
+          const esTestimonio = Boolean(args?.es_testimonio_positivo);
+
+          if (!dryRunNoDb) {
+            await supabase.from("softcreate_recomendaciones").insert({
+              id_empresa: empresa?.id || null,
+              nombre_empresa:
+                empresa?.nombre || inbound.contactName || "Cliente WhatsApp",
+              telefono_cliente: `+${inbound.fromDigits}`,
+              sistema,
+              mensaje: mensajeRec,
+              es_testimonio_positivo: esTestimonio,
+              notificado_johan: true,
+            });
+          }
+
+          await greenClient.sendTextMessage({
+            toPhone: greenCfg.engineerPhone,
+            message: [
+              esTestimonio
+                ? "⭐ Johan — Nuevo testimonio positivo 🚀"
+                : "💡 Johan — Nueva recomendación de cliente 💻",
+              `• Sistema: ${sistema}`,
+              `• Cliente: ${empresa?.nombre || inbound.contactName || "Contacto"} (+${inbound.fromDigits})`,
+              `• Mensaje: ${mensajeRec}`,
+            ].join("\n"),
+          });
+
+          return {
+            ok: true,
+            direct_reply: `💡 ¡Muchas gracias por tu aporte! Ya le avisé directamente al ingeniero ${greenCfg.engineerName} y él ya está revisando y resolviendo tu recomendación para seguir mejorando ${sistema}.\n\nSi necesitas hablar directamente con el ingeniero ${greenCfg.engineerName}, su número es 3116025328 📲💜`,
+          };
+        },
+
+        async escalarAJohanCalderon(args: any = {}) {
+          const motivo = String(args?.motivo || inbound.textBody).trim();
+          const codigo = makeApprovalCode("SOP");
+
+          if (!dryRunNoDb) {
+            await supabase.from("softcreate_admin_approvals").insert({
+              codigo,
+              tipo: "soporte_escalado",
+              id_empresa: empresa?.id || null,
+              telefono_cliente: inbound.fromDigits,
+              resumen: `Soporte escalado de ${empresa?.nombre || inbound.contactName}: ${motivo}`,
+              detalles_json: { motivo },
+              estado: "pendiente",
+            });
+          }
+
+          await greenClient.sendTextMessage({
+            toPhone: greenCfg.engineerPhone,
+            message: [
+              `🆘 Johan — Soporte escalado [${codigo}] 💻⚡`,
+              `• Cliente: ${empresa?.nombre || inbound.contactName || "Cliente"} (+${inbound.fromDigits})`,
+              `• Motivo: ${motivo}`,
+            ].join("\n"),
+          });
+
+          return {
+            ok: true,
+            codigo,
+            direct_reply: `👨‍💻 Para darte la mejor solución en este caso, ya le notifiqué al ingeniero y programador ${greenCfg.engineerName} (caso ${codigo}) para que lo revise contigo.\n\nPuedes escribirle o llamarlo directamente al 3116025328 📲💜`,
+          };
+        },
+
+        async reenviarFacturaPdf() {
+          if (!empresa || !ultimaFactura) {
+            return {
+              ok: false,
+              mensaje:
+                "No encontré una factura emitida todavía para tu empresa.",
+            };
+          }
+          const isPaid = ultimaFactura.estado === "pagada";
+          const pdfBytes = await buildFacturaSoftCreatePdf({
+            numeroFactura: ultimaFactura.numero_factura,
+            empresaNombre: empresa.nombre,
+            empresaCorreo: empresa.correo || "",
+            empresaIdFiscal: empresa.id_fiscal || "Consumidor Final",
+            fechaCreacionStr: formatDateOnly(ultimaFactura.fecha_emision),
+            diasAntiguedad: 30,
+            esMesGratis: Boolean(ultimaFactura.es_mes_gratis),
+            planKey: ultimaFactura.plan || "mensual",
+            mesFacturado:
+              ultimaFactura.mes_facturado ||
+              ultimaFactura.desglose_json?.mesFacturadoNombre ||
+              "",
+            periodoInicio: ultimaFactura.periodo_inicio,
+            periodoFin: ultimaFactura.periodo_fin,
+            fechaEmision: formatDateOnly(ultimaFactura.fecha_emision),
+            fechaVencimiento: ultimaFactura.fecha_vencimiento,
+            tarifaMensualCop: Number(ultimaFactura.tarifa_mensual_cop),
+            descuentoPct: Number(ultimaFactura.descuento_pct || 0),
+            descuentoCop: Number(ultimaFactura.descuento_cop || 0),
+            totalCop: Number(ultimaFactura.total_cop),
+            desglose: ultimaFactura.desglose_json || {},
+            pagado: isPaid,
+            fechaPagoStr: ultimaFactura.pagada_at
+              ? formatDateOnly(ultimaFactura.pagada_at)
+              : "",
+            metodoPago: ultimaFactura.metodo_pago_confirmado || "",
+            referenciaPago: ultimaFactura.referencia_pago_confirmada || "",
+            nequiDestino: greenCfg.nequiDestino,
+          });
+          const fileName = `Factura_${isPaid ? "PAGADA_" : ""}${ultimaFactura.numero_factura}.pdf`;
+          const storagePath = `facturas/${ultimaFactura.periodo_clave}/${fileName}`;
+          const sendRes = await sendPdfToWhatsAppWithFallback({
+            toPhone: inbound.fromDigits,
+            pdfBytes,
+            fileName,
+            storagePath,
+            caption: isPaid
+              ? `📄 Aquí tienes nuevamente tu factura ${ultimaFactura.numero_factura} con sello PAGADO ✅`
+              : `📄 Aquí tienes nuevamente tu factura ${ultimaFactura.numero_factura} (Saldo: ${formatCOP(ultimaFactura.saldo_pendiente_cop)} COP).`,
+          });
+          if (!sendRes.ok) {
+            return {
+              ok: false,
+              error: sendRes.error,
+              mensaje:
+                "En este momento hubo un inconveniente enviando el archivo PDF por WhatsApp. Intenta de nuevo en un minuto o avísale al Ing. Johan Calderón (3116025328).",
+            };
+          }
+          return {
+            ok: true,
+            direct_reply: `📄 ¡Listo! Acabo de reenviarte el PDF de tu factura ${ultimaFactura.numero_factura} por este chat.`,
+          };
+        },
+      };
+
+      const engineerMediaContext =
+        isEngineer && (inbound.isImageOrPdf || inbound.isVideo)
+          ? {
+              kind: inbound.isVideo ? "video" : "imagen",
+              fileName: inbound.fileName,
+              mimeType: inbound.mimeType,
+            }
+          : null;
+
+      const rawMsgForTurn =
+        inboundImageForAgent &&
+        (!inbound.textBody ||
+          inbound.textBody === "[Comprobante/Imagen adjunta]")
+          ? "[El usuario envió esta captura de pantalla del sistema sin texto adicional; analiza lo que ves en la imagen y ayúdalo con exactitud.]"
+          : inbound.textBody ||
+            (engineerMediaContext
+              ? `[Adjuntó ${engineerMediaContext.kind}]`
+              : "");
+
+      const turnResult = await runVeronicaTurn({
+        isEngineer,
+        engineerPendingCount,
+        engineerMediaContext,
+        inboundImage: inboundImageForAgent,
+        message: rawMsgForTurn,
+        contactoNombre: isEngineer
+          ? greenCfg.engineerName
+          : inbound.contactName,
+        empresa,
+        suscripcion,
+        ultimaFactura,
+        recentMessages,
+        aiRouter,
+        aiPaused: Boolean(dbCfg.ai_paused_by_credit_alert),
+        actions,
       });
 
-      if (!dryRunNoDb && conversacion?.id) {
-        await supabase.from("veronica_mensajes").insert({
-          id_conversacion: conversacion.id,
-          greenapi_message_id: sendRes?.idMessage || null,
-          direccion: "outbound",
-          tipo_mensaje: "text",
-          contenido: turnResult.replyText,
-          provider_usado: turnResult.providerUsed,
-          reply_state: "sent",
-          metadata: {
-            toolsCalled: turnResult.toolsCalled,
-            batchedCount,
-            simulated: isSimulatedRequest,
-          },
+      if (turnResult?.replyText) {
+        const sendRes = await greenClient.sendTextMessage({
+          toPhone: inbound.fromDigits,
+          message: turnResult.replyText,
         });
+
+        if (!dryRunNoDb && conversacion?.id) {
+          await supabase.from("veronica_mensajes").insert({
+            id_conversacion: conversacion.id,
+            greenapi_message_id: sendRes?.idMessage || null,
+            direccion: "outbound",
+            tipo_mensaje: "text",
+            contenido: turnResult.replyText,
+            provider_usado: turnResult.providerUsed,
+            reply_state: "sent",
+            metadata: {
+              toolsCalled: turnResult.toolsCalled,
+              batchedCount,
+              simulated: isSimulatedRequest,
+            },
+          });
+        }
       }
+
+      await finishBatch("sent");
+
+      return json({
+        ok: true,
+        isEngineer,
+        batchedCount,
+        imageClassifiedAs,
+        usedInboundVision: Boolean(inboundImageForAgent?.base64),
+        combinedMessage: inbound.textBody,
+        empresa: empresa ? { id: empresa.id, nombre: empresa.nombre } : null,
+        providerUsed: turnResult.providerUsed,
+        toolsCalled: turnResult.toolsCalled,
+        replyText: turnResult.replyText,
+        ...(isSimulatedRequest ? { mockLog } : {}),
+      });
     }
 
-    await finishBatch("sent");
-
-    return json({
-      ok: true,
-      isEngineer,
-      batchedCount,
-      imageClassifiedAs,
-      usedInboundVision: Boolean(inboundImageForAgent?.base64),
-      combinedMessage: inbound.textBody,
-      empresa: empresa ? { id: empresa.id, nombre: empresa.nombre } : null,
-      providerUsed: turnResult.providerUsed,
-      toolsCalled: turnResult.toolsCalled,
-      replyText: turnResult.replyText,
-      ...(isSimulatedRequest ? { mockLog } : {}),
-    });
-    } // end executeDebouncedTurn
-
     const runInBackground =
-      shouldDebounce && (!isSimulatedRequest || Boolean(payload?.async_background));
+      shouldDebounce &&
+      (!isSimulatedRequest || Boolean(payload?.async_background));
 
     if (runInBackground) {
       const bgTask = executeDebouncedTurn().catch(async (bgErr: any) => {
-        console.error("[veronica-webhook] background error:", bgErr?.message || bgErr);
+        console.error(
+          "[veronica-webhook] background error:",
+          bgErr?.message || bgErr,
+        );
         if (claimUuid && supabaseRef) {
           try {
             await supabaseRef.rpc("veronica_finish_reply_batch", {
               p_claim: claimUuid,
               p_final_state: "error",
             });
-          } catch {
-            // silencioso
-          }
+          } catch {}
           claimUuid = null;
         }
       });
@@ -3830,10 +4200,11 @@ serve(async (req) => {
           p_claim: claimUuid,
           p_final_state: "error",
         });
-      } catch {
-        // silencioso
-      }
+      } catch {}
     }
-    return json({ error: err?.message || "Error interno en veronica-webhook" }, 500);
+    return json(
+      { error: err?.message || "Error interno en veronica-webhook" },
+      500,
+    );
   }
 });

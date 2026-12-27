@@ -23,7 +23,7 @@ export const Productos = () => {
   useEffect(() => {
     setBuscador("");
     return () => setBuscador("");
-  }, []);
+  }, [setBuscador]);
   const isLoading =
     isLoadingMostrarCategorias ||
     isLoadingMostrarProductos ||

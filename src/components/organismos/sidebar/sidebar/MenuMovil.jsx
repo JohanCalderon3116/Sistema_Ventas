@@ -1,9 +1,5 @@
 import styled, { keyframes, useTheme } from "styled-components";
-import {
-  LinksArray,
-  SecondarylinksArray,
-  ToggleTema,
-} from "../../../../index";
+import { LinksArray, SecondarylinksArray, ToggleTema } from "../../../../index";
 import { v } from "../../../../styles/variables";
 import { NavLink } from "react-router-dom";
 import { Icon } from "@iconify/react";
@@ -248,10 +244,14 @@ const StyledNavLink = styled(NavLink)`
   }
   &.active {
     background: ${({ theme }) =>
-      isDarkTheme(theme) ? "rgba(255, 255, 255, 0.09)" : "rgba(18, 18, 22, 0.07)"};
+      isDarkTheme(theme)
+        ? "rgba(255, 255, 255, 0.09)"
+        : "rgba(18, 18, 22, 0.07)"};
     color: ${({ theme }) => theme.text};
     border-color: ${({ theme }) =>
-      isDarkTheme(theme) ? "rgba(255, 255, 255, 0.16)" : "rgba(18, 18, 22, 0.14)"};
+      isDarkTheme(theme)
+        ? "rgba(255, 255, 255, 0.16)"
+        : "rgba(18, 18, 22, 0.14)"};
     box-shadow: inset 3px 0 0 ${({ theme }) => theme.text};
     font-weight: 600;
   }

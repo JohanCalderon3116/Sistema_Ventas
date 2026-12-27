@@ -23,7 +23,11 @@ export const redondear = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export function calcularDescuento(
   total,
-  { tipoDescuento = "ninguno", porcentajeDescuento = 0, montoDescuento = 0 } = {},
+  {
+    tipoDescuento = "ninguno",
+    porcentajeDescuento = 0,
+    montoDescuento = 0,
+  } = {},
 ) {
   const base = Math.max(0, Number(total) || 0);
   if (base <= 0 || tipoDescuento === "ninguno") {
@@ -80,15 +84,15 @@ export function parsearDescuentoInput(rawInput, total = 0) {
       tipo: "ninguno",
       valor: 0,
       valorDescuento: 0,
-      error: "Ingresa un descuento válido (ej: 10 para 10% o 5.000 para dinero)",
+      error:
+        "Ingresa un descuento válido (ej: 10 para 10% o 5.000 para dinero)",
     };
   }
 
-  // Miles con punto estilo Colombia (ej: 5.000, 12.500, 1.200.000, 5.000,50)
   const esMilesConPunto = /^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(limpio);
-  // Miles con coma (ej: 5,000, 12,500)
+
   const esMilesConComa = /^[1-9]\d{0,2}(,\d{3})+(\.\d{1,2})?$/.test(limpio);
-  // Número simple con o sin decimal (ej: 10, 12.5, 12,5, 500, 5000)
+
   const esNumeroSimple = /^\d+([.,]\d{1,2})?$/.test(limpio);
 
   if (!esMilesConPunto && !esMilesConComa && !esNumeroSimple) {
@@ -130,10 +134,6 @@ export function parsearDescuentoInput(rawInput, total = 0) {
     };
   }
 
-  // Regla de reconocimiento automático:
-  // - "%" explícito -> porcentaje
-  // - "$" explícito, formato de miles (5.000) o número > 100 -> dinero
-  // - Número entre > 0 y <= 100 sin "$" ni formato de miles -> porcentaje
   let tipo;
   if (tienePorcentaje) {
     tipo = "porcentaje";

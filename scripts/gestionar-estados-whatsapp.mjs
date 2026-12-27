@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// =============================================================================
-// Gestor sencillo de Estados de WhatsApp (imágenes, videos, textos y testimonios)
-// Uso:
-//   node scripts/gestionar-estados-whatsapp.mjs listar
-//   node scripts/gestionar-estados-whatsapp.mjs subir --archivo media/estados-whatsapp/mi-promo.jpg --producto "SoftCreate POS" --titulo "Promo Dic" --texto "Texto opcional"
-//   node scripts/gestionar-estados-whatsapp.mjs texto --producto "SoftBook" --titulo "Nuevo Promo" --categoria promocional_texto --color "#4C1D95" --texto "..."
-// =============================================================================
-
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -25,7 +17,10 @@ function loadEnv() {
       const eq = trimmed.indexOf("=");
       if (eq === -1) continue;
       const k = trimmed.slice(0, eq).trim();
-      const v = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+      const v = trimmed
+        .slice(eq + 1)
+        .trim()
+        .replace(/^["']|["']$/g, "");
       if (k && !(k in env)) env[k] = v;
     }
   }
@@ -38,7 +33,8 @@ function parseArgs(argv) {
   for (let i = 0; i < rest.length; i++) {
     if (rest[i].startsWith("--")) {
       const k = rest[i].slice(2);
-      opts[k] = rest[i + 1] && !rest[i + 1].startsWith("--") ? rest[++i] : "true";
+      opts[k] =
+        rest[i + 1] && !rest[i + 1].startsWith("--") ? rest[++i] : "true";
     }
   }
   return { command, opts };
@@ -54,8 +50,14 @@ const MIME_BY_EXT = {
 
 async function main() {
   const env = loadEnv();
-  const supabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY || "";
+  const supabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || "").replace(
+    /\/+$/,
+    "",
+  );
+  const serviceKey =
+    env.SUPABASE_SERVICE_ROLE_KEY ||
+    env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
+    "";
   if (!supabaseUrl) throw new Error("Falta VITE_SUPABASE_URL en .env");
 
   const { command, opts } = parseArgs(process.argv.slice(2));
@@ -64,7 +66,10 @@ async function main() {
   if (command === "listar") {
     const res = await fetch(fnUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${serviceKey}`,
+      },
       body: JSON.stringify({ action: "listar" }),
     });
     const data = await res.json();
@@ -75,7 +80,10 @@ async function main() {
   if (command === "texto") {
     const res = await fetch(fnUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${serviceKey}`,
+      },
       body: JSON.stringify({
         action: "agregar",
         titulo: opts.titulo,
@@ -98,7 +106,9 @@ async function main() {
     const ext = path.extname(filePath).toLowerCase();
     const mime = MIME_BY_EXT[ext];
     if (!mime) {
-      throw new Error(`Extensión no soportada (${ext}). Usa jpg, png, webp o mp4.`);
+      throw new Error(
+        `Extensión no soportada (${ext}). Usa jpg, png, webp o mp4.`,
+      );
     }
     const categoria = ext === ".mp4" ? "video" : "imagen";
     const fileName = path.basename(filePath);
@@ -124,7 +134,10 @@ async function main() {
 
     const res = await fetch(fnUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${serviceKey}`,
+      },
       body: JSON.stringify({
         action: "agregar",
         titulo: opts.titulo || fileName,

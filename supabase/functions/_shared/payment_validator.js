@@ -1,18 +1,8 @@
-// =============================================================================
-// Validador de Comprobantes de Pago con Visión IA (Gemini Flash) + Reglas
-// Estrictas Anti-Fraude en Servidor (Punto 1.4).
-//
-// Reglas obligatorias para aprobación automática:
-//  1) Imagen clara y legible (confianza != baja, es_comprobante_valido = true)
-//  2) Destino coincide exactamente con 3116025328 (Nequi / Corresponsal)
-//  3) Valor coincide exactamente con el saldo pendiente de la factura
-//  4) Fecha es reciente (no futura, dentro de últimos 20 días y >= inicio ciclo)
-//  5) Referencia / código único presente y NO usado antes en suscripcion_pagos
-//
-// Si CUALQUIER regla falla -> NO aprueba automáticamente; escala a Johan Calderón.
-// =============================================================================
-
-import { formatCOP, NEQUI_DESTINO_DEFAULT, obtenerFechaColombia } from "./billing_engine.js";
+import {
+  formatCOP,
+  NEQUI_DESTINO_DEFAULT,
+  obtenerFechaColombia,
+} from "./billing_engine.js";
 
 const VISION_EXTRACTION_PROMPT = `Eres un auditor contable experto en comprobantes de pago de Colombia (Nequi, corresponsal bancario Bancolombia/Nequi, PSE, transferencias).
 Analiza la imagen recibida y devuelve ÚNICAMENTE un objeto JSON válido con estas claves exactas:
@@ -216,10 +206,6 @@ export function normalizeReferenceCode(val) {
     .replace(/\s+/g, "");
 }
 
-/**
- * Evalúa programáticamente los datos extraídos por Visión IA contra la factura
- * pendiente y las reglas de seguridad de SoftCreate.
- */
 export function evaluatePaymentReceipt({
   extracted,
   facturaPendiente = null,
@@ -235,7 +221,9 @@ export function evaluatePaymentReceipt({
     return {
       approved: false,
       status: "pendiente_revision",
-      reasons: ["No fue posible leer los datos del comprobante con la visión automática."],
+      reasons: [
+        "No fue posible leer los datos del comprobante con la visión automática.",
+      ],
       normalized: {
         metodo: "nequi",
         montoCop: 0,
@@ -247,16 +235,22 @@ export function evaluatePaymentReceipt({
   }
 
   const metodoRaw = String(extracted.tipo_pago || "nequi").toLowerCase();
-  const metodo = ["nequi", "corresponsal", "transferencia", "efectivo"].includes(metodoRaw)
+  const metodo = [
+    "nequi",
+    "corresponsal",
+    "transferencia",
+    "efectivo",
+  ].includes(metodoRaw)
     ? metodoRaw
     : "otro";
   const montoCop = Math.round(Number(extracted.valor_cop) || 0);
   const cuentaDigits = normalizeDigits(extracted.cuenta_destino);
-  const fechaStr = String(extracted.fecha_iso || "").trim().slice(0, 10);
+  const fechaStr = String(extracted.fecha_iso || "")
+    .trim()
+    .slice(0, 10);
   const referenciaUnica = normalizeReferenceCode(extracted.referencia_unica);
   const confianza = String(extracted.confianza || "baja").toLowerCase();
 
-  // 1. Validez y claridad de imagen
   if (!extracted.es_comprobante_valido) {
     reasons.push("La imagen no parece ser un comprobante de pago válido.");
   }
@@ -268,12 +262,12 @@ export function evaluatePaymentReceipt({
     );
   }
 
-  // 2. Factura pendiente
   if (!facturaPendiente) {
-    reasons.push("No se encontró una factura pendiente asociada a esta empresa.");
+    reasons.push(
+      "No se encontró una factura pendiente asociada a esta empresa.",
+    );
   }
 
-  // 3. Cuenta / número destino (3116025328)
   if (!cuentaDigits || cuentaDigits.slice(-10) !== targetDigits) {
     reasons.push(
       cuentaDigits
@@ -282,9 +276,12 @@ export function evaluatePaymentReceipt({
     );
   }
 
-  // 4. Valor exacto contra saldo pendiente
   const saldoPendiente = facturaPendiente
-    ? Math.round(Number(facturaPendiente.saldo_pendiente_cop ?? facturaPendiente.total_cop) || 0)
+    ? Math.round(
+        Number(
+          facturaPendiente.saldo_pendiente_cop ?? facturaPendiente.total_cop,
+        ) || 0,
+      )
     : 0;
   if (montoCop <= 0) {
     reasons.push("No se logró leer el valor pagado en el comprobante.");
@@ -294,18 +291,23 @@ export function evaluatePaymentReceipt({
     );
   }
 
-  // 5. Fecha reciente
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) {
-    reasons.push("No se pudo verificar una fecha válida (YYYY-MM-DD) en el comprobante.");
+    reasons.push(
+      "No se pudo verificar una fecha válida (YYYY-MM-DD) en el comprobante.",
+    );
   } else {
     const hoyCo = obtenerFechaColombia(ahora).fechaStr;
     const msComprobante = Date.parse(`${fechaStr}T12:00:00Z`);
     const msHoy = Date.parse(`${hoyCo}T12:00:00Z`);
-    const diffDias = Math.round((msHoy - msComprobante) / (1000 * 60 * 60 * 24));
+    const diffDias = Math.round(
+      (msHoy - msComprobante) / (1000 * 60 * 60 * 24),
+    );
     if (isNaN(diffDias)) {
       reasons.push("Fecha de comprobante inválida.");
     } else if (diffDias < -1) {
-      reasons.push(`La fecha del comprobante (${fechaStr}) aparece en el futuro respecto a hoy (${hoyCo}).`);
+      reasons.push(
+        `La fecha del comprobante (${fechaStr}) aparece en el futuro respecto a hoy (${hoyCo}).`,
+      );
     } else if (diffDias > maxDiasAntiguedadComprobante) {
       reasons.push(
         `La fecha del comprobante (${fechaStr}) tiene ${diffDias} días de antigüedad (no es reciente).`,
@@ -313,9 +315,10 @@ export function evaluatePaymentReceipt({
     }
   }
 
-  // 6. Referencia / código único irrepetible
   if (!referenciaUnica || referenciaUnica.length < 4) {
-    reasons.push("Falta el código o referencia única de la transacción en el comprobante.");
+    reasons.push(
+      "Falta el código o referencia única de la transacción en el comprobante.",
+    );
   } else if (referenciaYaUsada) {
     reasons.push(
       `ALERTA DE DUPLICADO: La referencia ${referenciaUnica} ya fue utilizada en otro pago aprobado anteriormente.`,

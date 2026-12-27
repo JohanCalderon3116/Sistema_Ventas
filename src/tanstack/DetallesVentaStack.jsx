@@ -20,7 +20,7 @@ export const useEditarCantidadDetalleVentaMutationStack = () => {
     mutationFn: EditarCantidadDv,
     onError: (error) => {
       if (error.message.includes("Stock insuficiente")) {
-        setStateModal(true); 
+        setStateModal(true);
       } else {
         toast.error(`Error: ${error.message}`);
       }

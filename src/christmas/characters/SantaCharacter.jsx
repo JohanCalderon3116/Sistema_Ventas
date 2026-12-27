@@ -42,11 +42,6 @@ const CLIMB_BEATS = [
   { id: "settleHigh", durationMs: 900 },
 ];
 
-/**
- * Articulated Duolingo-style Santa Claus SVG rig.
- * Hierarchical bone architecture:
- *   root -> shadow + legs + torso -> leftArm/rightArm + head -> jawBeard + face + hatTail
- */
 export function SantaCharacter({
   state = "idle",
   animate = true,
@@ -123,7 +118,6 @@ export function SantaCharacter({
       ? { x: 0, y: -0.6 }
       : autoGaze;
 
-  // Root body kinematics (squash & stretch + vertical arc)
   const rootAnim = !animate
     ? { y: 0, scaleX: 1, scaleY: 1, rotate: 0 }
     : isWalking
@@ -146,7 +140,12 @@ export function SantaCharacter({
               ? { y: 4, scaleX: 0.96, scaleY: 1.05, rotate: 2 }
               : { y: 8, scaleX: 1, scaleY: 1, rotate: 0 }
           : isSitting
-            ? { y: 12, scaleX: 1.04, scaleY: 0.96, rotate: [0, 1.5, 0, -1.5, 0] }
+            ? {
+                y: 12,
+                scaleX: 1.04,
+                scaleY: 0.96,
+                rotate: [0, 1.5, 0, -1.5, 0],
+              }
             : isTalking
               ? {
                   y: isSpeakingBurst ? -2 : 0,
@@ -155,7 +154,6 @@ export function SantaCharacter({
                   rotate: isSpeakingBurst ? 1.8 : -1,
                 }
               : {
-                  // Gentle idle breathing
                   y: [0, -2.5, 0],
                   scaleX: [1, 1.02, 1],
                   scaleY: [1, 0.985, 1],
@@ -170,7 +168,6 @@ export function SantaCharacter({
         ? { duration: 3.1, repeat: Infinity, ease: "easeInOut" }
         : SPRING_BOUNCY;
 
-  // Head kinematics
   const headAnim = !animate
     ? { rotate: 0, y: 0 }
     : isTalking
@@ -198,7 +195,6 @@ export function SantaCharacter({
           ? SPRING_BOUNCY
           : { duration: 3.4, repeat: Infinity, ease: "easeInOut" };
 
-  // Hat tail secondary follow-through
   const hatTailAnim = !animate
     ? { rotate: 0 }
     : isWalking
@@ -211,7 +207,6 @@ export function SantaCharacter({
             ? { rotate: -9 }
             : { rotate: [-3, 4, -3] };
 
-  // Arms kinematics
   const leftArmAnim = !animate
     ? { rotate: 12 }
     : isWalking
@@ -244,7 +239,6 @@ export function SantaCharacter({
                 ? { rotate: isSpeakingBurst ? -64 : -26 }
                 : { rotate: [-10, -15, -10] };
 
-  // Legs kinematics
   const leftLegAnim = !animate
     ? { rotate: 0, y: 0 }
     : isWalking
@@ -294,7 +288,6 @@ export function SantaCharacter({
         width="100%"
         style={{ height: "auto", overflow: "visible", display: "block" }}
       >
-        {/* Optional subtle ledge visual when sitting or climbing */}
         {(isSitting || isClimbing) && (
           <rect
             x="22"
@@ -307,7 +300,6 @@ export function SantaCharacter({
           />
         )}
 
-        {/* Ground contact shadow */}
         {!isClimbing && (
           <GroundShadow
             cx={90}
@@ -319,10 +311,8 @@ export function SantaCharacter({
           />
         )}
 
-        {/* Root Bone anchored at feet-center (90, 188) */}
         <g transform="translate(90, 188)">
           <motion.g animate={rootAnim} transition={rootTrans}>
-            {/* LEFT LEG */}
             <g transform="translate(-17, -30)">
               <motion.g
                 animate={leftLegAnim}
@@ -342,7 +332,7 @@ export function SantaCharacter({
                   rx="8"
                   fill={RIG_PALETTE.santaRedDark}
                 />
-                {/* Fluffy boot cuff */}
+
                 <rect
                   x="-12"
                   y="11"
@@ -353,16 +343,22 @@ export function SantaCharacter({
                   stroke={RIG_PALETTE.snowStroke}
                   strokeWidth="0.9"
                 />
-                {/* Chunky rounded boot */}
+
                 <path
                   d="M-12 18 H10 Q14 18 14 24 V27 Q14 31 9 31 H-14 Q-18 31 -18 26 Q-18 18 -12 18 Z"
                   fill={RIG_PALETTE.navyDeep}
                 />
-                <ellipse cx="-6" cy="22" rx="4" ry="1.8" fill="#475569" opacity="0.6" />
+                <ellipse
+                  cx="-6"
+                  cy="22"
+                  rx="4"
+                  ry="1.8"
+                  fill="#475569"
+                  opacity="0.6"
+                />
               </motion.g>
             </g>
 
-            {/* RIGHT LEG */}
             <g transform="translate(17, -30)">
               <motion.g
                 animate={rightLegAnim}
@@ -396,11 +392,17 @@ export function SantaCharacter({
                   d="M-10 18 H12 Q18 18 18 26 Q18 31 14 31 H-9 Q-14 31 -14 27 V24 Q-14 18 -10 18 Z"
                   fill={RIG_PALETTE.navyDeep}
                 />
-                <ellipse cx="6" cy="22" rx="4" ry="1.8" fill="#475569" opacity="0.6" />
+                <ellipse
+                  cx="6"
+                  cy="22"
+                  rx="4"
+                  ry="1.8"
+                  fill="#475569"
+                  opacity="0.6"
+                />
               </motion.g>
             </g>
 
-            {/* LEFT ARM (behind coat edge, pivots at shoulder) */}
             <g transform="translate(-36, -86)">
               <motion.g
                 animate={leftArmAnim}
@@ -422,7 +424,7 @@ export function SantaCharacter({
                   rx="9"
                   fill={RIG_PALETTE.santaRedDark}
                 />
-                {/* Fluffy sleeve cuff */}
+
                 <rect
                   x="-11"
                   y="25"
@@ -433,13 +435,12 @@ export function SantaCharacter({
                   stroke={RIG_PALETTE.snowStroke}
                   strokeWidth="0.9"
                 />
-                {/* Rounded mitten hand */}
+
                 <circle cx="0" cy="39" r="9" fill={RIG_PALETTE.navyDeep} />
                 <circle cx="7" cy="36" r="4" fill={RIG_PALETTE.navyDeep} />
               </motion.g>
             </g>
 
-            {/* RIGHT ARM */}
             <g transform="translate(36, -86)">
               <motion.g
                 animate={rightArmAnim}
@@ -451,7 +452,11 @@ export function SantaCharacter({
                       : isTalking
                         ? SPRING_SNAPPY
                         : isSitting || state === "idle"
-                          ? { duration: 3.1, repeat: Infinity, ease: "easeInOut" }
+                          ? {
+                              duration: 3.1,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }
                           : SPRING_BOUNCY
                 }
               >
@@ -478,20 +483,18 @@ export function SantaCharacter({
               </motion.g>
             </g>
 
-            {/* PLUMP ROUND SANTA TORSO */}
             <g transform="translate(0, -64)">
-              {/* Main red coat silhouette */}
               <path
                 d="M-36 -28 C-40 -4, -44 16, -38 34 C-22 40, 22 40, 38 34 C44 16, 40 -4, 36 -28 C22 -36, -22 -36, -36 -28 Z"
                 fill={RIG_PALETTE.santaRed}
               />
-              {/* Clean Duolingo 2-tone left shadow */}
+
               <path
                 d="M-36 -28 C-40 -4, -44 16, -38 34 C-31 36.5, -24 37.5, -18 37.5 C-26 18, -26 -6, -24 -32 C-29 -31, -33 -30, -36 -28 Z"
                 fill={RIG_PALETTE.santaRedDark}
                 opacity="0.48"
               />
-              {/* Center white plush coat trim */}
+
               <rect
                 x="-6.5"
                 y="-30"
@@ -502,7 +505,7 @@ export function SantaCharacter({
                 stroke={RIG_PALETTE.snowStroke}
                 strokeWidth="0.7"
               />
-              {/* Leather belt */}
+
               <rect
                 x="-40"
                 y="6"
@@ -511,7 +514,7 @@ export function SantaCharacter({
                 rx="5"
                 fill={RIG_PALETTE.navyDeep}
               />
-              {/* Shiny golden buckle */}
+
               <rect
                 x="-12"
                 y="3.5"
@@ -522,10 +525,23 @@ export function SantaCharacter({
                 stroke={RIG_PALETTE.goldDark}
                 strokeWidth="1.4"
               />
-              <rect x="-6.5" y="8" width="13" height="9" rx="2.5" fill={RIG_PALETTE.navyDeep} />
-              <rect x="-1.5" y="10.5" width="7" height="3.2" rx="1.5" fill={RIG_PALETTE.goldBright} />
+              <rect
+                x="-6.5"
+                y="8"
+                width="13"
+                height="9"
+                rx="2.5"
+                fill={RIG_PALETTE.navyDeep}
+              />
+              <rect
+                x="-1.5"
+                y="10.5"
+                width="7"
+                height="3.2"
+                rx="1.5"
+                fill={RIG_PALETTE.goldBright}
+              />
 
-              {/* Fluffy white coat hem */}
               <rect
                 x="-42"
                 y="28"
@@ -538,14 +554,16 @@ export function SantaCharacter({
               />
             </g>
 
-            {/* HEAD + FACE + BEARD + HAT HIERARCHY (pivots at neck 0, -104) */}
             <g transform="translate(0, -104)">
               <motion.g animate={headAnim} transition={headTrans}>
-                {/* Rounded ears */}
-                <circle cx="-32" cy="-14" r="7.5" fill={RIG_PALETTE.skinLightShade} />
+                <circle
+                  cx="-32"
+                  cy="-14"
+                  r="7.5"
+                  fill={RIG_PALETTE.skinLightShade}
+                />
                 <circle cx="32" cy="-14" r="7.5" fill={RIG_PALETTE.skinLight} />
 
-                {/* Clean rounded Duolingo head */}
                 <rect
                   x="-31"
                   y="-42"
@@ -554,18 +572,30 @@ export function SantaCharacter({
                   rx="26"
                   fill={RIG_PALETTE.skinLight}
                 />
-                {/* Soft lower cheek shading */}
+
                 <path
                   d="M-31 -14 V-12 A26 26 0 0 0 31 -12 V-14 C20 -8, -20 -8, -31 -14 Z"
                   fill={RIG_PALETTE.skinLightShade}
                   opacity="0.35"
                 />
 
-                {/* Warm rosy cheeks */}
-                <ellipse cx="-18" cy="-8" rx="6.5" ry="4" fill={RIG_PALETTE.cheekBlush} opacity="0.58" />
-                <ellipse cx="18" cy="-8" rx="6.5" ry="4" fill={RIG_PALETTE.cheekBlush} opacity="0.58" />
+                <ellipse
+                  cx="-18"
+                  cy="-8"
+                  rx="6.5"
+                  ry="4"
+                  fill={RIG_PALETTE.cheekBlush}
+                  opacity="0.58"
+                />
+                <ellipse
+                  cx="18"
+                  cy="-8"
+                  rx="6.5"
+                  ry="4"
+                  fill={RIG_PALETTE.cheekBlush}
+                  opacity="0.58"
+                />
 
-                {/* Articulated Plush Lower Beard (drops smoothly with open visemes!) */}
                 <g transform="translate(0, 2)">
                   <motion.g
                     animate={{ y: jawDrop * 0.7, scaleY: 1 + jawDrop * 0.015 }}
@@ -578,7 +608,7 @@ export function SantaCharacter({
                       strokeWidth="1.0"
                       strokeLinejoin="round"
                     />
-                    {/* Soft cool beard shading */}
+
                     <path
                       d="M-24 14 C-14 25, 14 25, 24 14 C16 20, -16 20, -24 14 Z"
                       fill={RIG_PALETTE.snowShade}
@@ -586,7 +616,6 @@ export function SantaCharacter({
                   </motion.g>
                 </g>
 
-                {/* Duolingo Eyes + Brows */}
                 <g transform="translate(0, -17)">
                   <DuolingoEyes
                     spacing={19}
@@ -607,7 +636,7 @@ export function SantaCharacter({
                     mood={browMood}
                     talkPulse={isSpeakingBurst}
                   />
-                  {/* Subtle contour behind white brows so they pop on Light mode */}
+
                   <ExpressiveBrows
                     spacing={20}
                     y={-11.5}
@@ -619,13 +648,14 @@ export function SantaCharacter({
                   />
                 </g>
 
-                {/* Expressive Viseme Mouth seated right in the beard */}
                 <VisemeMouth viseme={activeViseme} y={1} scale={0.95} />
 
-                {/* Fluffy Dual-Lobe Santa Mustache */}
                 <g transform="translate(0, -5)">
                   <motion.g
-                    animate={{ y: jawDrop * -0.25, scaleX: 1 + jawDrop * 0.012 }}
+                    animate={{
+                      y: jawDrop * -0.25,
+                      scaleX: 1 + jawDrop * 0.012,
+                    }}
                     transition={{ duration: 0.09 }}
                   >
                     <path
@@ -638,20 +668,33 @@ export function SantaCharacter({
                   </motion.g>
                 </g>
 
-                {/* Cute rosy round button nose */}
-                <ellipse cx="0" cy="-9" rx="6.2" ry="4.6" fill={RIG_PALETTE.nosePink} />
-                <ellipse cx="-1.8" cy="-10.6" rx="2.1" ry="1.2" fill="#FFFFFF" opacity="0.58" />
+                <ellipse
+                  cx="0"
+                  cy="-9"
+                  rx="6.2"
+                  ry="4.6"
+                  fill={RIG_PALETTE.nosePink}
+                />
+                <ellipse
+                  cx="-1.8"
+                  cy="-10.6"
+                  rx="2.1"
+                  ry="1.2"
+                  fill="#FFFFFF"
+                  opacity="0.58"
+                />
 
-                {/* SANTA HAT + ARTICULATED SECONDARY POM-POM TAIL */}
                 <g transform="translate(0, -34)">
-                  {/* Articulated Hat Tail Bone (pivots at crown 12, -16) */}
                   <g transform="translate(14, -14)">
-                    <motion.g animate={hatTailAnim} transition={SPRING_SECONDARY}>
+                    <motion.g
+                      animate={hatTailAnim}
+                      transition={SPRING_SECONDARY}
+                    >
                       <path
                         d="M-6 -6 C12 -8, 28 2, 30 22 C24 24, 18 22, 16 14 C13 6, 4 3, -6 4 Z"
                         fill={RIG_PALETTE.santaRedDark}
                       />
-                      {/* Plush bouncing pom-pom */}
+
                       <circle
                         cx="25"
                         cy="24"
@@ -664,12 +707,11 @@ export function SantaCharacter({
                     </motion.g>
                   </g>
 
-                  {/* Main Red Hat Crown */}
                   <path
                     d="M-30 2 C-28 -24, -10 -34, 8 -30 C22 -27, 29 -14, 30 2 Z"
                     fill={RIG_PALETTE.santaRed}
                   />
-                  {/* Soft hat highlight */}
+
                   <path
                     d="M-16 -14 C-10 -24, 2 -27, 12 -23"
                     fill="none"
@@ -679,7 +721,6 @@ export function SantaCharacter({
                     opacity="0.65"
                   />
 
-                  {/* Fluffy Scalloped White Fur Brim */}
                   <rect
                     x="-35"
                     y="-6"
@@ -690,7 +731,7 @@ export function SantaCharacter({
                     stroke={RIG_PALETTE.snowStroke}
                     strokeWidth="1"
                   />
-                  {/* Tiny festive holly detail on hat cuff */}
+
                   <path
                     d="M-24 -5 C-28 -11, -33 -11, -34 -8 C-31 -5, -28 -3, -24 -4 Z"
                     fill={RIG_PALETTE.elfGreen}
@@ -700,7 +741,6 @@ export function SantaCharacter({
               </motion.g>
             </g>
 
-            {/* Surprise sparkle burst accents */}
             {isSurprised && surpriseBeat === "pop" && (
               <motion.g
                 initial={{ opacity: 0, scale: 0.4 }}

@@ -19,6 +19,7 @@ import {
 import { FaArrowsAltV } from "react-icons/fa";
 import { toast } from "sonner";
 import { Icon } from "@iconify/react";
+
 export function TablaCreditos(props) {
   if (props.data == null) return null;
   return <TablaCreditosContent {...props} />;
@@ -329,6 +330,8 @@ const Container = styled.div`
       }
       @media (min-width: ${v.bpbart}) {
         display: table-cell;
+        text-align: center;
+        vertical-align: middle;
         padding: 0.5em;
       }
       @media (min-width: ${v.bpmarge}) {
@@ -375,6 +378,7 @@ const Container = styled.div`
         border-bottom: 1px solid rgba(161, 161, 161, 0.32);
         @media (min-width: ${v.bpbart}) {
           justify-content: center;
+          text-align: center;
           border-bottom: none;
         }
       }

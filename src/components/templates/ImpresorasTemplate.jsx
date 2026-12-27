@@ -26,17 +26,12 @@ export const ImpresorasTemplate = () => {
 
   const { datSucursalesAsignadas } = useAsignacionCajaSucursalesStore();
   const queryClient = useQueryClient();
-  const {
-    data: dataPcLocal,
-    isLoading: isLoadingDatosPc,
-  } = useQuery({
+  const { data: dataPcLocal, isLoading: isLoadingDatosPc } = useQuery({
     queryKey: ["mostrar datos de pc"],
     queryFn: mostrarDatosPc,
   });
 
-  const {
-    data: dataImpresorasXCaja,
-  } = useQuery({
+  const { data: dataImpresorasXCaja } = useQuery({
     queryKey: [
       "mostrar impresora por caja",
       {
@@ -50,9 +45,7 @@ export const ImpresorasTemplate = () => {
     enabled: !!datSucursalesAsignadas?.id_caja,
   });
 
-  const {
-    data: dataImpresorasLocales,
-  } = useQuery({
+  const { data: dataImpresorasLocales } = useQuery({
     queryKey: ["mostrar impresoras locales"],
     queryFn: mostrarListaImpresoras,
     enabled: !!dataPcLocal,
@@ -66,7 +59,9 @@ export const ImpresorasTemplate = () => {
     },
     onSuccess: () => {
       toast.success("Configuración de impresora actualizada");
-      queryClient.invalidateQueries({ queryKey: ["mostrar impresora por caja"] });
+      queryClient.invalidateQueries({
+        queryKey: ["mostrar impresora por caja"],
+      });
     },
   });
 

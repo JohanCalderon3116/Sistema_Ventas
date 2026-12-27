@@ -82,63 +82,65 @@ export function RegistrarMetodosPago({
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>
-                {accion === "Editar"
-                  ? "Editar método de pago"
-                  : "Registrar nuevo método de pago"}
-              </h1>
-            </section>
-            <section>
-              <BtnClose funcion={onClose}></BtnClose>
-            </section>
-          </div>
-          <PictureContainer>
-            {fileurl != "-" ? (
-              <div className="ContentImage">
-                <img src={fileurl}></img>
-              </div>
-            ) : (
-              <Icono>{<v.iconoimagenvacia />}</Icono>
-            )}
-            <Btn1
-              funcion={abrirImagenes}
-              titulo="+imagen(opcional)"
-              color="#5f5f5f"
-              bgcolor="rgb(183, 183, 182)"
-              icono={<v.iconosupabase />}
-            />
-            <input
-              type="file"
-              ref={ref}
-              onChange={(e) => prepararImagen(e)}
-            ></input>
-          </PictureContainer>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.nombre}
-                    type="text"
-                    placeholder="nombre"
-                    {...register("nombre", { required: true })}
-                  />
-                  <label className="form__label">Metodo de pago</label>
-                  {errors.nombre?.type === "required" && <p>Campo requerido</p>}
-                </InputText>
-              </article>
+            <div className="headers">
+              <section>
+                <h1>
+                  {accion === "Editar"
+                    ? "Editar método de pago"
+                    : "Registrar nuevo método de pago"}
+                </h1>
+              </section>
+              <section>
+                <BtnClose funcion={onClose}></BtnClose>
+              </section>
+            </div>
+            <PictureContainer>
+              {fileurl != "-" ? (
+                <div className="ContentImage">
+                  <img src={fileurl}></img>
+                </div>
+              ) : (
+                <Icono>{<v.iconoimagenvacia />}</Icono>
+              )}
               <Btn1
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
+                funcion={abrirImagenes}
+                titulo="+imagen(opcional)"
+                color="#5f5f5f"
+                bgcolor="rgb(183, 183, 182)"
+                icono={<v.iconosupabase />}
               />
-            </section>
-          </form>
-        </div>
+              <input
+                type="file"
+                ref={ref}
+                onChange={(e) => prepararImagen(e)}
+              ></input>
+            </PictureContainer>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.nombre}
+                      type="text"
+                      placeholder="nombre"
+                      {...register("nombre", { required: true })}
+                    />
+                    <label className="form__label">Metodo de pago</label>
+                    {errors.nombre?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <Btn1
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
+          </div>
         </ModalChristmasCardShell>
       )}
     </Container>

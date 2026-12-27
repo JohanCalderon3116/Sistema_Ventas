@@ -1,22 +1,4 @@
 #!/usr/bin/env node
-// =============================================================================
-// Envía el mensaje personalizado de presentación de Verónica (Vero) vía Green API
-// a los usuarios reales registrados en Sistema de Ventas (SoftCreate POS) y
-// SoftBook, indicando su nombre, la empresa a la que pertenecen y en qué les
-// ayuda Verónica.
-//
-// Seguridad:
-//  - Por defecto corre en modo DRY-RUN (NO envía mensajes reales).
-//  - Requiere la bandera --enviar para despachar mensajes reales por WhatsApp.
-//  - Excluye automáticamente cuentas de prueba/demo, a Johan (3116025328) y al
-//    número del bot Sofía de SoftBook (3146401606) para evitar bucles bot-a-bot.
-//  - Banderas opcionales:
-//      --solo-nuevos         Omite los 3 números principales de empresa que ya
-//                            tuvieron contacto hoy (3233150970, 3137486741, 3147706238).
-//      --excluir=3128495346  Excluye números adicionales separados por coma.
-//      --copia-johan         Envía una copia de verificación a Johan (3116025328).
-// =============================================================================
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,15 +21,7 @@ function loadEnv() {
   return env;
 }
 
-// Lista consolidada y deduplicada desde:
-//  - SoftCreate POS (nqtnayrpmamynxzogkne): public.usuarios + asignacion_sucursal + empresa
-//  - SoftBook (fylrfqucfmvifgwxorrj): public.workers + public.organizations + public.memberships
-// Excluidos por seguridad:
-//  - 3146401606 (Liseth Meneses / The Gloss Club LM): número conectado al bot Sofía (SoftBook)
-//  - 3116025328 (Johan Calderón): dueño/programador de SoftCreate
-//  - Usuarios demo/test o con teléfonos inválidos (< 10 dígitos)
 export const USUARIOS_DESTINATARIOS = [
-  // --- Tienda Adry (id_empresa: 3583) ---
   {
     nombre: "Adriana Muñoz",
     primerNombre: "Adriana",
@@ -71,7 +45,6 @@ export const USUARIOS_DESTINATARIOS = [
     activoSoftBook: null,
   },
 
-  // --- Cafeteria Aromas de mi tierra (id_empresa: 4572) ---
   {
     nombre: "Ingrith Michelle Alvarez Erazo",
     primerNombre: "Ingrith",
@@ -117,7 +90,6 @@ export const USUARIOS_DESTINATARIOS = [
     activoSoftBook: null,
   },
 
-  // --- SURTITODO EL BARCO (id_empresa: 7044) ---
   {
     nombre: "Manuel Francisco Alvarez Toro",
     primerNombre: "Manuel",
@@ -141,7 +113,6 @@ export const USUARIOS_DESTINATARIOS = [
     activoSoftBook: null,
   },
 
-  // --- The Gloss Club LM (id_empresa: 7382 — POS + SoftBook) ---
   {
     nombre: "Lorena Alvarez",
     primerNombre: "Lorena",
@@ -201,7 +172,9 @@ export const USUARIOS_DESTINATARIOS = [
 
 export function construirMensajeUsuario(dest) {
   const usaSoftBook = dest.sistemas.includes("SoftBook");
-  const sistemasTexto = usaSoftBook ? "*SoftCreate POS* y *SoftBook*" : "*SoftCreate POS*";
+  const sistemasTexto = usaSoftBook
+    ? "*SoftCreate POS* y *SoftBook*"
+    : "*SoftCreate POS*";
   const lineaSoporte = usaSoftBook
     ? "• 🎓 *Soporte e inducción 24/7:* te guío paso a paso con dudas de ventas, inventario, cierres de caja, impresoras, agenda de citas, comisiones y horarios en *SoftCreate POS* y *SoftBook*."
     : "• 🎓 *Soporte e inducción 24/7:* te guío paso a paso con cualquier duda sobre *SoftCreate POS* (ventas, inventario, cierres de caja, créditos, impresoras y reportes).";
@@ -234,7 +207,6 @@ async function main() {
       .filter(Boolean),
   );
 
-  // Protecciones fijas: nunca escribir al bot Sofía ni a Verónica misma
   excluidosSet.add("3146401606");
   excluidosSet.add("3163511784");
 
@@ -322,7 +294,9 @@ async function main() {
     if (ejBoth) console.log(construirMensajeUsuario(ejBoth));
   }
 
-  console.log(`\nResumen: ${resultados.filter((r) => r.ok).length}/${resultados.length} OK.`);
+  console.log(
+    `\nResumen: ${resultados.filter((r) => r.ok).length}/${resultados.length} OK.`,
+  );
 }
 
 main().catch((err) => {

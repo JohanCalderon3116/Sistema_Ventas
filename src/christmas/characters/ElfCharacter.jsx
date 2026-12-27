@@ -37,11 +37,6 @@ const SLEEP_BEATS = [
   { id: "stir", durationMs: 1150 },
 ];
 
-/**
- * Articulated Duolingo-style Christmas Workshop Elf.
- * Includes full comedy trip-and-recover, carrying gift box, fixing fairy lights,
- * and drowsy workshop nap with floating Zzz.
- */
 export function ElfCharacter({
   state = "idle",
   animate = true,
@@ -51,7 +46,11 @@ export function ElfCharacter({
   style,
 }) {
   const isBlinking = useNaturalBlink(animate && state !== "sleep", 2);
-  const autoGaze = useEyeGaze(animate && state !== "sleep" && state !== "trip", 2.2, 2);
+  const autoGaze = useEyeGaze(
+    animate && state !== "sleep" && state !== "trip",
+    2.2,
+    2,
+  );
 
   const isWalking = state === "walk";
   const isCarrying = state === "carryGift";
@@ -60,7 +59,11 @@ export function ElfCharacter({
   const isSleeping = state === "sleep";
 
   const { beat: tripBeat } = useBeatSequence(TRIP_BEATS, isTripping, animate);
-  const { beat: repairBeat } = useBeatSequence(REPAIR_BEATS, isRepairing, animate);
+  const { beat: repairBeat } = useBeatSequence(
+    REPAIR_BEATS,
+    isRepairing,
+    animate,
+  );
   const { beat: sleepBeat } = useBeatSequence(SLEEP_BEATS, isSleeping, animate);
 
   const lightsOn = isRepairing && repairBeat === "lit";
@@ -109,13 +112,13 @@ export function ElfCharacter({
             ? "ee"
             : "smile";
 
-  const gaze = isRepairing && !lightsOn
-    ? { x: 0, y: 2.2 }
-    : isCarrying
-      ? { x: 0, y: -1.2 }
-      : autoGaze;
+  const gaze =
+    isRepairing && !lightsOn
+      ? { x: 0, y: 2.2 }
+      : isCarrying
+        ? { x: 0, y: -1.2 }
+        : autoGaze;
 
-  // Root squash & stretch + locomotion
   const rootAnim = !animate
     ? { x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1 }
     : isWalking
@@ -145,7 +148,12 @@ export function ElfCharacter({
           : isRepairing
             ? repairBeat === "lit"
               ? { y: -8, scaleX: 0.95, scaleY: 1.06, rotate: 0 }
-              : { y: 3, scaleX: 1.02, scaleY: 0.98, rotate: repairBeat === "tinker" ? -3 : 2 }
+              : {
+                  y: 3,
+                  scaleX: 1.02,
+                  scaleY: 0.98,
+                  rotate: repairBeat === "tinker" ? -3 : 2,
+                }
             : isSleeping
               ? {
                   y: 12,
@@ -173,7 +181,10 @@ export function ElfCharacter({
   const headAnim = !animate
     ? { rotate: 0, y: 0 }
     : isSleeping
-      ? { rotate: sleepBeat === "stir" ? 2 : 16, y: sleepBeat === "stir" ? 0 : 7 }
+      ? {
+          rotate: sleepBeat === "stir" ? 2 : 16,
+          y: sleepBeat === "stir" ? 0 : 7,
+        }
       : isTripping && tripBeat === "dizzy"
         ? { rotate: [-12, 12, -12], y: 0 }
         : isRepairing && !lightsOn
@@ -274,7 +285,6 @@ export function ElfCharacter({
 
         <g transform="translate(90, 188)">
           <motion.g animate={rootAnim} transition={rootTrans}>
-            {/* LEFT LEG (Candy-striped tights + curled elf shoe) */}
             <g transform="translate(-13, -34)">
               <motion.g
                 animate={leftLegAnim}
@@ -286,10 +296,31 @@ export function ElfCharacter({
                       : SPRING_BOUNCY
                 }
               >
-                <rect x="-6.5" y="0" width="13" height="24" rx="6" fill={RIG_PALETTE.snowWhite} stroke={RIG_PALETTE.snowStroke} strokeWidth="0.7" />
-                <rect x="-6.5" y="5" width="13" height="4.5" fill={RIG_PALETTE.santaRed} />
-                <rect x="-6.5" y="14" width="13" height="4.5" fill={RIG_PALETTE.santaRed} />
-                {/* Curled elf shoe + tiny gold bell */}
+                <rect
+                  x="-6.5"
+                  y="0"
+                  width="13"
+                  height="24"
+                  rx="6"
+                  fill={RIG_PALETTE.snowWhite}
+                  stroke={RIG_PALETTE.snowStroke}
+                  strokeWidth="0.7"
+                />
+                <rect
+                  x="-6.5"
+                  y="5"
+                  width="13"
+                  height="4.5"
+                  fill={RIG_PALETTE.santaRed}
+                />
+                <rect
+                  x="-6.5"
+                  y="14"
+                  width="13"
+                  height="4.5"
+                  fill={RIG_PALETTE.santaRed}
+                />
+
                 <path
                   d="M-8 21 H7 Q10 21 10 27 Q10 32 5 32 H-13 Q-20 32 -21 25 Q-22 20 -17 20 Q-14 23 -11 22 Z"
                   fill={RIG_PALETTE.elfGreenDark}
@@ -298,7 +329,6 @@ export function ElfCharacter({
               </motion.g>
             </g>
 
-            {/* RIGHT LEG */}
             <g transform="translate(13, -34)">
               <motion.g
                 animate={rightLegAnim}
@@ -310,9 +340,30 @@ export function ElfCharacter({
                       : SPRING_BOUNCY
                 }
               >
-                <rect x="-6.5" y="0" width="13" height="24" rx="6" fill={RIG_PALETTE.snowWhite} stroke={RIG_PALETTE.snowStroke} strokeWidth="0.7" />
-                <rect x="-6.5" y="5" width="13" height="4.5" fill={RIG_PALETTE.santaRed} />
-                <rect x="-6.5" y="14" width="13" height="4.5" fill={RIG_PALETTE.santaRed} />
+                <rect
+                  x="-6.5"
+                  y="0"
+                  width="13"
+                  height="24"
+                  rx="6"
+                  fill={RIG_PALETTE.snowWhite}
+                  stroke={RIG_PALETTE.snowStroke}
+                  strokeWidth="0.7"
+                />
+                <rect
+                  x="-6.5"
+                  y="5"
+                  width="13"
+                  height="4.5"
+                  fill={RIG_PALETTE.santaRed}
+                />
+                <rect
+                  x="-6.5"
+                  y="14"
+                  width="13"
+                  height="4.5"
+                  fill={RIG_PALETTE.santaRed}
+                />
                 <path
                   d="M-7 21 H8 Q11 22 14 20 Q19 20 21 25 Q20 32 13 32 H-5 Q-10 32 -10 27 Q-10 21 -7 21 Z"
                   fill={RIG_PALETTE.elfGreenDark}
@@ -321,7 +372,6 @@ export function ElfCharacter({
               </motion.g>
             </g>
 
-            {/* LEFT ARM */}
             <g transform="translate(-26, -78)">
               <motion.g
                 animate={leftArmAnim}
@@ -331,13 +381,26 @@ export function ElfCharacter({
                     : SPRING_BOUNCY
                 }
               >
-                <rect x="-7" y="-4" width="14" height="32" rx="7" fill={RIG_PALETTE.elfGreenDark} />
-                <rect x="-8.5" y="21" width="17" height="6.5" rx="3.2" fill={RIG_PALETTE.santaRed} />
+                <rect
+                  x="-7"
+                  y="-4"
+                  width="14"
+                  height="32"
+                  rx="7"
+                  fill={RIG_PALETTE.elfGreenDark}
+                />
+                <rect
+                  x="-8.5"
+                  y="21"
+                  width="17"
+                  height="6.5"
+                  rx="3.2"
+                  fill={RIG_PALETTE.santaRed}
+                />
                 <circle cx="0" cy="32" r="7.2" fill={RIG_PALETTE.skinLight} />
               </motion.g>
             </g>
 
-            {/* RIGHT ARM */}
             <g transform="translate(26, -78)">
               <motion.g
                 animate={rightArmAnim}
@@ -347,13 +410,26 @@ export function ElfCharacter({
                     : SPRING_BOUNCY
                 }
               >
-                <rect x="-7" y="-4" width="14" height="32" rx="7" fill={RIG_PALETTE.elfGreen} />
-                <rect x="-8.5" y="21" width="17" height="6.5" rx="3.2" fill={RIG_PALETTE.santaRed} />
+                <rect
+                  x="-7"
+                  y="-4"
+                  width="14"
+                  height="32"
+                  rx="7"
+                  fill={RIG_PALETTE.elfGreen}
+                />
+                <rect
+                  x="-8.5"
+                  y="21"
+                  width="17"
+                  height="6.5"
+                  rx="3.2"
+                  fill={RIG_PALETTE.santaRed}
+                />
                 <circle cx="0" cy="32" r="7.2" fill={RIG_PALETTE.skinLight} />
               </motion.g>
             </g>
 
-            {/* ELF TUNIC TORSO */}
             <g transform="translate(0, -60)">
               <path
                 d="M-24 -24 H24 L30 24 L20 18 L10 26 L0 18 L-10 26 L-20 18 L-30 24 Z"
@@ -362,31 +438,61 @@ export function ElfCharacter({
                 strokeWidth="1"
                 strokeLinejoin="round"
               />
-              {/* 2-tone left shadow */}
+
               <path
                 d="M-24 -24 H-8 L-12 24 L-20 18 L-30 24 Z"
                 fill={RIG_PALETTE.elfGreenDark}
                 opacity="0.35"
               />
-              {/* Scalloped crimson collar */}
+
               <path
                 d="M-22 -24 L-12 -12 L0 -19 L12 -12 L22 -24 Z"
                 fill={RIG_PALETTE.santaRed}
               />
-              {/* Gold tunic buttons */}
+
               <circle cx="0" cy="-9" r="3" fill={RIG_PALETTE.gold} />
-              {/* Belt */}
-              <rect x="-26" y="1" width="52" height="10" rx="4" fill={RIG_PALETTE.woodDark} />
-              <rect x="-8.5" y="-1" width="17" height="14" rx="3.5" fill={RIG_PALETTE.gold} stroke={RIG_PALETTE.goldDark} strokeWidth="1.2" />
-              <rect x="-4" y="2.8" width="8" height="6.4" rx="1.5" fill={RIG_PALETTE.woodDark} />
+
+              <rect
+                x="-26"
+                y="1"
+                width="52"
+                height="10"
+                rx="4"
+                fill={RIG_PALETTE.woodDark}
+              />
+              <rect
+                x="-8.5"
+                y="-1"
+                width="17"
+                height="14"
+                rx="3.5"
+                fill={RIG_PALETTE.gold}
+                stroke={RIG_PALETTE.goldDark}
+                strokeWidth="1.2"
+              />
+              <rect
+                x="-4"
+                y="2.8"
+                width="8"
+                height="6.4"
+                rx="1.5"
+                fill={RIG_PALETTE.woodDark}
+              />
             </g>
 
-            {/* PROP: COLORFUL GIFT BOX HELD IN CARRY STATE */}
             {isCarrying && (
               <g transform="translate(0, -54)">
                 <motion.g
-                  animate={animate ? { y: [0, -3.5, 0], rotate: [-2.5, 2.5, -2.5] } : {}}
-                  transition={{ duration: 1.48, repeat: Infinity, ease: "easeInOut" }}
+                  animate={
+                    animate
+                      ? { y: [0, -3.5, 0], rotate: [-2.5, 2.5, -2.5] }
+                      : {}
+                  }
+                  transition={{
+                    duration: 1.48,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
                 >
                   <rect
                     x="-22"
@@ -398,21 +504,59 @@ export function ElfCharacter({
                     stroke={RIG_PALETTE.brandPurpleDark}
                     strokeWidth="1.2"
                   />
-                  <rect x="-24" y="-21" width="48" height="10" rx="4" fill="#A78BFA" />
-                  <rect x="-4.5" y="-21" width="9" height="39" fill={RIG_PALETTE.gold} />
-                  <rect x="-22" y="-2" width="44" height="7" fill={RIG_PALETTE.gold} />
-                  {/* Bow */}
-                  <path d="M0 -21 C-10 -32, -16 -24, -8 -20 Z" fill={RIG_PALETTE.goldBright} />
-                  <path d="M0 -21 C10 -32, 16 -24, 8 -20 Z" fill={RIG_PALETTE.goldBright} />
+                  <rect
+                    x="-24"
+                    y="-21"
+                    width="48"
+                    height="10"
+                    rx="4"
+                    fill="#A78BFA"
+                  />
+                  <rect
+                    x="-4.5"
+                    y="-21"
+                    width="9"
+                    height="39"
+                    fill={RIG_PALETTE.gold}
+                  />
+                  <rect
+                    x="-22"
+                    y="-2"
+                    width="44"
+                    height="7"
+                    fill={RIG_PALETTE.gold}
+                  />
+
+                  <path
+                    d="M0 -21 C-10 -32, -16 -24, -8 -20 Z"
+                    fill={RIG_PALETTE.goldBright}
+                  />
+                  <path
+                    d="M0 -21 C10 -32, 16 -24, 8 -20 Z"
+                    fill={RIG_PALETTE.goldBright}
+                  />
                   <circle cx="0" cy="-21" r="3.5" fill={RIG_PALETTE.goldDark} />
-                  {/* Elf mittens gripping left & right sides of the box! */}
-                  <circle cx="-23" cy="0" r="6.8" fill={RIG_PALETTE.skinLight} stroke={RIG_PALETTE.skinLightShade} strokeWidth="1" />
-                  <circle cx="23" cy="0" r="6.8" fill={RIG_PALETTE.skinLight} stroke={RIG_PALETTE.skinLightShade} strokeWidth="1" />
+
+                  <circle
+                    cx="-23"
+                    cy="0"
+                    r="6.8"
+                    fill={RIG_PALETTE.skinLight}
+                    stroke={RIG_PALETTE.skinLightShade}
+                    strokeWidth="1"
+                  />
+                  <circle
+                    cx="23"
+                    cy="0"
+                    r="6.8"
+                    fill={RIG_PALETTE.skinLight}
+                    stroke={RIG_PALETTE.skinLightShade}
+                    strokeWidth="1"
+                  />
                 </motion.g>
               </g>
             )}
 
-            {/* PROP: CHRISTMAS FAIRY LIGHTS STRING IN REPAIR STATE */}
             {isRepairing && (
               <g transform="translate(0, -48)">
                 <path
@@ -429,15 +573,29 @@ export function ElfCharacter({
                   { x: 24, y: 6, color: "#A78BFA" },
                 ].map((b, i) => (
                   <g key={i} transform={`translate(${b.x}, ${b.y})`}>
-                    <rect x="-2.2" y="-3" width="4.4" height="4" rx="1" fill="#475569" />
+                    <rect
+                      x="-2.2"
+                      y="-3"
+                      width="4.4"
+                      height="4"
+                      rx="1"
+                      fill="#475569"
+                    />
                     {lightsOn && (
                       <motion.circle
                         cx="0"
                         cy="4"
                         r="9"
                         fill={b.color}
-                        animate={{ opacity: [0.18, 0.48, 0.18], scale: [0.9, 1.2, 0.9] }}
-                        transition={{ duration: 1.2, delay: i * 0.18, repeat: Infinity }}
+                        animate={{
+                          opacity: [0.18, 0.48, 0.18],
+                          scale: [0.9, 1.2, 0.9],
+                        }}
+                        transition={{
+                          duration: 1.2,
+                          delay: i * 0.18,
+                          repeat: Infinity,
+                        }}
                       />
                     )}
                     <ellipse
@@ -453,7 +611,6 @@ export function ElfCharacter({
               </g>
             )}
 
-            {/* HEAD + POINTED ELF EARS + ARTICULATED BELL CAP */}
             <g transform="translate(0, -96)">
               <motion.g
                 animate={headAnim}
@@ -465,7 +622,6 @@ export function ElfCharacter({
                       : SPRING_BOUNCY
                 }
               >
-                {/* Iconic Cute Pointy Elf Ears */}
                 <path
                   d="M-26 -16 Q-42 -24 -43 -15 Q-38 -5 -26 -7 Z"
                   fill={RIG_PALETTE.skinLightShade}
@@ -475,7 +631,6 @@ export function ElfCharacter({
                   fill={RIG_PALETTE.skinLight}
                 />
 
-                {/* Clean Geometric Rounded Head */}
                 <rect
                   x="-27"
                   y="-38"
@@ -485,21 +640,50 @@ export function ElfCharacter({
                   fill={RIG_PALETTE.skinLight}
                 />
 
-                {/* Playful Fringe Hair Tuft */}
                 <path
                   d="M-20 -34 Q-8 -22 4 -33 Q12 -24 21 -34 Q10 -42 -20 -34 Z"
                   fill="#92400E"
                 />
 
-                {/* Rosy Cheeks & Cute Freckles */}
-                <ellipse cx="-16" cy="-5" rx="5.5" ry="3.4" fill={RIG_PALETTE.cheekBlush} opacity="0.58" />
-                <ellipse cx="16" cy="-5" rx="5.5" ry="3.4" fill={RIG_PALETTE.cheekBlush} opacity="0.58" />
-                <circle cx="-13" cy="-6" r="0.9" fill="#B45309" opacity="0.55" />
-                <circle cx="-17" cy="-4.5" r="0.9" fill="#B45309" opacity="0.55" />
+                <ellipse
+                  cx="-16"
+                  cy="-5"
+                  rx="5.5"
+                  ry="3.4"
+                  fill={RIG_PALETTE.cheekBlush}
+                  opacity="0.58"
+                />
+                <ellipse
+                  cx="16"
+                  cy="-5"
+                  rx="5.5"
+                  ry="3.4"
+                  fill={RIG_PALETTE.cheekBlush}
+                  opacity="0.58"
+                />
+                <circle
+                  cx="-13"
+                  cy="-6"
+                  r="0.9"
+                  fill="#B45309"
+                  opacity="0.55"
+                />
+                <circle
+                  cx="-17"
+                  cy="-4.5"
+                  r="0.9"
+                  fill="#B45309"
+                  opacity="0.55"
+                />
                 <circle cx="13" cy="-6" r="0.9" fill="#B45309" opacity="0.55" />
-                <circle cx="17" cy="-4.5" r="0.9" fill="#B45309" opacity="0.55" />
+                <circle
+                  cx="17"
+                  cy="-4.5"
+                  r="0.9"
+                  fill="#B45309"
+                  opacity="0.55"
+                />
 
-                {/* Duolingo Eyes + Brows + Nose + Mouth */}
                 <g transform="translate(0, -14)">
                   <DuolingoEyes
                     spacing={17}
@@ -520,19 +704,26 @@ export function ElfCharacter({
                     mood={browMood}
                   />
                 </g>
-                <ellipse cx="0" cy="-7" rx="4.2" ry="3.2" fill={RIG_PALETTE.nosePink} />
+                <ellipse
+                  cx="0"
+                  cy="-7"
+                  rx="4.2"
+                  ry="3.2"
+                  fill={RIG_PALETTE.nosePink}
+                />
                 <VisemeMouth viseme={mouthShape} y={2} scale={0.88} />
 
-                {/* TALL ARTICULATED POINTY ELF HAT + JINGLING GOLD BELL */}
                 <g transform="translate(0, -32)">
-                  {/* Articulated Hat Tip Bone */}
                   <g transform="translate(6, -16)">
-                    <motion.g animate={hatTipAnim} transition={SPRING_SECONDARY}>
+                    <motion.g
+                      animate={hatTipAnim}
+                      transition={SPRING_SECONDARY}
+                    >
                       <path
                         d="M-12 2 C-6 -18, 12 -28, 28 -16 C20 -8, 14 0, 8 4 Z"
                         fill={RIG_PALETTE.elfGreenDark}
                       />
-                      {/* Bouncy golden jingle bell */}
+
                       <circle
                         cx="29"
                         cy="-15"
@@ -542,37 +733,51 @@ export function ElfCharacter({
                         strokeWidth="1.1"
                       />
                       <circle cx="27.2" cy="-17" r="1.8" fill="#FEF9C3" />
-                      <line x1="26" y1="-12" x2="32" y2="-13" stroke={RIG_PALETTE.goldDark} strokeWidth="1.2" strokeLinecap="round" />
+                      <line
+                        x1="26"
+                        y1="-12"
+                        x2="32"
+                        y2="-13"
+                        stroke={RIG_PALETTE.goldDark}
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                      />
                     </motion.g>
                   </g>
 
-                  {/* Hat Main Cone */}
                   <path
                     d="M-28 2 C-24 -22, -4 -30, 12 -24 C22 -20, 26 -8, 28 2 Z"
                     fill={RIG_PALETTE.elfGreen}
                   />
-                  {/* Red Zigzag Hat Band */}
+
                   <path
                     d="M-30 -2 H30 L27 8 L17 2 L8 8 L0 2 L-8 8 L-17 2 L-27 8 Z"
                     fill={RIG_PALETTE.santaRed}
                   />
                 </g>
 
-                {/* Dizzy Orbiting Stars when tripping */}
                 {isTripping && tripBeat === "dizzy" && (
                   <g transform="translate(0, -48)">
                     <motion.g
                       animate={{ rotate: 360 }}
-                      transition={{ duration: 2.7, repeat: Infinity, ease: "linear" }}
+                      transition={{
+                        duration: 2.7,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
                     >
-                      <circle cx="-18" cy="0" r="3.5" fill={RIG_PALETTE.goldBright} />
+                      <circle
+                        cx="-18"
+                        cy="0"
+                        r="3.5"
+                        fill={RIG_PALETTE.goldBright}
+                      />
                       <circle cx="18" cy="0" r="3.5" fill={RIG_PALETTE.gold} />
                       <circle cx="0" cy="-9" r="2.8" fill="#A78BFA" />
                     </motion.g>
                   </g>
                 )}
 
-                {/* Floating Sleep Zzz Bubbles */}
                 {isSleeping && sleepBeat === "snooze" && animate && (
                   <g transform="translate(26, -30)">
                     {[0, 1, 2].map((i) => (

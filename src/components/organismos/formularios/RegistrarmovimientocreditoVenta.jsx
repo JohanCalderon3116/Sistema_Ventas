@@ -1,9 +1,6 @@
 import styled, { useTheme } from "styled-components";
 import { ModalChristmasCardShell } from "../../../christmas";
-import {
-  InputText,
-  Btn1,
-} from "../../../index";
+import { InputText, Btn1 } from "../../../index";
 import { useForm } from "react-hook-form";
 import { BtnClose } from "../../ui/buttons/BtnClose";
 import { toast, Toaster } from "sonner";
@@ -63,79 +60,81 @@ export function RegistrarmovimientocreditoVenta({ onClose }) {
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>Registrar fiado</h1>
-            </section>
-            <section>
-              <BtnClose funcion={onClose} />
-            </section>
+            <div className="headers">
+              <section>
+                <h1>Registrar fiado</h1>
+              </section>
+              <section>
+                <BtnClose funcion={onClose} />
+              </section>
+            </div>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <BuscadorList
+                  data={datacreditos}
+                  onSelect={setCreditosItemSelect}
+                  itemSelect={creditosItemSelect}
+                  setBuscador={setBuscadorCreditos}
+                  displayField="nombres"
+                ></BuscadorList>
+                <Detalle>
+                  Nombre:{" "}
+                  <strong>
+                    {" "}
+                    {creditosItemSelect?.nombres
+                      ? creditosItemSelect?.nombres
+                      : "-"}{" "}
+                  </strong>
+                </Detalle>
+                <Detalle>
+                  Credito máximo aprobado:{" "}
+                  <strong>
+                    {" "}
+                    {creditosItemSelect?.cupo_maximo
+                      ? FormatearNumeroDinero(
+                          creditosItemSelect?.cupo_maximo,
+                          "COP",
+                          "CO",
+                        )
+                      : "-"}{" "}
+                  </strong>
+                </Detalle>
+                <Detalle>
+                  Credito disponible:
+                  <strong>
+                    {" "}
+                    {creditosItemSelect?.credito_disponible
+                      ? FormatearNumeroDinero(
+                          creditosItemSelect?.credito_disponible,
+                          "COP",
+                          "CO",
+                        )
+                      : "-"}{" "}
+                  </strong>
+                </Detalle>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      type="text"
+                      placeholder="Observacion (opcional)"
+                      {...register("observacion")}
+                    />
+                    <label className="form__label">
+                      Observacion (Opcional)
+                    </label>
+                  </InputText>
+                </article>
+                <Btn1
+                  disabled={!creditosItemSelect?.nombres}
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
           </div>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <BuscadorList
-                data={datacreditos}
-                onSelect={setCreditosItemSelect}
-                itemSelect={creditosItemSelect}
-                setBuscador={setBuscadorCreditos}
-                displayField="nombres"
-              ></BuscadorList>
-              <Detalle>
-                Nombre:{" "}
-                <strong>
-                  {" "}
-                  {creditosItemSelect?.nombres
-                    ? creditosItemSelect?.nombres
-                    : "-"}{" "}
-                </strong>
-              </Detalle>
-              <Detalle>
-                Credito máximo aprobado:{" "}
-                <strong>
-                  {" "}
-                  {creditosItemSelect?.cupo_maximo
-                    ? FormatearNumeroDinero(
-                        creditosItemSelect?.cupo_maximo,
-                        "COP",
-                        "CO",
-                      )
-                    : "-"}{" "}
-                </strong>
-              </Detalle>
-              <Detalle>
-                Credito disponible:
-                <strong>
-                  {" "}
-                  {creditosItemSelect?.credito_disponible
-                    ? FormatearNumeroDinero(
-                        creditosItemSelect?.credito_disponible,
-                        "COP",
-                        "CO",
-                      )
-                    : "-"}{" "}
-                </strong>
-              </Detalle>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    type="text"
-                    placeholder="Observacion (opcional)"
-                    {...register("observacion")}
-                  />
-                  <label className="form__label">Observacion (Opcional)</label>
-                </InputText>
-              </article>
-              <Btn1
-                disabled={!creditosItemSelect?.nombres}
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
-              />
-            </section>
-          </form>
-        </div>
         </ModalChristmasCardShell>
       )}
     </Container>
@@ -215,7 +214,7 @@ const Detalle = styled.span`
   color: ${({ theme }) => theme.text};
 
   strong {
-    color: #8B5CF6;
+    color: #8b5cf6;
     font-weight: 700;
   }
 `;

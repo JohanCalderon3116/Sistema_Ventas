@@ -22,12 +22,10 @@ export const useCartVentasStoreTemporal = create(
       ...initialState,
       addItem: (p) =>
         set((state) => {
-          //verificar si el producto ya esta ene l carrito
           const existingItem = state.items.find(
             (item) => item._id_producto === p._id_producto,
           );
           if (existingItem) {
-            //Si el producto ya esta en el carrito, aumentar la cantidad
             const updatedItems = state.items.map((item) => {
               if (item._id_producto === p._id_producto) {
                 const newQuantity = item._cantidad + (p._cantidad || 1);
@@ -41,7 +39,6 @@ export const useCartVentasStoreTemporal = create(
             });
             return { items: updatedItems, total: calcularTotal(updatedItems) };
           } else {
-            //si el producto no esta en el carrito lo agrega
             return {
               items: [...state.items, p],
               total: calcularTotal([...state.items, p]),
@@ -53,8 +50,8 @@ export const useCartVentasStoreTemporal = create(
           const updatedItems = state.items.filter((item) => item !== p);
           return {
             items: updatedItems,
-            total: calcularTotal(updatedItems)
-          }
+            total: calcularTotal(updatedItems),
+          };
         }),
       resetState: () => {
         const { selectCliPro } = useClientesProveedoresStore.getState();
@@ -97,7 +94,7 @@ export const useCartVentasStoreTemporal = create(
               }
               return item;
             })
-            .filter(Boolean); //filtrar elementso nulos
+            .filter(Boolean);
           return { items: updatedItems, total: calcularTotal(updatedItems) };
         }),
       updateCantidadItem: (p, cantidad) =>

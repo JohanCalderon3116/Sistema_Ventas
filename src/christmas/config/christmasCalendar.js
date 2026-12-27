@@ -121,10 +121,6 @@ export const CHRISTMAS_PHASES = {
 
 export const CHRISTMAS_PHASE_LIST = Object.values(CHRISTMAS_PHASES);
 
-/**
- * Chronological America/Bogota (UTC-5) calendar transition milestones for any
- * December season (Dec 1 – Dec 31), ending cleanly at Jan 1 00:00 (off).
- */
 export function getChristmasMilestonesForYear(year = 2026) {
   const y = Number(year) || 2026;
   const nextYear = y + 1;
@@ -188,19 +184,11 @@ export function getChristmasMilestonesForYear(year = 2026) {
 
 export const CHRISTMAS_MILESTONES = getChristmasMilestonesForYear(2026);
 
-/**
- * Converts a YYYY-MM-DD date string at Bogota midnight (00:00:00-05:00)
- * into a UTC epoch timestamp in milliseconds. Colombia has no DST (always UTC-5).
- */
 export function bogotaMidnightToUtcMs(isoDate) {
   const [y, m, d] = isoDate.split("-").map(Number);
   return Date.UTC(y, m - 1, d, 5, 0, 0, 0);
 }
 
-/**
- * Computes the live Bogota effective timestamp (ms) honoring preview dates/phases
- * while keeping real Bogota HH:MM:SS ticking smoothly every second.
- */
 export function getEffectiveBogotaNowMs(calendar, now = new Date()) {
   if (
     !calendar?.isPreviewMode ||
@@ -212,7 +200,7 @@ export function getEffectiveBogotaNowMs(calendar, now = new Date()) {
   const bogotaMidnightOfEffective = bogotaMidnightToUtcMs(
     calendar.effectiveIsoDate,
   );
-  // Extract exact real elapsed milliseconds since real Bogota midnight
+
   const realParts = getBogotaDateParts(now);
   const realBogotaMidnight = bogotaMidnightToUtcMs(realParts.isoDate);
   const elapsedTodayMs = Math.max(
@@ -222,11 +210,6 @@ export function getEffectiveBogotaNowMs(calendar, now = new Date()) {
   return bogotaMidnightOfEffective + elapsedTodayMs;
 }
 
-/**
- * Resolves the next Colombia Christmas calendar transition, remaining
- * days/hours/minutes/seconds, normalized progress within the current span,
- * and dynamic urgency level (calm -> approaching -> soon -> imminent -> critical).
- */
 export function getNextChristmasCountdown(calendar, now = new Date()) {
   if (!calendar?.isSeasonActive) return null;
 
@@ -250,10 +233,7 @@ export function getNextChristmasCountdown(calendar, now = new Date()) {
   const prevMs = bogotaMidnightToUtcMs(prev.isoDate);
   const msLeft = Math.max(0, targetMs - currentMs);
   const totalSpanMs = Math.max(86400000, targetMs - prevMs);
-  const progress = Math.max(
-    0.04,
-    Math.min(1, 1 - msLeft / totalSpanMs),
-  );
+  const progress = Math.max(0.04, Math.min(1, 1 - msLeft / totalSpanMs));
 
   const totalSeconds = Math.floor(msLeft / 1000);
   const days = Math.floor(totalSeconds / 86400);
@@ -315,7 +295,7 @@ const PREVIEW_ALIASES = {
   off: "off",
   false: "off",
   none: "off",
-  "0": "off",
+  0: "off",
   real: "real",
   auto: "real",
 };
@@ -330,10 +310,6 @@ export function normalizePreviewKey(rawValue) {
   return PREVIEW_ALIASES[cleaned] || null;
 }
 
-/**
- * Extracts year, month, day, hour, minute in America/Bogota reliably,
- * regardless of the user's browser or OS timezone.
- */
 export function getBogotaDateParts(date = new Date()) {
   try {
     const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -360,7 +336,6 @@ export function getBogotaDateParts(date = new Date()) {
     const isoDate = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     return { year, month, day, hour, minute, isoDate };
   } catch {
-    // Fallback to UTC-5 (Colombia does not observe DST)
     const utcMs = date.getTime() + date.getTimezoneOffset() * 60000;
     const bogota = new Date(utcMs - 5 * 3600000);
     const year = bogota.getFullYear();
@@ -373,10 +348,6 @@ export function getBogotaDateParts(date = new Date()) {
   }
 }
 
-/**
- * Checks whether an ISO date (YYYY-MM-DD) is inside the recurring
- * December 1 – December 31 Christmas season window (auto-off on Jan 1).
- */
 export function isIsoDateInChristmasSeason(isoDate) {
   if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
   const [, monthStr, dayStr] = isoDate.split("-");
@@ -385,10 +356,6 @@ export function isIsoDateInChristmasSeason(isoDate) {
   return month === 12 && day >= 1 && day <= 31;
 }
 
-/**
- * Resolves an ISO date inside December (Dec 1 – Dec 31) of any year to its
- * Colombia Christmas phase. Returns null from Jan 1 through Nov 30.
- */
 export function getPhaseForIsoDate(isoDate) {
   if (!isIsoDateInChristmasSeason(isoDate)) {
     return null;
@@ -406,17 +373,13 @@ export function getPhaseForIsoDate(isoDate) {
     if (day === 24) return CHRISTMAS_PHASES.nochebuena;
     if (day === 28) return CHRISTMAS_PHASES.inocentes;
     if (day === 31) return CHRISTMAS_PHASES.findeano;
-    // Dec 25 (primary Christmas), Dec 26-27, Dec 29-30 stay festive under Navidad
+
     return CHRISTMAS_PHASES.navidad;
   }
 
   return null;
 }
 
-/**
- * Computes full calendar state for the Christmas edition.
- * Never mutates the system clock or operational dates.
- */
 export function resolveChristmasCalendar({
   now = new Date(),
   previewKey = null,
@@ -429,7 +392,6 @@ export function resolveChristmasCalendar({
 
   const normalizedKey = normalizePreviewKey(previewKey);
 
-  // Explicit off-season preview
   if (normalizedKey === "off") {
     return {
       isSeasonActive: false,
@@ -447,8 +409,11 @@ export function resolveChristmasCalendar({
     };
   }
 
-  // Explicit phase preview (DEV)
-  if (normalizedKey && normalizedKey !== "real" && CHRISTMAS_PHASES[normalizedKey]) {
+  if (
+    normalizedKey &&
+    normalizedKey !== "real" &&
+    CHRISTMAS_PHASES[normalizedKey]
+  ) {
     const phase = CHRISTMAS_PHASES[normalizedKey];
     const sampleDate = `${realParts.year}-${phase.sampleDate.slice(5)}`;
     return {
@@ -467,7 +432,6 @@ export function resolveChristmasCalendar({
     };
   }
 
-  // Optional exact ISO date preview (?christmasDate=YYYY-MM-DD)
   if (customDate && /^\d{4}-\d{2}-\d{2}$/.test(customDate)) {
     const datePhase = getPhaseForIsoDate(customDate);
     const customYear = Number(customDate.slice(0, 4)) || realParts.year;
@@ -487,7 +451,6 @@ export function resolveChristmasCalendar({
     };
   }
 
-  // Real America/Bogota calendar resolution (Dec 1 – Dec 31 every year; off Jan 1)
   return {
     isSeasonActive: isRealSeasonActive,
     isPreviewMode: false,

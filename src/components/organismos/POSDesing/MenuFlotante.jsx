@@ -1,6 +1,7 @@
 import { useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { useCierreCajaStore } from "../../../store/CierreCajaStore";
+import { useAnticiposStore } from "../../../store/AnticiposStore";
 import { Device } from "../../../styles/breakpoints";
 import { Icon } from "@iconify/react";
 import { useEliminarVentasMutationStack } from "../../../tanstack/VentasStack";
@@ -9,6 +10,7 @@ export const MenuFlotante = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { setStateIngresoSalida, setTipoRegistro, setStateCierreCaja } =
     useCierreCajaStore();
+  const { setStatePantallaAnticipos, setTabActiva } = useAnticiposStore();
   const { mutate: mutateEliminarVenta } = useEliminarVentasMutationStack();
   const toggleMenu = () => {
     setIsOpen(!isOpen);
@@ -21,6 +23,18 @@ export const MenuFlotante = () => {
           $delay="0s"
           onClick={() => {
             toggleMenu();
+            setTabActiva("registrar");
+            setStatePantallaAnticipos(true);
+          }}
+        >
+          <Icon icon="lucide:wallet-cards" />
+          <Text>Anticipos</Text>
+        </MenuItem>
+        <MenuItem
+          $isOpen={isOpen}
+          $delay="0.05s"
+          onClick={() => {
+            toggleMenu();
             setStateIngresoSalida(true);
             setTipoRegistro("ingreso");
           }}
@@ -30,7 +44,7 @@ export const MenuFlotante = () => {
         </MenuItem>
         <MenuItem
           $isOpen={isOpen}
-          $delay="0.06s"
+          $delay="0.1s"
           onClick={() => {
             toggleMenu();
             setStateIngresoSalida(true);
@@ -42,7 +56,7 @@ export const MenuFlotante = () => {
         </MenuItem>
         <MenuItem
           $isOpen={isOpen}
-          $delay="0.12s"
+          $delay="0.15s"
           onClick={() => {
             toggleMenu();
             setStateCierreCaja(true);
@@ -51,7 +65,7 @@ export const MenuFlotante = () => {
           <Icon icon="lucide:lock" />
           <Text>Cerrar caja</Text>
         </MenuItem>
-        <MenuItem $isOpen={isOpen} $delay="0.18s" onClick={mutateEliminarVenta}>
+        <MenuItem $isOpen={isOpen} $delay="0.2s" onClick={mutateEliminarVenta}>
           <Icon icon="lucide:trash-2" />
           <Text>Eliminar venta</Text>
         </MenuItem>
@@ -130,7 +144,8 @@ const MenuItem = styled.div`
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   transition: all 0.2s ease-out;
   opacity: 0;
-  animation: ${({ $isOpen }) => ($isOpen ? slideUp : "none")} 0.25s ease forwards;
+  animation: ${({ $isOpen }) => ($isOpen ? slideUp : "none")} 0.25s ease
+    forwards;
   animation-delay: ${({ $delay }) => $delay};
   svg {
     color: #8b5cf6;

@@ -5,6 +5,7 @@ import Confetti from "react-confetti-boom";
 import { BuscadorList } from "../ui/lists/Buscador";
 import { Toaster } from "sonner";
 import { PageHeaderHolidayBadge } from "../../christmas";
+
 export const SerealizacionesTemplate = ({
   Formularioregistro,
   title,
@@ -36,11 +37,13 @@ export const SerealizacionesTemplate = ({
     <Container>
       <Toaster richColors></Toaster>
       {stateClose && Formularioregistro && (
-        <Formularioregistro
-        ></Formularioregistro>
+        <Formularioregistro></Formularioregistro>
       )}
       <section className="area1">
-        <PageHeaderHolidayBadge moduleKey="serealizacion" label="Comprobantes" />
+        <PageHeaderHolidayBadge
+          moduleKey="serealizacion"
+          label="Comprobantes"
+        />
         <Title> {title} </Title>{" "}
         {stateBtnAdd && (
           <Btn1

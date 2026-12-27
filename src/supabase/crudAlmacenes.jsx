@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "almacenes";
 
 export async function MostrarAlmacenXSucursal(p) {

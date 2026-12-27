@@ -9,8 +9,7 @@ import { BarLoader } from "react-spinners";
 
 export const SumarVentas = () => {
   const __theme = useTheme();
-  const { totalVentas, porcentajeCambioTotal } =
-    useDetalleVentasStore();
+  const { totalVentas, porcentajeCambioTotal } = useDetalleVentasStore();
   const { isLoading } = useSumarVentasQueryStack();
   if (isLoading) {
     return <BarLoader color={__theme?.text} />;

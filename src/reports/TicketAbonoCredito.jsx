@@ -25,11 +25,9 @@ const lineaPunteada = (margin = [0, 6, 0, 6]) => ({
   margin,
 });
 
-// Formatea dinero o devuelve "-" si el valor no existe
-const dinero = (valor) =>
-  valor != null ? FormatearNumeroDinero(valor, "COP", "CO") : "-";
+const dinero = (valor, currency = "COP", iso = "CO") =>
+  valor != null ? FormatearNumeroDinero(valor, currency, iso) : "-";
 
-// Fila label / valor para las tablas de información
 const filaInfo = (label, valor, opciones = {}) => [
   { text: label, style: "tInfoLabel" },
   {
@@ -41,21 +39,11 @@ const filaInfo = (label, valor, opciones = {}) => [
   },
 ];
 
-/**
- * Ticket de abono a crédito.
- *
- * Datos de empresa: logo, direccion_empresa, pais
- * Datos del abono:
- *   fecha, cliente,
- *   credito_maximo_aprobado,
- *   saldo_anterior    -> lo que debía ANTES del abono
- *   debe              -> lo que debe DESPUÉS del abono (nuevo saldo)
- *   credito_disponible -> cupo disponible DESPUÉS del abono
- *   monto, motivo, metodo_pago
- */
 const TicketAbonoCredito = async (output, data) => {
   const colorAccento = "#000000";
   const colorBorde = "#000000";
+  const currency = data?.currency || "COP";
+  const iso = data?.iso || "CO";
 
   let logoempresa = null;
   if (data.logo && data.logo !== "-") {
@@ -72,7 +60,6 @@ const TicketAbonoCredito = async (output, data) => {
   }
 
   const content = [
-    // El bloque del logo solo se agrega si logoempresa es válido.
     ...(logoempresa
       ? [
           {
@@ -103,12 +90,20 @@ const TicketAbonoCredito = async (output, data) => {
           },
         ]
       : []),
+    ...(data.nombre_empresa
+      ? [
+          {
+            text: `${data.nombre_empresa}`,
+            style: "empresaNombre",
+          },
+        ]
+      : []),
     {
-      text: `${data.direccion_empresa}`,
+      text: `${data.direccion_empresa || ""}`,
       style: "empresaDato",
     },
     {
-      text: `${data.pais}`,
+      text: `${data.pais || ""}`,
       style: "empresaDato",
       margin: [0, 0, 0, 6],
     },
@@ -119,8 +114,8 @@ const TicketAbonoCredito = async (output, data) => {
         body: [
           [
             {
-              text: "ABONAR CRÉDITO",
-              fontSize: 16,
+              text: data.titulo || "ABONAR CRÉDITO",
+              fontSize: 15,
               bold: true,
               alignment: "center",
               color: colorAccento,
@@ -142,9 +137,9 @@ const TicketAbonoCredito = async (output, data) => {
     },
     {
       table: {
-        widths: [50, "*"],
+        widths: [58, "*"],
         body: [
-          filaInfo("FECHA", data.fecha || "-"),
+          filaInfo("FECHA Y HORA", data.fecha || "-", { noWrap: false }),
           filaInfo("CLIENTE", data.cliente || "-", { noWrap: false }),
         ],
       },
@@ -157,29 +152,70 @@ const TicketAbonoCredito = async (output, data) => {
         paddingRight: () => 0,
       },
     },
-    lineaPunteada(),
-    {
-      table: {
-        widths: [130, "*"],
-        body: [
-          filaInfo(
-            "CREDITO MÁXIMO APROBADO",
-            dinero(data.credito_maximo_aprobado),
-          ),
-          filaInfo("SALDO ANTERIOR", dinero(data.saldo_anterior)),
-          filaInfo("NUEVO SALDO (DEBE)", dinero(data.debe)),
-          filaInfo("CREDITO DISPONIBLE", dinero(data.credito_disponible)),
-        ],
-      },
-      layout: {
-        hLineWidth: () => 0,
-        vLineWidth: () => 0,
-        paddingTop: () => 2,
-        paddingBottom: () => 2,
-        paddingLeft: () => 0,
-        paddingRight: () => 0,
-      },
-    },
+    ...(data.credito_maximo_aprobado != null ||
+    data.saldo_anterior != null ||
+    data.debe != null ||
+    data.credito_disponible != null ||
+    data.saldo_actual != null
+      ? [
+          lineaPunteada(),
+          {
+            table: {
+              widths: [130, "*"],
+              body: [
+                ...(data.credito_maximo_aprobado != null
+                  ? [
+                      filaInfo(
+                        "CREDITO MÁXIMO APROBADO",
+                        dinero(data.credito_maximo_aprobado, currency, iso),
+                      ),
+                    ]
+                  : []),
+                ...(data.saldo_anterior != null
+                  ? [
+                      filaInfo(
+                        "SALDO ANTERIOR",
+                        dinero(data.saldo_anterior, currency, iso),
+                      ),
+                    ]
+                  : []),
+                ...(data.debe != null
+                  ? [
+                      filaInfo(
+                        "NUEVO SALDO (DEBE)",
+                        dinero(data.debe, currency, iso),
+                      ),
+                    ]
+                  : []),
+                ...(data.credito_disponible != null
+                  ? [
+                      filaInfo(
+                        "CREDITO DISPONIBLE",
+                        dinero(data.credito_disponible, currency, iso),
+                      ),
+                    ]
+                  : []),
+                ...(data.saldo_actual != null && data.saldo_anterior == null
+                  ? [
+                      filaInfo(
+                        "SALDO ACTUAL",
+                        dinero(data.saldo_actual, currency, iso),
+                      ),
+                    ]
+                  : []),
+              ],
+            },
+            layout: {
+              hLineWidth: () => 0,
+              vLineWidth: () => 0,
+              paddingTop: () => 2,
+              paddingBottom: () => 2,
+              paddingLeft: () => 0,
+              paddingRight: () => 0,
+            },
+          },
+        ]
+      : []),
     lineaPunteada(),
     {
       table: {
@@ -201,7 +237,7 @@ const TicketAbonoCredito = async (output, data) => {
           ],
           [
             {
-              text: `${FormatearNumeroDinero(data.monto, "COP", "CO")}`,
+              text: `${FormatearNumeroDinero(data.monto, currency, iso)}`,
               alignment: "center",
               bold: true,
               fontSize: 14,
@@ -262,6 +298,13 @@ const TicketAbonoCredito = async (output, data) => {
   ];
 
   const styles = {
+    empresaNombre: {
+      fontSize: 9.5,
+      bold: true,
+      alignment: "center",
+      color: "#000000",
+      margin: [0, 0, 0, 2],
+    },
     empresaDato: {
       fontSize: 8,
       alignment: "center",

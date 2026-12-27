@@ -1,7 +1,7 @@
 import styled from "styled-components";
 
-export const Toogle = ({state, setstate}) => {
-   return (
+export const Toogle = ({ state, setstate }) => {
+  return (
     <Container onClick={setstate}>
       <label className={state ? "toggle active" : "toggle"} onClick={setstate}>
         <div className="bars" id="bar1" onClick={setstate}></div>
@@ -18,7 +18,7 @@ const Container = styled.div`
   articule {
     display: flex;
   }
-z-index:101;
+  z-index: 101;
   .toggle {
     position: relative;
     width: 40px;

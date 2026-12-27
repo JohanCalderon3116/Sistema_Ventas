@@ -2,21 +2,13 @@ import { useId } from "react";
 import styled from "styled-components";
 import { motion } from "framer-motion";
 import { GroundShadow } from "./rig/CharacterPrimitives";
-import {
-  RIG_PALETTE,
-  SPRING_BOUNCY,
-  SPRING_SNAPPY,
-} from "./rig/motionPhysics";
+import { RIG_PALETTE, SPRING_BOUNCY, SPRING_SNAPPY } from "./rig/motionPhysics";
 import {
   useBeatSequence,
   useEyeGaze,
   useNaturalBlink,
 } from "./rig/useCharacterRig";
 
-/**
- * 7-beat signature SoftCreate Robot Holiday Story:
- * greet -> spotGift -> shakeBox -> openSurprise -> pullHat -> putOnHat -> celebrateHat
- */
 const ROBOT_STORY_BEATS = [
   { id: "greet", durationMs: 1100 },
   { id: "spotGift", durationMs: 1000 },
@@ -27,23 +19,6 @@ const ROBOT_STORY_BEATS = [
   { id: "celebrateHat", durationMs: 2100 },
 ];
 
-/**
- * Original SoftCreate POS Christmas Mascot Robot — Studio Duolingo Edition!
- *
- * Upgraded 2-tone cel-shaded glossy pearl helmet, dynamic OLED visor with
- * expressive eyes (normal, happy arcs, gold stars, curious, winking cheer),
- * illuminated SoftCreate violet circuit core, animated cyan-violet plasma
- * hover thrusters, orbiting holographic antenna star, and plush Santa hat.
- *
- * Supported states:
- * - "giftStory"     : full 7-beat gift unboxing -> equips Santa hat -> celebrates
- * - "wave"          : friendly greeting with happy visor + waving arm + thruster hover
- * - "hoverFly"      : sleek forward-tilted flying cruise with blazing plasma jets
- * - "celebrate"     : energetic joyful hover jump + gold star eyes + orbiting sparkles
- * - "checkoutCheer" : enthusiastic POS/modal helper cheer with glowing star/happy eyes
- * - "peek"          : cute curious lean-in peeking pose for modals & corners
- * - "idle"          : calm floating hover with blinking & subtle gaze
- */
 export function SoftCreateRobotCharacter({
   state = "giftStory",
   animate = true,
@@ -85,7 +60,6 @@ export function SoftCreateRobotCharacter({
     (isStory && (beat === "putOnHat" || beat === "celebrateHat"));
   const hatFloatingOut = isStory && beat === "pullHat";
 
-  // Visor LED Eye expression
   const ledMood = isCelebrate
     ? "star"
     : isCheckoutCheer
@@ -115,9 +89,11 @@ export function SoftCreateRobotCharacter({
           : autoGaze;
 
   const thrusterBoost =
-    isHoverFly || isCelebrate || isCheckoutCheer || (isStory && beat === "openSurprise");
+    isHoverFly ||
+    isCelebrate ||
+    isCheckoutCheer ||
+    (isStory && beat === "openSurprise");
 
-  // Root bounce & squash/stretch
   const rootAnim = !animate
     ? { x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1 }
     : isHoverFly
@@ -186,20 +162,19 @@ export function SoftCreateRobotCharacter({
                   rotate: 0,
                 };
 
-  const rootTrans =
-    isHoverFly
-      ? { duration: 1.65, repeat: Infinity, ease: "easeInOut" }
-      : isCelebrate
-        ? { duration: 1.05, repeat: Infinity, ease: "easeInOut" }
-        : isCheckoutCheer
-          ? { duration: 1.45, repeat: Infinity, ease: "easeInOut" }
-          : isPeek
-            ? { duration: 2.5, repeat: Infinity, ease: "easeInOut" }
-            : isStory && beat === "celebrateHat"
-              ? { duration: 0.95, repeat: Infinity, ease: "easeInOut" }
-              : !isStory || beat === "greet"
-                ? { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
-                : SPRING_BOUNCY;
+  const rootTrans = isHoverFly
+    ? { duration: 1.65, repeat: Infinity, ease: "easeInOut" }
+    : isCelebrate
+      ? { duration: 1.05, repeat: Infinity, ease: "easeInOut" }
+      : isCheckoutCheer
+        ? { duration: 1.45, repeat: Infinity, ease: "easeInOut" }
+        : isPeek
+          ? { duration: 2.5, repeat: Infinity, ease: "easeInOut" }
+          : isStory && beat === "celebrateHat"
+            ? { duration: 0.95, repeat: Infinity, ease: "easeInOut" }
+            : !isStory || beat === "greet"
+              ? { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+              : SPRING_BOUNCY;
 
   const leftArmAnim = !animate
     ? { rotate: 16 }
@@ -256,7 +231,6 @@ export function SoftCreateRobotCharacter({
       isHoverFly ||
       (isStory && beat === "celebrateHat"));
 
-  // Center robot cleanly inside viewBox when no gift prop is rendered!
   const viewBox = showGiftProp ? "0 0 220 208" : "0 0 184 208";
   const robotCenterX = showGiftProp ? 92 : 92;
 
@@ -320,23 +294,17 @@ export function SoftCreateRobotCharacter({
           </linearGradient>
         </defs>
 
-        {/* Ground Shadow under Robot (shrinks gracefully when hovering/flying) */}
         <GroundShadow
           cx={robotCenterX}
           cy={192}
           rx={isHoverFly ? 26 : 34}
           ry={isHoverFly ? 5.5 : 7}
           scale={
-            isHoverFly
-              ? 0.72
-              : isStory && beat === "openSurprise"
-                ? 0.72
-                : 1
+            isHoverFly ? 0.72 : isStory && beat === "openSurprise" ? 0.72 : 1
           }
           isDark={isDark}
         />
 
-        {/* INTERACTIVE GIFT BOX PROP beside Robot (in giftStory mode) */}
         {showGiftProp && (
           <g transform="translate(168, 180)">
             <ellipse
@@ -364,7 +332,6 @@ export function SoftCreateRobotCharacter({
                   : SPRING_BOUNCY
               }
             >
-              {/* Box Body with 2-tone shine */}
               <rect
                 x="-21"
                 y="-34"
@@ -399,7 +366,6 @@ export function SoftCreateRobotCharacter({
                 fill={RIG_PALETTE.gold}
               />
 
-              {/* Articulated Pop-Off Lid */}
               <motion.g
                 animate={
                   boxOpen
@@ -435,7 +401,6 @@ export function SoftCreateRobotCharacter({
                 />
               </motion.g>
 
-              {/* Surprise Sparkles bursting from box */}
               {beat === "openSurprise" && (
                 <motion.g
                   initial={{ opacity: 0, y: -25, scale: 0.3 }}
@@ -448,7 +413,6 @@ export function SoftCreateRobotCharacter({
                 </motion.g>
               )}
 
-              {/* Santa Hat rising smoothly out of the open gift box during pullHat! */}
               {hatFloatingOut && (
                 <motion.g
                   initial={{ x: 0, y: -32, scale: 0.45, rotate: -18 }}
@@ -462,13 +426,10 @@ export function SoftCreateRobotCharacter({
           </g>
         )}
 
-        {/* ROBOT ROOT BONE */}
         <g transform={`translate(${robotCenterX}, 182)`}>
           <motion.g animate={rootAnim} transition={rootTrans}>
-            {/* HOVERING THRUSTER BOOTS + ANIMATED CYAN-VIOLET PLASMA JETS */}
             {[-16, 16].map((bx, bi) => (
               <g key={bi} transform={`translate(${bx}, -20)`}>
-                {/* Animated plasma hover jet underneath each boot */}
                 {animate && (
                   <g transform="translate(0, 15)">
                     <motion.path
@@ -507,7 +468,7 @@ export function SoftCreateRobotCharacter({
                     />
                   </g>
                 )}
-                {/* Sleek 2-Tone Rounded Thruster Boot */}
+
                 <rect
                   x="-9.5"
                   y="0"
@@ -538,7 +499,6 @@ export function SoftCreateRobotCharacter({
               </g>
             ))}
 
-            {/* LEFT CAPSULE ARM */}
             <g transform="translate(-33, -72)">
               <motion.g
                 animate={leftArmAnim}
@@ -568,7 +528,7 @@ export function SoftCreateRobotCharacter({
                   rx="6.8"
                   fill={`url(#scRobotPurple-${uid})`}
                 />
-                {/* Gloss stripe on arm */}
+
                 <rect
                   x="-4.2"
                   y="5"
@@ -586,11 +546,16 @@ export function SoftCreateRobotCharacter({
                   stroke={RIG_PALETTE.snowStroke}
                   strokeWidth="1"
                 />
-                <circle cx="-2.2" cy="28.8" r="2.2" fill="#FFFFFF" opacity="0.85" />
+                <circle
+                  cx="-2.2"
+                  cy="28.8"
+                  r="2.2"
+                  fill="#FFFFFF"
+                  opacity="0.85"
+                />
               </motion.g>
             </g>
 
-            {/* RIGHT CAPSULE ARM */}
             <g transform="translate(33, -72)">
               <motion.g
                 animate={rightArmAnim}
@@ -636,11 +601,16 @@ export function SoftCreateRobotCharacter({
                   stroke={RIG_PALETTE.snowStroke}
                   strokeWidth="1"
                 />
-                <circle cx="-2.2" cy="28.8" r="2.2" fill="#FFFFFF" opacity="0.85" />
+                <circle
+                  cx="-2.2"
+                  cy="28.8"
+                  r="2.2"
+                  fill="#FFFFFF"
+                  opacity="0.85"
+                />
               </motion.g>
             </g>
 
-            {/* CHUNKY 2-TONE ROBOT TORSO WITH ILLUMINATED SOFTCREATE CIRCUIT CORE */}
             <g transform="translate(0, -56)">
               <rect
                 x="-31"
@@ -652,13 +622,13 @@ export function SoftCreateRobotCharacter({
                 stroke="#5B21B6"
                 strokeWidth="1.3"
               />
-              {/* Soft specular top-left bevel */}
+
               <path
                 d="M-24 -12 C-24 -21 -14 -23 -4 -23 L-16 -12 Z"
                 fill="#FFFFFF"
                 opacity="0.22"
               />
-              {/* Lower shadow rim */}
+
               <path
                 d="M-23 18 Q0 27 23 18"
                 fill="none"
@@ -668,7 +638,6 @@ export function SoftCreateRobotCharacter({
                 opacity="0.35"
               />
 
-              {/* Clean Chest Pearl Plate */}
               <rect
                 x="-21"
                 y="-15.5"
@@ -679,14 +648,16 @@ export function SoftCreateRobotCharacter({
                 stroke="#C4B5FD"
                 strokeWidth="1.1"
               />
-              {/* Pulsing SoftCreate Circuit Emblem Core! */}
+
               <motion.g
                 animate={
-                  animate
-                    ? { opacity: [0.85, 1, 0.85] }
-                    : { opacity: 1 }
+                  animate ? { opacity: [0.85, 1, 0.85] } : { opacity: 1 }
                 }
-                transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
+                transition={{
+                  duration: 2.0,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
               >
                 <g
                   transform="translate(-11, -11) scale(0.35)"
@@ -704,7 +675,6 @@ export function SoftCreateRobotCharacter({
                 </g>
               </motion.g>
 
-              {/* Crisp 2-Tone Festive Holiday Bowtie at Neck */}
               <path
                 d="M0 -24.5 L-10.5 -30.5 L-10.5 -18.5 Z"
                 fill={RIG_PALETTE.santaRed}
@@ -727,10 +697,8 @@ export function SoftCreateRobotCharacter({
               />
             </g>
 
-            {/* HEAD + GLOWING OLED VISOR + ANTENNA + PLUSH SANTA HAT */}
             <g transform="translate(0, -104)">
               <motion.g animate={headAnim} transition={SPRING_BOUNCY}>
-                {/* Glowing Antenna + Orbiting Sparkle Star */}
                 <g transform="translate(0, -34)">
                   <motion.g
                     animate={animate ? { rotate: [-7, 7, -7] } : { rotate: 0 }}
@@ -763,7 +731,6 @@ export function SoftCreateRobotCharacter({
                   </motion.g>
                 </g>
 
-                {/* Sleek 2-Tone Side Ear Pods with Glowing Cyan LED Strip */}
                 <rect
                   x="-37"
                   y="-21"
@@ -797,7 +764,6 @@ export function SoftCreateRobotCharacter({
                   fill="#38BDF8"
                 />
 
-                {/* Glossy White-Pearl Rounded Helmet */}
                 <rect
                   x="-32"
                   y="-35"
@@ -808,13 +774,12 @@ export function SoftCreateRobotCharacter({
                   stroke="#CBD5E1"
                   strokeWidth="1.3"
                 />
-                {/* Top Violet Crest Accent */}
+
                 <path
                   d="M-15 -35 H15 A6 6 0 0 1 15 -28.5 H-15 A6 6 0 0 1 -15 -35 Z"
                   fill={`url(#scRobotPurple-${uid})`}
                 />
 
-                {/* Metallic Rim + Obsidian OLED Glass Face Visor */}
                 <rect
                   x="-25.5"
                   y="-25.5"
@@ -834,20 +799,24 @@ export function SoftCreateRobotCharacter({
                   stroke="#4C1D95"
                   strokeWidth="1.1"
                 />
-                {/* Glossy Curved Glass Specular Reflection */}
+
                 <path
                   d="M-19 -21 Q-10 -22.5 -4 -20 L-19 -10 Z"
                   fill="#FFFFFF"
                   opacity="0.14"
                 />
-                <circle cx="17" cy="-18" r="2.2" fill="#FFFFFF" opacity="0.15" />
+                <circle
+                  cx="17"
+                  cy="-18"
+                  r="2.2"
+                  fill="#FFFFFF"
+                  opacity="0.15"
+                />
 
-                {/* ANIMATED GLOWING LED FACE WITH HOLO-CHEEKS */}
                 <motion.g
                   animate={{ x: ledGaze.x, y: ledGaze.y }}
                   transition={SPRING_SNAPPY}
                 >
-                  {/* Soft Holographic Rosy Cheeks on Visor */}
                   <ellipse
                     cx="-15.5"
                     cy="-4.5"
@@ -882,7 +851,6 @@ export function SoftCreateRobotCharacter({
                     </g>
                   ) : ledMood === "winkCheer" ? (
                     <g>
-                      {/* Left joyful arc wink + Right bright LED eye */}
                       <path
                         d="M-16 -10.5 Q-10.5 -17.5 -5 -10.5"
                         stroke="#38BDF8"
@@ -927,7 +895,6 @@ export function SoftCreateRobotCharacter({
                     </g>
                   ) : (
                     <g>
-                      {/* Blinking Glossy LED Pill Eyes */}
                       <motion.g
                         animate={{ scaleY: isBlinking ? 0.12 : 1 }}
                         transition={{ duration: 0.08 }}
@@ -967,7 +934,6 @@ export function SoftCreateRobotCharacter({
                   )}
                 </motion.g>
 
-                {/* "?" Curiosity Glint when spotting the gift */}
                 {isStory && beat === "spotGift" && (
                   <motion.text
                     x="28"
@@ -984,7 +950,6 @@ export function SoftCreateRobotCharacter({
                   </motion.text>
                 )}
 
-                {/* EQUIPPED PLUSH SANTA HAT (pivots cleanly at top of helmet y=-35, NEVER covering visor!) */}
                 {hatOnHead && (
                   <g transform="translate(0, -35)">
                     <motion.g
@@ -1025,7 +990,6 @@ export function SoftCreateRobotCharacter({
               </motion.g>
             </g>
 
-            {/* Holographic Celebration Sparkles around Robot */}
             {showSparkles && (
               <motion.g
                 initial={{ opacity: 0 }}
@@ -1057,12 +1021,11 @@ export function SoftCreateRobotCharacter({
 function SantaHatMini() {
   return (
     <g>
-      {/* Draped Back Tail */}
       <path
         d="M12 -14 C25 -17, 36 -4, 36 12 C30 13.5, 25 10.5, 23 4 C20 -3, 14 -5, 8 -5 Z"
         fill={RIG_PALETTE.santaRedDark}
       />
-      {/* Fluffy Pom-Pom with Specular Shine */}
+
       <circle
         cx="33"
         cy="13"
@@ -1072,7 +1035,7 @@ function SantaHatMini() {
         strokeWidth="0.95"
       />
       <circle cx="30.8" cy="10.8" r="2.3" fill="#FFFFFF" />
-      {/* Plush 2-Tone Main Hat Dome */}
+
       <path
         d="M-27 2 C-25 -21, -8 -29, 8 -26 C21 -23, 27 -10, 27 2 Z"
         fill={RIG_PALETTE.santaRed}
@@ -1082,7 +1045,7 @@ function SantaHatMini() {
         fill="#F87171"
         opacity="0.55"
       />
-      {/* Fluffy White Fur Trim */}
+
       <rect
         x="-31"
         y="-4"

@@ -7,11 +7,6 @@ import {
   TIER_BASE_FLAKES,
 } from "../utils/christmasPerformance";
 
-/**
- * Generates pre-rendered offscreen sprite canvases for ultra-fast 60fps snowfall
- * with rich visual variety (6-arm dendrite crystals, geometric stars, soft bokeh,
- * ice diamonds, and subtle phase-specific accent motes).
- */
 function buildSnowSprites(isDark, snowMood) {
   const sprites = [];
 
@@ -37,7 +32,6 @@ function buildSnowSprites(isDark, snowMood) {
     ? "rgba(196, 181, 253, 0.88)"
     : "rgba(109, 78, 198, 0.72)";
 
-  // 0: Detailed 6-arm crystalline dendrite snowflake
   sprites.push(
     createSprite(48, (ctx, r) => {
       const arm = r * 0.78;
@@ -50,12 +44,12 @@ function buildSnowSprites(isDark, snowMood) {
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(0, -arm);
-        // Outer chevron branch
+
         ctx.moveTo(0, -arm * 0.64);
         ctx.lineTo(-arm * 0.24, -arm * 0.82);
         ctx.moveTo(0, -arm * 0.64);
         ctx.lineTo(arm * 0.24, -arm * 0.82);
-        // Inner chevron branch
+
         ctx.moveTo(0, -arm * 0.36);
         ctx.lineTo(-arm * 0.2, -arm * 0.5);
         ctx.moveTo(0, -arm * 0.36);
@@ -70,7 +64,6 @@ function buildSnowSprites(isDark, snowMood) {
     }),
   );
 
-  // 1: Geometric 6-point winter frost star
   sprites.push(
     createSprite(40, (ctx, r) => {
       const outer = r * 0.74;
@@ -97,7 +90,6 @@ function buildSnowSprites(isDark, snowMood) {
     }),
   );
 
-  // 2: Soft radial snow-bokeh orb (atmospheric depth)
   sprites.push(
     createSprite(36, (ctx, r) => {
       const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.85);
@@ -118,7 +110,6 @@ function buildSnowSprites(isDark, snowMood) {
     }),
   );
 
-  // 3: Crisp 4-point glacial ice sparkle
   sprites.push(
     createSprite(32, (ctx, r) => {
       const outer = r * 0.78;
@@ -142,11 +133,9 @@ function buildSnowSprites(isDark, snowMood) {
     }),
   );
 
-  // 4: Phase-aware expressive ambient sprite so Colombia date changes are unmistakable
   sprites.push(
     createSprite(44, (ctx, r) => {
       if (snowMood === "velitas") {
-        // Warm glowing Colombian candle flame bokeh orb
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.92);
         grad.addColorStop(0, "rgba(255, 251, 235, 1)");
         grad.addColorStop(0.28, "rgba(253, 224, 71, 0.92)");
@@ -160,7 +149,6 @@ function buildSnowSprites(isDark, snowMood) {
         ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
         ctx.fill();
       } else if (snowMood === "warm" || snowMood === "magical") {
-        // Novenas & Nochebuena warm golden starlight glow
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.85);
         grad.addColorStop(0, "rgba(254, 249, 195, 0.98)");
         grad.addColorStop(
@@ -187,7 +175,6 @@ function buildSnowSprites(isDark, snowMood) {
         ctx.fillStyle = isDark ? "#FEF08A" : "#D97706";
         ctx.fill();
       } else if (snowMood === "sparkle" || snowMood === "starlight") {
-        // Fin de Año, Año Nuevo & Reyes Magos radiant golden-violet star
         const outer = r * 0.84;
         const inner = r * 0.2;
         ctx.beginPath();
@@ -214,7 +201,6 @@ function buildSnowSprites(isDark, snowMood) {
         ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
         ctx.fill();
       } else if (snowMood === "playful") {
-        // Día de los Inocentes joyful confetti diamond
         ctx.rotate(Math.PI / 6);
         ctx.fillStyle = isDark ? "#F472B6" : "#EC4899";
         ctx.beginPath();
@@ -225,7 +211,6 @@ function buildSnowSprites(isDark, snowMood) {
         ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2);
         ctx.fill();
       } else if (snowMood === "festive") {
-        // Navidad emerald + gold holiday twinkle
         const outer = r * 0.72;
         const inner = r * 0.24;
         ctx.beginPath();
@@ -243,7 +228,6 @@ function buildSnowSprites(isDark, snowMood) {
           : "rgba(16, 185, 129, 0.78)";
         ctx.fill();
       } else {
-        // Subtle icy-lavender crystal dot
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.75);
         grad.addColorStop(
           0,
@@ -282,11 +266,9 @@ function createFlake(
   snowMood = "crisp",
   isDark = true,
 ) {
-  // 3 parallax planes: 0 = far, 1 = mid, 2 = near
   const roll = Math.random();
   const depth = roll < 0.45 ? 0 : roll < 0.82 ? 1 : 2;
 
-  // On special Colombian celebration dates, boost the share of phase-signature particles
   const specialPhaseBoost =
     snowMood === "velitas" ||
     snowMood === "sparkle" ||
@@ -295,29 +277,17 @@ function createFlake(
     snowMood === "magical";
 
   const spriteRoll = Math.random();
-  let spriteIndex = 2; // bokeh
+  let spriteIndex = 2;
   if (specialPhaseBoost && spriteRoll > 0.56) {
     spriteIndex = 4;
   } else if (depth === 0) {
     spriteIndex = spriteRoll < 0.62 ? 2 : spriteRoll < 0.85 ? 3 : 4;
   } else if (depth === 1) {
     spriteIndex =
-      spriteRoll < 0.44
-        ? 0
-        : spriteRoll < 0.72
-          ? 1
-          : spriteRoll < 0.88
-            ? 2
-            : 4;
+      spriteRoll < 0.44 ? 0 : spriteRoll < 0.72 ? 1 : spriteRoll < 0.88 ? 2 : 4;
   } else {
     spriteIndex =
-      spriteRoll < 0.48
-        ? 0
-        : spriteRoll < 0.76
-          ? 2
-          : spriteRoll < 0.9
-            ? 1
-            : 4;
+      spriteRoll < 0.48 ? 0 : spriteRoll < 0.76 ? 2 : spriteRoll < 0.9 ? 1 : 4;
   }
 
   const sizeRanges = [
@@ -365,13 +335,6 @@ function createFlake(
   };
 }
 
-/**
- * Multi-layer Canvas 2D winter snowfall.
- * - GPU-friendly sprite batching
- * - Pauses automatically on hidden tab & respects prefers-reduced-motion
- * - Balanced delicate visibility across the entire system in both Light and Dark themes
- * - Strictly pointer-events: none
- */
 export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
   const canvasRef = useRef(null);
   const location = useLocation();
@@ -435,7 +398,6 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
     const renderFrame = (elapsedSec, dt) => {
       ctx.clearRect(0, 0, width, height);
 
-      // Gentle dynamic winter breeze with occasional soft gusts
       const windGust =
         Math.sin(elapsedSec * 0.22) * 14 +
         Math.sin(elapsedSec * 0.57 + 1.3) * 8 +
@@ -470,11 +432,10 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
 
         const twinkle =
           0.78 + 0.22 * Math.sin(elapsedSec * f.twinkleSpeed + f.twinklePhase);
-        // Smooth fade-in near top & fade-out near bottom edge
+
         const topFade = Math.min(1, Math.max(0, (f.y + 20) / 70));
         const bottomFade = Math.min(1, Math.max(0, (height - f.y + 10) / 80));
 
-        // Gentle softening over the center reading band so content stays calm and legible
         let safeZoneFactor = 1;
         if (!isLoginZone) {
           const normX = f.x / Math.max(1, width);
@@ -511,7 +472,6 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
       }
     };
 
-    // If reduced-motion or tab hidden, paint a single serene static frame and stop RAF
     if (!shouldAnimate) {
       if (reducedMotion) {
         renderFrame(0, 0);
@@ -524,7 +484,6 @@ export function ChristmasSnow({ zIndexOverride, intensityOverride }) {
     const startTs = lastTs;
 
     const loop = (ts) => {
-      // Clamp dt to prevent huge jumps after wakeup
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
       const elapsedSec = (ts - startTs) / 1000;

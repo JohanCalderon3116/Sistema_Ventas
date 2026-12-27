@@ -45,49 +45,51 @@ export function RegistrarAlmacen() {
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>
-                {accionAlmacen == "Editar"
-                  ? "Editar almacen"
-                  : "Registrar nuevo almacen"}
-              </h1>
-            </section>
+            <div className="headers">
+              <section>
+                <h1>
+                  {accionAlmacen == "Editar"
+                    ? "Editar almacen"
+                    : "Registrar nuevo almacen"}
+                </h1>
+              </section>
 
-            <section>
-              <BtnClose funcion={() => setStateAlmacen(false)} />
-            </section>
+              <section>
+                <BtnClose funcion={() => setStateAlmacen(false)} />
+              </section>
+            </div>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={
+                        accionAlmacen === "Editar"
+                          ? almacenSelelctItem?.nombre
+                          : ""
+                      }
+                      type="text"
+                      placeholder="nombre"
+                      {...register("nombre", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">Almacen</label>
+                    {errors.nombre?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <Btn1
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
           </div>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={
-                      accionAlmacen === "Editar"
-                        ? almacenSelelctItem?.nombre
-                        : ""
-                    }
-                    type="text"
-                    placeholder="nombre"
-                    {...register("nombre", {
-                      required: true,
-                    })}
-                  />
-                  <label className="form__label">Almacen</label>
-                  {errors.nombre?.type === "required" && <p>Campo requerido</p>}
-                </InputText>
-              </article>
-              <Btn1
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
-              />
-            </section>
-          </form>
-        </div>
         </ModalChristmasCardShell>
       )}
     </Container>

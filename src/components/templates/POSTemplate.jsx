@@ -26,13 +26,16 @@ import { useMostrarAlmacenesXSucursalQueryStack } from "../../tanstack/Almacenes
 import { useMostrarStockAlmacenesyProductoQueryStack } from "../../tanstack/StockStack";
 import { useMostrarImpresorasXCajaQueryStack } from "../../tanstack/ImpresorasStack";
 import { PantallaAbonoCredito } from "../organismos/POSDesing/CajaDesing/PantallaAbonoCredito";
+import { PantallaAnticipos } from "../organismos/POSDesing/CajaDesing/PantallaAnticipos";
 import { PantallaMuestraValoresVenta } from "../organismos/POSDesing/PantallaMuestraValoresVenta";
+import { useAnticiposStore } from "../../store/AnticiposStore";
 
 export const POSTemplate = () => {
   const [vistaMovil, setVistaMovil] = useState("catalogo");
   const { statePantallaCobro } = useVentasStore();
   const { stateIngresoSalida, stateCierreCaja } = useCierreCajaStore();
   const { stateIngresoCredito } = useMovimientosCreditosStore();
+  const { statePantallaAnticipos } = useAnticiposStore();
   const { stateModal } = useStockStore();
   const { detalleventa } = useDetalleVentasStore();
   const cantidadItemsVenta = detalleventa?.length || 0;
@@ -83,6 +86,7 @@ export const POSTemplate = () => {
         <FooterPos />
         <MenuFlotante />
         {stateIngresoSalida && <PantallaIngresoSalidaDinero />}
+        {statePantallaAnticipos && <PantallaAnticipos />}
         {stateIngresoCredito && <PantallaAbonoCredito />}
         {stateCierreCaja && <PantallaCierreCaja />}
       </Container>

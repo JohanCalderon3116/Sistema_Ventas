@@ -5,12 +5,6 @@ import { useChristmas } from "../context/ChristmasContext";
 import { getNextChristmasCountdown } from "../config/christmasCalendar";
 import { SPRING_SNAPPY } from "../characters/rig/motionPhysics";
 
-/**
- * 5-Tier Dynamic Urgency Color & Animation Escalation:
- * calm (>4d) -> approaching (2-4d) -> soon (24-48h) -> imminent (6-24h) -> critical (<6h)
- * Keeps SoftCreate neutral white/dark surfaces intact while shifting accents,
- * glowing halos, shimmer progress bar, and clock motion tempo smoothly.
- */
 const URGENCY_PALETTES = {
   calm: {
     badge: "Próxima fecha",
@@ -84,10 +78,6 @@ function pad2(n) {
   return String(Math.max(0, n)).padStart(2, "0");
 }
 
-/**
- * Charming Duolingo-style animated holiday alarm clock whose bell chime speed
- * and aura energy escalate as the next Colombian calendar milestone nears.
- */
 function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
   const isUrgent = urgency === "imminent" || urgency === "critical";
   const secAngle = (seconds % 60) * 6;
@@ -100,7 +90,6 @@ function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
         height="38"
         style={{ overflow: "visible", display: "block" }}
       >
-        {/* Expanding Urgency Aura Ring */}
         {animate && (
           <motion.circle
             cx="23"
@@ -143,7 +132,6 @@ function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
               ease: "easeInOut",
             }}
           >
-            {/* Twin Festive Alarm Bells */}
             <circle
               cx="-11"
               cy="-13"
@@ -160,7 +148,7 @@ function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
               stroke={palette.primary}
               strokeWidth="1.2"
             />
-            {/* Top Handle Arch */}
+
             <path
               d="M-6 -16 Q0 -21 6 -16"
               fill="none"
@@ -168,7 +156,7 @@ function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
               strokeWidth="2.4"
               strokeLinecap="round"
             />
-            {/* Little Feet */}
+
             <line
               x1="-9"
               y1="12"
@@ -187,26 +175,21 @@ function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
               strokeWidth="2.8"
               strokeLinecap="round"
             />
-            {/* Outer Glossy Clock Case */}
-            <circle
-              cx="0"
-              cy="0"
-              r="14.5"
-              fill={palette.primary}
-            />
-            {/* Crisp Clock Dial Face */}
+
+            <circle cx="0" cy="0" r="14.5" fill={palette.primary} />
+
             <circle
               cx="0"
               cy="0"
               r="11.2"
               fill={isDark ? "#14141B" : "#FFFFFF"}
             />
-            {/* Hour Markers */}
+
             <circle cx="0" cy="-8.2" r="1.2" fill={palette.primary} />
             <circle cx="8.2" cy="0" r="1.1" fill={palette.secondary} />
             <circle cx="0" cy="8.2" r="1.1" fill={palette.secondary} />
             <circle cx="-8.2" cy="0" r="1.1" fill={palette.secondary} />
-            {/* Fixed Minute Hand */}
+
             <line
               x1="0"
               y1="0"
@@ -216,7 +199,7 @@ function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
               strokeWidth="2.1"
               strokeLinecap="round"
             />
-            {/* Live Ticking Second Hand */}
+
             <g transform={`rotate(${secAngle})`}>
               <line
                 x1="0"
@@ -228,12 +211,11 @@ function HolidayClockEmblem({ palette, urgency, animate, isDark, seconds }) {
                 strokeLinecap="round"
               />
             </g>
-            {/* Center Pin */}
+
             <circle cx="0" cy="0" r="2.2" fill={palette.secondary} />
           </motion.g>
         </g>
 
-        {/* Floating Urgency Sparkle Star */}
         {animate && (
           <motion.path
             d="M40 5 L41.4 8.2 L44.6 9.6 L41.4 11 L40 14.2 L38.6 11 L35.4 9.6 L38.6 8.2 Z"
@@ -322,13 +304,6 @@ function FlipDigitTile({
   );
 }
 
-/**
- * Live animated countdown widget for the SoftCreate POS Home page.
- * Counts down in America/Bogota time to the exact next date transition in the
- * Colombia Christmas 2026 calendar, smoothly shifting colors and motion energy
- * as the milestone approaches (calm violet -> emerald -> amber -> crimson).
- * Strictly pointer-events: none; auto-pauses when tab is hidden; 0% footprint off-season.
- */
 export function HomeChristmasCountdown() {
   const { calendar, isChristmasActive, shouldAnimate, isPageVisible, isDark } =
     useChristmas();
@@ -386,7 +361,9 @@ export function HomeChristmasCountdown() {
             </UrgencyRow>
             <TargetTitle $isDark={isDark}>
               <span className="prefix">Falta para</span>{" "}
-              <strong style={{ color: isDark ? palette.textDark : palette.textLight }}>
+              <strong
+                style={{ color: isDark ? palette.textDark : palette.textLight }}
+              >
                 {info.target.label}
               </strong>
             </TargetTitle>
@@ -448,7 +425,6 @@ export function HomeChristmasCountdown() {
         </TilesRow>
       </TopRow>
 
-      {/* Luminous Urgency-Gradient Progress Track */}
       <ProgressWrap>
         <ProgressTrack $isDark={isDark}>
           <ProgressFill
@@ -504,7 +480,9 @@ const CountdownCard = styled.div`
   pointer-events: none;
   user-select: none;
   flex-shrink: 0;
-  transition: border-color 0.6s ease, box-shadow 0.6s ease;
+  transition:
+    border-color 0.6s ease,
+    box-shadow 0.6s ease;
 
   ${({ $animate, $isUrgent, $pulseSec }) =>
     $animate &&
@@ -649,7 +627,9 @@ const DigitBox = styled.div`
       : $isDark
         ? "inset 0 1px 0 rgba(255,255,255,0.06)"
         : "0 2px 6px rgba(15,23,42,0.05)"};
-  transition: border-color 0.5s ease, box-shadow 0.5s ease;
+  transition:
+    border-color 0.5s ease,
+    box-shadow 0.5s ease;
 
   @media (max-width: 420px) {
     width: 34px;
@@ -740,7 +720,9 @@ const ProgressFill = styled.div`
   background: ${({ $gradient }) => $gradient};
   background-size: 200% 100%;
   box-shadow: 0 0 10px ${({ $glow }) => $glow};
-  transition: width 0.8s ease, background 0.6s ease;
+  transition:
+    width 0.8s ease,
+    background 0.6s ease;
 
   ${({ $animate }) =>
     $animate &&

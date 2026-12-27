@@ -49,7 +49,6 @@ export const SelectList = ({
   );
 };
 
-// Estilos usando Styled Components
 const DropdownContainer = styled.div`
   position: relative;
   width: ${(props) => props.$width};
@@ -84,11 +83,9 @@ const DropdownList = styled.div`
   max-height: 150px;
   overflow-y: auto;
   z-index: 1000;
-
-  // Evita que se adapte al tamaño del header
-  min-width: 200px; /* Ancho mínimo */
-  width: max-content; /* Ancho según el contenido */
-  max-width: 300px; /* Ancho máximo */
+  min-width: 100%;
+  width: max-content;
+  max-width: 100%;
 `;
 
 const DropdownItem = styled.div`

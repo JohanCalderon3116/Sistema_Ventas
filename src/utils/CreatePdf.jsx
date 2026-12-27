@@ -1,7 +1,8 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import "pdfmake/build/vfs_fonts";
 import printJS from "print-js";
-const ALTO_MAXIMO_HOJA_TERMICA = 595.28; // 210 mm en puntos PDF (estándar por defecto POS-80C)
+
+const ALTO_MAXIMO_HOJA_TERMICA = 595.28;
 
 const clonarNodoPdf = (valor) => {
   if (Array.isArray(valor)) {
@@ -59,9 +60,6 @@ const createPdf = async (props, output = "print") => {
         content,
       };
 
-      // Si el alto es "auto" y el ticket supera los 210 mm (595.28 pt) del perfil por defecto de la impresora,
-      // se pagina automáticamente en bloques de 210 mm para que la impresora térmica imprima todo el rollo
-      // continuo sin cortar el final ni obligar al usuario a cambiar dimensiones manualmente.
       if (
         pageSize &&
         typeof pageSize === "object" &&
@@ -92,7 +90,6 @@ const createPdf = async (props, output = "print") => {
         });
         return;
       } else if (output === "print") {
-        //Enviar a impresion directa
         const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition);
         pdfMakeCreatePdf.getBase64((data) => {
           printJS({

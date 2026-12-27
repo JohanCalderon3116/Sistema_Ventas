@@ -7,6 +7,7 @@ import { BtnClose } from "../../ui/buttons/BtnClose";
 import { Toaster } from "sonner";
 import { BeatLoader } from "react-spinners";
 import { useInsertarSucursalesMutationStack } from "../../../tanstack/SucursalesStack";
+
 export function RegistrarSucursal() {
   const { accion, sucursalesItemSelect, setStateSucursal } =
     useSucursalesStore();
@@ -37,63 +38,65 @@ export function RegistrarSucursal() {
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>
-                {accion == "Editar"
-                  ? "Editar sucursal"
-                  : "Registrar nueva sucursal"}
-              </h1>
-            </section>
-            <section>
-              <BtnClose funcion={() => setStateSucursal(false)} />
-            </section>
+            <div className="headers">
+              <section>
+                <h1>
+                  {accion == "Editar"
+                    ? "Editar sucursal"
+                    : "Registrar nueva sucursal"}
+                </h1>
+              </section>
+              <section>
+                <BtnClose funcion={() => setStateSucursal(false)} />
+              </section>
+            </div>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={sucursalesItemSelect?.nombre}
+                      type="text"
+                      placeholder="Sucursal"
+                      {...register("nombre", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">Sucursal</label>
+                    {errors.nombre?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={
+                        accion === "Editar"
+                          ? sucursalesItemSelect?.direccion_fiscal
+                          : ""
+                      }
+                      type="text"
+                      placeholder="Direccion fiscal"
+                      {...register("direccion_fiscal", { required: true })}
+                    />
+                    <label className="form__label">Dirección</label>
+                    {errors.direccion_fiscal?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <Btn1
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
           </div>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={sucursalesItemSelect?.nombre}
-                    type="text"
-                    placeholder="Sucursal"
-                    {...register("nombre", {
-                      required: true,
-                    })}
-                  />
-                  <label className="form__label">Sucursal</label>
-                  {errors.nombre?.type === "required" && <p>Campo requerido</p>}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={
-                      accion === "Editar"
-                        ? sucursalesItemSelect?.direccion_fiscal
-                        : ""
-                    }
-                    type="text"
-                    placeholder="Direccion fiscal"
-                    {...register("direccion_fiscal", { required: true })}
-                  />
-                  <label className="form__label">Dirección</label>
-                  {errors.direccion_fiscal?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <Btn1
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
-              />
-            </section>
-          </form>
-        </div>
         </ModalChristmasCardShell>
       )}
     </Container>

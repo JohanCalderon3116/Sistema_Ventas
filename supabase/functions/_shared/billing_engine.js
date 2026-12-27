@@ -1,12 +1,6 @@
-// =============================================================================
-// Motor de Facturación SoftCreate POS (20-a-20, Índice de Consumo 0-100%,
-// Piso $100.000 - Techo $250.000 COP, Planes Mensual/Trimestral/Semestral/Anual)
-// Compatible con Deno (Supabase Edge Functions) y Node.js (pruebas automatizadas).
-// =============================================================================
-
 export const MIN_TARIFA_COP = 100000;
 export const MAX_TARIFA_COP = 250000;
-export const RANGO_TARIFA_COP = MAX_TARIFA_COP - MIN_TARIFA_COP; // 150.000 COP
+export const RANGO_TARIFA_COP = MAX_TARIFA_COP - MIN_TARIFA_COP;
 export const DIAS_MES_GRATIS = 30;
 export const NEQUI_DESTINO_DEFAULT = "3116025328";
 export const TELEFONO_VERONICA_DEFAULT = "3163511784";
@@ -130,9 +124,7 @@ export function formatCOP(value) {
   const num = Math.round(Number(value) || 0);
   const isNegative = num < 0;
   const absNum = Math.abs(num);
-  const withThousands = absNum
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const withThousands = absNum.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${isNegative ? "- " : ""}$ ${withThousands}`;
 }
 
@@ -210,19 +202,10 @@ function formatYmd(year, month, day) {
 function shiftYearMonth(year, month, deltaMonths) {
   const idx = year * 12 + (month - 1) + deltaMonths;
   const newYear = Math.floor(idx / 12);
-  const newMonth = ((idx % 12) + 12) % 12 + 1;
+  const newMonth = (((idx % 12) + 12) % 12) + 1;
   return { year: newYear, month: newMonth };
 }
 
-/**
- * Calcula la ventana del ciclo de facturación 20-a-20 en zona horaria Colombia (UTC-5):
- * - Corte el día 20 de cada mes: cuenta actividad desde el día 21 del mes anterior
- *   (00:00:00 COT) hasta el día 20 del mes actual (23:59:59 COT).
- * - Desde el día 21 ya cuenta para el NUEVO mes (siguiente ciclo).
- * - Días 25 y 28: reenvía la misma factura del corte día 20 si aún está pendiente.
- * - Día 2 del mes siguiente: alerta de suspensión para el día 3 si la factura del
- *   corte día 20 anterior sigue pendiente.
- */
 export function calcularVentanaCiclo20a20(fecha = new Date()) {
   const co = obtenerFechaColombia(fecha);
   let corteYear = co.year;
@@ -241,7 +224,6 @@ export function calcularVentanaCiclo20a20(fecha = new Date()) {
     corteYear = prev.year;
     corteMonth = prev.month;
   } else if (co.day < 20) {
-    // Entre día 1 y 19 el último corte cerrado fue el 20 del mes anterior
     const prev = shiftYearMonth(co.year, co.month, -1);
     corteYear = prev.year;
     corteMonth = prev.month;
@@ -253,15 +235,22 @@ export function calcularVentanaCiclo20a20(fecha = new Date()) {
   const periodoInicio = formatYmd(inicioMes.year, inicioMes.month, 21);
   const periodoFin = formatYmd(corteYear, corteMonth, 20);
   const fechaVencimiento = formatYmd(vencMes.year, vencMes.month, 1);
-  // El corte del día 20 cobra el mes anterior (ej. 21 Nov - 20 Dic => Noviembre 2026 -> clave '2026-11')
-  const periodoClave = `${inicioMes.year}-${String(inicioMes.month).padStart(2, "0")}`;
-  const mesFacturadoNombre = nombreMesFacturado(inicioMes.year, inicioMes.month);
 
-  // Ciclo en curso (desde el 21 en adelante ya cuenta para el nuevo mes con el algoritmo nuevo)
-  const enCursoFinMes = co.day >= 21
-    ? shiftYearMonth(co.year, co.month, 1)
-    : { year: co.year, month: co.month };
-  const enCursoInicioMes = shiftYearMonth(enCursoFinMes.year, enCursoFinMes.month, -1);
+  const periodoClave = `${inicioMes.year}-${String(inicioMes.month).padStart(2, "0")}`;
+  const mesFacturadoNombre = nombreMesFacturado(
+    inicioMes.year,
+    inicioMes.month,
+  );
+
+  const enCursoFinMes =
+    co.day >= 21
+      ? shiftYearMonth(co.year, co.month, 1)
+      : { year: co.year, month: co.month };
+  const enCursoInicioMes = shiftYearMonth(
+    enCursoFinMes.year,
+    enCursoFinMes.month,
+    -1,
+  );
 
   return {
     fechaHoyColombia: co.fechaStr,
@@ -276,8 +265,15 @@ export function calcularVentanaCiclo20a20(fecha = new Date()) {
     periodoFinIso: `${periodoFin}T23:59:59-05:00`,
     cicloEnCurso: {
       periodoClave: `${enCursoInicioMes.year}-${String(enCursoInicioMes.month).padStart(2, "0")}`,
-      mesFacturadoNombre: nombreMesFacturado(enCursoInicioMes.year, enCursoInicioMes.month),
-      periodoInicio: formatYmd(enCursoInicioMes.year, enCursoInicioMes.month, 21),
+      mesFacturadoNombre: nombreMesFacturado(
+        enCursoInicioMes.year,
+        enCursoInicioMes.month,
+      ),
+      periodoInicio: formatYmd(
+        enCursoInicioMes.year,
+        enCursoInicioMes.month,
+        21,
+      ),
       periodoFin: formatYmd(enCursoFinMes.year, enCursoFinMes.month, 20),
     },
   };
@@ -296,11 +292,6 @@ export function fechaPerteneceAlCiclo(rawFecha, periodoInicio, periodoFin) {
   return co.fechaStr >= periodoInicio && co.fechaStr <= periodoFin;
 }
 
-/**
- * Calcula el Índice de Consumo I (0% a 100%) y la tarifa mensual ($100.000 a $250.000 COP)
- * siguiendo exactamente la fórmula de las imágenes:
- *   Total = 100.000 + (150.000 * I), redondeado a miles.
- */
 export function calcularIndiceConsumoYTarifa({
   ventasMes = 0,
   cierresMes = 0,
@@ -316,10 +307,19 @@ export function calcularIndiceConsumoYTarifa({
   const almTot = Math.max(1, Number(almacenesTotal) || 1);
   const usrTot = Math.max(1, Number(usuariosTotal) || 1);
 
-  const sucExtra = Math.max(0, sucTot - INDICADORES_CONSUMO.sucursales.baseIncluida);
+  const sucExtra = Math.max(
+    0,
+    sucTot - INDICADORES_CONSUMO.sucursales.baseIncluida,
+  );
   const cajExtra = Math.max(0, cajTot - INDICADORES_CONSUMO.cajas.baseIncluida);
-  const almExtra = Math.max(0, almTot - INDICADORES_CONSUMO.almacenes.baseIncluida);
-  const usrExtra = Math.max(0, usrTot - INDICADORES_CONSUMO.usuarios.baseIncluida);
+  const almExtra = Math.max(
+    0,
+    almTot - INDICADORES_CONSUMO.almacenes.baseIncluida,
+  );
+  const usrExtra = Math.max(
+    0,
+    usrTot - INDICADORES_CONSUMO.usuarios.baseIncluida,
+  );
 
   const detalleIndicadores = [
     {
@@ -443,18 +443,14 @@ export function normalizarPlanKey(raw) {
   return null;
 }
 
-/**
- * Calcula cotización exacta de un plan sobre la tarifa mensual M:
- * - Mensual: M
- * - Trimestral (-5%): M * 3 * 0.95
- * - Semestral (-10%): M * 6 * 0.90
- * - Anual (-16,7%): M * 10
- */
 export function calcularCotizacionPlan(tarifaMensualM, planKey = "mensual") {
   const plan = PLANES_SUSCRIPCION[planKey] || PLANES_SUSCRIPCION.mensual;
   const m = Math.min(
     MAX_TARIFA_COP,
-    Math.max(MIN_TARIFA_COP, Math.round(Number(tarifaMensualM) || MIN_TARIFA_COP)),
+    Math.max(
+      MIN_TARIFA_COP,
+      Math.round(Number(tarifaMensualM) || MIN_TARIFA_COP),
+    ),
   );
   const subtotalSinDescuento = m * plan.meses;
   const totalCop = plan.calcularTotal(m);
@@ -485,17 +481,16 @@ export function calcularTodasLasCotizaciones(tarifaMensualM) {
   };
 }
 
-/**
- * Calcula la fecha hasta la cual queda cubierta una empresa al pagar un plan
- * (mensual=1, trimestral=3, semestral=6, anual=12 meses) y su próximo corte día 20.
- */
-export function calcularCoberturaPlan(fechaBase = new Date(), planKey = "mensual") {
+export function calcularCoberturaPlan(
+  fechaBase = new Date(),
+  planKey = "mensual",
+) {
   const plan = PLANES_SUSCRIPCION[planKey] || PLANES_SUSCRIPCION.mensual;
   const co = obtenerFechaColombia(fechaBase);
   const target = shiftYearMonth(co.year, co.month, plan.meses);
-  // Si el pago cubre N meses, el próximo corte será el día 20 del mes destino
+
   const proximoCorte = formatYmd(target.year, target.month, 20);
-  // pagado_hasta cubre hasta el día 19 del mes del próximo corte (para que el día 20 ya genere nueva factura)
+
   const pagadoHasta = formatYmd(target.year, target.month, 19);
   return {
     planKey: plan.key,
@@ -508,12 +503,12 @@ export function calcularCoberturaPlan(fechaBase = new Date(), planKey = "mensual
 export function estaCubiertaPorPlanPrepagado(suscripcion, fechaCorteStr) {
   if (!suscripcion?.pagado_hasta) return false;
   if (suscripcion.plan_actual === "mensual") return false;
-  return String(suscripcion.pagado_hasta).slice(0, 10) >= String(fechaCorteStr).slice(0, 10);
+  return (
+    String(suscripcion.pagado_hasta).slice(0, 10) >=
+    String(fechaCorteStr).slice(0, 10)
+  );
 }
 
-/**
- * Calcula métricas y facturación de todas las empresas para el ciclo 20-a-20.
- */
 export function calcularFacturacionEmpresasCiclo({
   empresasRaw = [],
   ventasAll = [],
@@ -554,7 +549,6 @@ export function calcularFacturacionEmpresasCiclo({
       ),
     );
 
-    // Contar usuarios únicos asignados a las sucursales de la empresa
     const userIds = new Set();
     let telefonoRespaldo = "";
     for (const s of sucursalesEmp) {
@@ -570,10 +564,11 @@ export function calcularFacturacionEmpresasCiclo({
       }
     }
 
-    // Determinar fecha de creación más antigua confiable
     const fechasCandidatas = [];
     if (susc?.fecha_inicio_servicio) {
-      const t = new Date(`${susc.fecha_inicio_servicio}T00:00:00-05:00`).getTime();
+      const t = new Date(
+        `${susc.fecha_inicio_servicio}T00:00:00-05:00`,
+      ).getTime();
       if (!isNaN(t)) fechasCandidatas.push(t);
     }
     for (const c of cajasEmp) {
@@ -635,7 +630,9 @@ export function calcularFacturacionEmpresasCiclo({
 
     const descuentoMesGratis = esMesGratis ? calculo.tarifaMensualCop : 0;
     const totalAPagar = esMesGratis ? 0 : cotizacion.totalCop;
-    const descuentoCop = esMesGratis ? descuentoMesGratis : cotizacion.descuentoCop;
+    const descuentoCop = esMesGratis
+      ? descuentoMesGratis
+      : cotizacion.descuentoCop;
     const descuentoPct = esMesGratis ? 100 : cotizacion.descuentoPct;
 
     const telefonoEmpresa = normalizarTelefonoColombia(emp.telefono_celular);
@@ -649,7 +646,9 @@ export function calcularFacturacionEmpresasCiclo({
       tieneTelefonoEmpresa: Boolean(telefonoEmpresa),
       id_fiscal: emp.id_fiscal || "Consumidor Final",
       fechaCreacionIso: obtenerFechaColombia(fechaCreacionDate).fechaStr,
-      fechaCreacionStr: formatDateOnly(obtenerFechaColombia(fechaCreacionDate).fechaStr),
+      fechaCreacionStr: formatDateOnly(
+        obtenerFechaColombia(fechaCreacionDate).fechaStr,
+      ),
       diasAntiguedad,
       esMesGratis,
       planActual,
@@ -691,17 +690,19 @@ export function calcularFacturacionEmpresasCiclo({
   });
 }
 
-/**
- * Explica de forma 100% transparente el costo de una factura (Punto 1.2).
- */
 export function explicarDesgloseTransparente(factura, nombreEmpresa = "") {
   const d = factura?.desglose_json || factura?.desglose || {};
   const indicadores = Array.isArray(d.indicadores) ? d.indicadores : [];
   const pIni = formatDateOnly(factura?.periodo_inicio || d.periodoInicio);
   const pFin = formatDateOnly(factura?.periodo_fin || d.periodoFin);
   const mesFacturado =
-    factura?.mes_facturado || d.mesFacturadoNombre || factura?.periodo_clave || "Período actual";
-  const tarifaM = Number(factura?.tarifa_mensual_cop ?? d.tarifaMensualCop ?? 100000);
+    factura?.mes_facturado ||
+    d.mesFacturadoNombre ||
+    factura?.periodo_clave ||
+    "Período actual";
+  const tarifaM = Number(
+    factura?.tarifa_mensual_cop ?? d.tarifaMensualCop ?? 100000,
+  );
   const indicePct = d.indicePct ?? 0;
   const planKey = factura?.plan || "mensual";
   const planInfo = PLANES_SUSCRIPCION[planKey] || PLANES_SUSCRIPCION.mensual;
@@ -736,9 +737,10 @@ export function explicarDesgloseTransparente(factura, nombreEmpresa = "") {
   ];
 
   for (const ind of indicadores) {
-    const detalleBase = ind.baseIncluida > 0
-      ? `${ind.valorTotal} en total (${ind.baseIncluida} base + ${ind.valorMedido} extra de ${ind.estandar})`
-      : `${ind.valorMedido} de ${ind.estandar}`;
+    const detalleBase =
+      ind.baseIncluida > 0
+        ? `${ind.valorTotal} en total (${ind.baseIncluida} base + ${ind.valorMedido} extra de ${ind.estandar})`
+        : `${ind.valorMedido} de ${ind.estandar}`;
     lineas.push(
       `• ${ind.label} (peso ${ind.pesoPct}%): ${detalleBase} → ${ind.porcentajeEstandar}% del estándar → aporta ${ind.aporteIndicePct}%`,
     );
@@ -778,13 +780,17 @@ export function construirMensajeWhatsappFacturacion({
   const pFin = formatDateOnly(emp.periodoFin);
   const mesFacturado =
     emp.mesFacturado || emp.desglose?.mesFacturadoNombre || "Período mensual";
-  const planInfo = PLANES_SUSCRIPCION[emp.planFacturado || "mensual"] || PLANES_SUSCRIPCION.mensual;
-  const esTransicionLegacy = emp.desglose?.metodo_calculo === "transicion_dic20_legacy";
+  const planInfo =
+    PLANES_SUSCRIPCION[emp.planFacturado || "mensual"] ||
+    PLANES_SUSCRIPCION.mensual;
+  const esTransicionLegacy =
+    emp.desglose?.metodo_calculo === "transicion_dic20_legacy";
 
   if (emp.esMesGratis) {
-    const extraPlanNuevo = emp.planSolicitadoPostGratis && emp.planSolicitadoPostGratis !== "mensual"
-      ? `\n📌 Plan solicitado tras tu mes gratis: ${PLANES_SUSCRIPCION[emp.planSolicitadoPostGratis]?.nombre || emp.planSolicitadoPostGratis}. Al finalizar tu primer mes gratuito te enviaremos el valor exacto con tu descuento aplicado según tu consumo real.`
-      : "";
+    const extraPlanNuevo =
+      emp.planSolicitadoPostGratis && emp.planSolicitadoPostGratis !== "mensual"
+        ? `\n📌 Plan solicitado tras tu mes gratis: ${PLANES_SUSCRIPCION[emp.planSolicitadoPostGratis]?.nombre || emp.planSolicitadoPostGratis}. Al finalizar tu primer mes gratuito te enviaremos el valor exacto con tu descuento aplicado según tu consumo real.`
+        : "";
     return [
       `SOFTCREATE POS — FACTURA MES DE ${mesFacturado.toUpperCase()} 📄✨`,
       `Hola, ${emp.nombre} 👋 Soy Verónica (Vero), tu asistente virtual de SoftCreate.`,

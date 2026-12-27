@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "clientes_proveedores";
 
 export async function InsertarClientesProveedores(p) {

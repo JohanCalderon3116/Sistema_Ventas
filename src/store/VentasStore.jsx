@@ -18,6 +18,7 @@ const initialState = {
   statePantallaCobro: false,
   tipocobro: "",
   stateMetodosPago: false,
+  montoAnticipoAplicado: 0,
 };
 export const useVentasStore = create((set, get) => ({
   ...initialState,
@@ -59,6 +60,9 @@ export const useVentasStore = create((set, get) => ({
   vuelto: 0,
   setVuelto: (p) => {
     set({ vuelto: p });
+  },
+  setMontoAnticipoAplicado: (p) => {
+    set({ montoAnticipoAplicado: Math.max(0, Number(p) || 0) });
   },
   valoresPago: {},
   setValoresPago: (p) => {

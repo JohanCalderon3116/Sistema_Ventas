@@ -4,7 +4,12 @@ import styled from "styled-components";
 export const Check = ({ checked, onChange }) => {
   return (
     <Container>
-      <Input type="checkbox" checked={Boolean(checked)} onChange={onChange} readOnly={!onChange} />
+      <Input
+        type="checkbox"
+        checked={Boolean(checked)}
+        onChange={onChange}
+        readOnly={!onChange}
+      />
       <Checkmark />
     </Container>
   );
@@ -29,7 +34,8 @@ const Checkmark = styled.div`
   width: 22px;
   height: 22px;
   position: relative;
-  border: 1.5px solid ${({ theme }) => theme.color2 || "rgba(161, 161, 170, 0.45)"};
+  border: 1.5px solid
+    ${({ theme }) => theme.color2 || "rgba(161, 161, 170, 0.45)"};
   border-radius: 6px;
   background-color: ${({ theme }) =>
     theme?.text === "#FFFFFF" ? "rgba(255, 255, 255, 0.05)" : "#E6E6EA"};

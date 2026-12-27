@@ -9,10 +9,6 @@ import {
   LivingGiftBox,
 } from "../../characters/objects/LivingHolidayObjects";
 
-/**
- * Flagship Duolingo-grade SoftCreate Robot Workshop vignette tucked cleanly
- * inside DashboardHeader's GreetingCard (zero overflow clipping, zero layout shift).
- */
 export function DashboardWorkshopAccent() {
   const { isChristmasActive, shouldAnimate, isDark } = useChristmas();
 
@@ -51,11 +47,6 @@ export function DashboardWorkshopAccent() {
   );
 }
 
-/**
- * Full-Rigged Duolingo Holiday Workshop empty states for Dashboard cards
- * (Top 5 productos, Top 10 PMV) when no records match the selected date range.
- * Composes our authentic articulated Phase 2 characters alongside sleek 2-tone props.
- */
 export function DashboardEmptyHolidayScene({ variant = "top5" }) {
   const { isChristmasActive, shouldAnimate, isDark } = useChristmas();
 
@@ -65,7 +56,6 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
     <EmptyWrap aria-hidden="true" data-christmas-dashboard-empty={variant}>
       {variant === "top5" ? (
         <SceneRow>
-          {/* Sleek 2-Tone Glossy Display Pedestal Shelf */}
           <PropSvg
             viewBox="0 0 112 138"
             width="96"
@@ -89,7 +79,7 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
               stroke={isDark ? "#3F3F46" : "#CBD5E1"}
               strokeWidth="2"
             />
-            {/* Glossy top snow trim on shelf */}
+
             <path
               d="M17 24 Q34 15 56 22 Q78 15 95 24 Q92 31 82 28 Q70 33 56 28 Q42 33 30 28 Q20 31 17 24 Z"
               fill="#F8FAFC"
@@ -114,7 +104,7 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
               strokeWidth="2.5"
               strokeLinecap="round"
             />
-            {/* Wrapped holiday product waiting on shelf */}
+
             <g transform="translate(40, 60)">
               <motion.g
                 animate={shouldAnimate ? { y: [0, -2.5, 0] } : {}}
@@ -138,7 +128,7 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
                 <rect x="-12" y="-13" width="24" height="5" fill="#FDE047" />
               </motion.g>
             </g>
-            {/* Empty dashed slot awaiting top sellers */}
+
             <rect
               x="60"
               y="38"
@@ -161,7 +151,7 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
               strokeWidth="1.6"
               strokeDasharray="4 3"
             />
-            {/* Twinkling star above shelf */}
+
             {shouldAnimate && (
               <motion.path
                 d="M96 10 L98 15 L103 17 L98 19 L96 24 L94 19 L89 17 L94 15 Z"
@@ -172,7 +162,6 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
             )}
           </PropSvg>
 
-          {/* FULL-RIGGED Duolingo Workshop Elf carrying gift! */}
           <CharacterSlot>
             <ElfCharacter
               state="carryGift"
@@ -184,7 +173,6 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
         </SceneRow>
       ) : (
         <SceneRow>
-          {/* Sleek Animated 2-Tone Glossy Gift Bar Chart Columns */}
           <PropSvg
             viewBox="0 0 116 132"
             width="104"
@@ -200,14 +188,26 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
             />
             {[
               { x: 24, h: 36, c: "#8B5CF6", s: "#6D28D9", r: "#FDE047", d: 0 },
-              { x: 56, h: 56, c: "#10B981", s: "#047857", r: "#FEF08A", d: 0.35 },
-              { x: 88, h: 78, c: "#EF4444", s: "#B91C1C", r: "#FDE047", d: 0.7 },
+              {
+                x: 56,
+                h: 56,
+                c: "#10B981",
+                s: "#047857",
+                r: "#FEF08A",
+                d: 0.35,
+              },
+              {
+                x: 88,
+                h: 78,
+                c: "#EF4444",
+                s: "#B91C1C",
+                r: "#FDE047",
+                d: 0.7,
+              },
             ].map((b, i) => (
               <g key={i} transform={`translate(${b.x}, 118)`}>
                 <motion.g
-                  animate={
-                    shouldAnimate ? { scaleY: [0.94, 1.06, 0.94] } : {}
-                  }
+                  animate={shouldAnimate ? { scaleY: [0.94, 1.06, 0.94] } : {}}
                   transition={{
                     duration: 2.8,
                     delay: b.d,
@@ -225,7 +225,7 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
                     stroke={b.s}
                     strokeWidth="1.2"
                   />
-                  {/* Glossy highlight & ribbon */}
+
                   <rect
                     x="-9"
                     y={-b.h + 4}
@@ -235,14 +235,8 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
                     fill="#FFFFFF"
                     opacity="0.2"
                   />
-                  <rect
-                    x="-2.8"
-                    y={-b.h}
-                    width="5.6"
-                    height={b.h}
-                    fill={b.r}
-                  />
-                  {/* Bow atop tallest gift column */}
+                  <rect x="-2.8" y={-b.h} width="5.6" height={b.h} fill={b.r} />
+
                   {i === 2 && (
                     <g transform={`translate(0, ${-b.h})`}>
                       <path
@@ -265,7 +259,6 @@ export function DashboardEmptyHolidayScene({ variant = "top5" }) {
             )}
           </PropSvg>
 
-          {/* FULL-RIGGED Duolingo Winter Penguin Celebrating! */}
           <CharacterSlot>
             <PenguinCharacter
               state="celebrate"

@@ -55,7 +55,6 @@ export const GlobalStyles = createGlobalStyle`
         overflow-x: hidden;
     }
 
-    /* Puntitos morados flotantes ultra sutiles y premium */
     body::before,
     body::after {
         content: "";

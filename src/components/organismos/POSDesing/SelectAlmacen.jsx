@@ -50,98 +50,98 @@ export const SelectAlmacen = () => {
         topClearance={48}
       >
         <Docket>
-        <BtnClose funcion={() => setStateModal(false)}></BtnClose>
-        <Header>
-          <Badge>
-            <Icon icon="lucide:warehouse" width="20" height="20" />
-          </Badge>
-          <div>
-            <Eyebrow>Sin existencias en almacén actual</Eyebrow>
-            <ProductName>{ProductosItemSelect?.nombre}</ProductName>
-          </div>
-        </Header>
-        <Message>
-          {data.length > 0
-            ? "No hay existencias en el almacén actual, pero sí en estos almacenes de esta sucursal. Elige uno para continuar con la venta."
-            : "Este producto no tiene existencias en esta sucursal."}
-        </Message>
-        <QtyRow>
-          <QtyLabel htmlFor="cantidad-almacen">Cantidad</QtyLabel>
-          <InputText2>
-            <input
-              id="cantidad-almacen"
-              value={catidadInput}
-              onChange={ValidarCantidad}
-              className="form__field"
-              type="number"
-              min="1"
-              placeholder="1"
-            ></input>
-          </InputText2>
-        </QtyRow>
+          <BtnClose funcion={() => setStateModal(false)}></BtnClose>
+          <Header>
+            <Badge>
+              <Icon icon="lucide:warehouse" width="20" height="20" />
+            </Badge>
+            <div>
+              <Eyebrow>Sin existencias en almacén actual</Eyebrow>
+              <ProductName>{ProductosItemSelect?.nombre}</ProductName>
+            </div>
+          </Header>
+          <Message>
+            {data.length > 0
+              ? "No hay existencias en el almacén actual, pero sí en estos almacenes de esta sucursal. Elige uno para continuar con la venta."
+              : "Este producto no tiene existencias en esta sucursal."}
+          </Message>
+          <QtyRow>
+            <QtyLabel htmlFor="cantidad-almacen">Cantidad</QtyLabel>
+            <InputText2>
+              <input
+                id="cantidad-almacen"
+                value={catidadInput}
+                onChange={ValidarCantidad}
+                className="form__field"
+                type="number"
+                min="1"
+                placeholder="1"
+              ></input>
+            </InputText2>
+          </QtyRow>
 
-        {data.length > 0 && (
-          <>
-            <ListLabel>Almacenes de esta sucursal</ListLabel>
-            <List>
-              {data.map((item) => (
-                <Row
-                  key={item.id}
-                  onClick={() => !isPending && doInsertarVentas(item)}
-                  $disabled={isPending}
-                >
-                  <RowMain>
-                    <RowName>{item?.almacenes?.nombre}</RowName>
-                    <RowStock>
-                      {item?.stock} <span className="unit">u.</span>
-                    </RowStock>
-                  </RowMain>
-                  <Bar>
-                    <BarFill
-                      style={{ width: `${(item.stock / maxStock) * 100}%` }}
-                    />
-                  </Bar>
-                </Row>
-              ))}
-            </List>
-          </>
-        )}
-
-        {otrasPorSucursal.length > 0 && (
-          <OtrasSucursales>
-            <ListLabel>
-              Sí hay existencias en otras sucursales (solo consulta)
-            </ListLabel>
-            {otrasPorSucursal.map((grupo) => (
-              <div key={grupo.id}>
-                <SucursalTitle>{nombreSucursal(grupo.id)}</SucursalTitle>
-                {grupo.items.map((item) => (
-                  <InfoRow key={item.id}>
-                    <span>{item?.almacenes?.nombre}</span>
-                    <span>
-                      {item?.stock} <span className="unit">u.</span>
-                    </span>
-                  </InfoRow>
+          {data.length > 0 && (
+            <>
+              <ListLabel>Almacenes de esta sucursal</ListLabel>
+              <List>
+                {data.map((item) => (
+                  <Row
+                    key={item.id}
+                    onClick={() => !isPending && doInsertarVentas(item)}
+                    $disabled={isPending}
+                  >
+                    <RowMain>
+                      <RowName>{item?.almacenes?.nombre}</RowName>
+                      <RowStock>
+                        {item?.stock} <span className="unit">u.</span>
+                      </RowStock>
+                    </RowMain>
+                    <Bar>
+                      <BarFill
+                        style={{ width: `${(item.stock / maxStock) * 100}%` }}
+                      />
+                    </Bar>
+                  </Row>
                 ))}
-              </div>
-            ))}
-          </OtrasSucursales>
-        )}
+              </List>
+            </>
+          )}
 
-        {data.length === 0 && otrasPorSucursal.length === 0 && (
-          <EmptyState>
-            No hay stock de este producto en ninguna sucursal.
-          </EmptyState>
-        )}
+          {otrasPorSucursal.length > 0 && (
+            <OtrasSucursales>
+              <ListLabel>
+                Sí hay existencias en otras sucursales (solo consulta)
+              </ListLabel>
+              {otrasPorSucursal.map((grupo) => (
+                <div key={grupo.id}>
+                  <SucursalTitle>{nombreSucursal(grupo.id)}</SucursalTitle>
+                  {grupo.items.map((item) => (
+                    <InfoRow key={item.id}>
+                      <span>{item?.almacenes?.nombre}</span>
+                      <span>
+                        {item?.stock} <span className="unit">u.</span>
+                      </span>
+                    </InfoRow>
+                  ))}
+                </div>
+              ))}
+            </OtrasSucursales>
+          )}
 
-        <Footer>
-          <Btn1
-            titulo="Volver"
-            funcion={() => setStateModal(false)}
-            disabled={isPending}
-          ></Btn1>
-        </Footer>
-      </Docket>
+          {data.length === 0 && otrasPorSucursal.length === 0 && (
+            <EmptyState>
+              No hay stock de este producto en ninguna sucursal.
+            </EmptyState>
+          )}
+
+          <Footer>
+            <Btn1
+              titulo="Volver"
+              funcion={() => setStateModal(false)}
+              disabled={isPending}
+            ></Btn1>
+          </Footer>
+        </Docket>
       </ModalChristmasCardShell>
     </Overlay>
   );

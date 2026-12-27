@@ -1,6 +1,15 @@
 import styled from "styled-components";
 
-export const CardFuncion = ({ top, bottom, left, right, title, imagen, bgcontentimagen, subtitle }) => {
+export const CardFuncion = ({
+  top,
+  bottom,
+  left,
+  right,
+  title,
+  imagen,
+  bgcontentimagen,
+  subtitle,
+}) => {
   return (
     <Card $bottom={bottom} $top={top} $left={left} $right={right}>
       <CardIcon $bgcontentimagen={bgcontentimagen}>
@@ -26,19 +35,18 @@ const Card = styled.div`
   gap: 16px;
   position: absolute;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-  
+
   top: ${(props) => props.$top};
   bottom: ${(props) => props.$bottom};
   left: ${(props) => props.$left};
   right: ${(props) => props.$right};
-  
+
   transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   cursor: default;
 
   &:hover {
     transform: translateX(15px) scale(1.02);
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-    /* Se le da un tinte sutil en hover usando el color morado */
     border-color: ${({ theme }) => theme.carouselColor}50;
     z-index: 10;
   }

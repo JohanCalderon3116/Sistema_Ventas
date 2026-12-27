@@ -15,12 +15,8 @@ import {
 
 export const PermisosUser = () => {
   const { rolesItemSelect, setRolesItemSelect } = useRolesStore();
-  const {
-    toggleModule,
-    selectModules,
-    setSelectModules,
-    actualizarPermisos,
-  } = usePermisosStore();
+  const { toggleModule, selectModules, setSelectModules, actualizarPermisos } =
+    usePermisosStore();
   const { accion, selectItem: selectItemAsignaciones } =
     useAsignacionCajaSucursalesStore();
   const { data: dataModulos, isLoading: isLadingModulos } =

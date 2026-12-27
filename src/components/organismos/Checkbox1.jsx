@@ -3,7 +3,12 @@ import styled from "styled-components";
 export function Checkbox1({ isChecked, onChange }) {
   return (
     <Container>
-      <input checked={Boolean(isChecked)} onChange={onChange} type="checkbox" readOnly={!onChange} />
+      <input
+        checked={Boolean(isChecked)}
+        onChange={onChange}
+        type="checkbox"
+        readOnly={!onChange}
+      />
       <div className="checkmark"></div>
     </Container>
   );
@@ -28,7 +33,8 @@ const Container = styled.label`
     width: 22px;
     height: 22px;
     position: relative;
-    border: 1.5px solid ${({ theme }) => theme.color2 || "rgba(161, 161, 170, 0.45)"};
+    border: 1.5px solid
+      ${({ theme }) => theme.color2 || "rgba(161, 161, 170, 0.45)"};
     border-radius: 6px;
     background-color: ${({ theme }) =>
       theme.bgtotal === "#121216" ? "rgba(255, 255, 255, 0.05)" : "#F4F4F5"};

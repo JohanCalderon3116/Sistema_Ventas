@@ -7,15 +7,6 @@ const logoIconNavidad = "/SoftCreate POS icon navidad.svg";
 const logoFullNavidad = "/SoftCreate POS full navidad.svg";
 const logoFullDarkNavidad = "/SoftCreate POS full dark navidad.svg";
 
-/**
- * Renders the real Christmas Edition logo asset when the Christmas season is active,
- * and restores the exact original SoftCreate POS logo automatically when off-season or disabled.
- *
- * Props:
- * - variant: "full" | "icon" (default "full")
- * - forceTheme: "light" | "dark" | undefined (defaults to active app theme)
- * - className, style, alt: passed directly to <img> so parent styling stays untouched
- */
 export function ChristmasLogo({
   variant = "full",
   forceTheme,

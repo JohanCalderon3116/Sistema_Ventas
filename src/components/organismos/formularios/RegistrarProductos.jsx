@@ -233,234 +233,236 @@ function RegistrarProductosContent({
           topClearance={44}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>
-                {accion == "Editar"
-                  ? "Editar producto"
-                  : "Registrar nuevo producto"}
-              </h1>
-            </section>
-            <section>
-              <BtnClose
-                funcion={() => {
-                  onClose();
-                  refetchs;
-                }}
-              ></BtnClose>
-            </section>
+            <div className="headers">
+              <section>
+                <h1>
+                  {accion == "Editar"
+                    ? "Editar producto"
+                    : "Registrar nuevo producto"}
+                </h1>
+              </section>
+              <section>
+                <BtnClose
+                  funcion={() => {
+                    onClose();
+                    refetchs;
+                  }}
+                ></BtnClose>
+              </section>
+            </div>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="section1">
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.nombre}
+                      type="text"
+                      placeholder="nombre"
+                      {...register("nombre", { required: true })}
+                    />
+                    <label className="form__label">Nombre</label>
+                    {errors.nombre?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.precio_venta}
+                      type="number"
+                      step="0.01"
+                      placeholder="precio venta"
+                      {...register("precio_venta", {})}
+                    />
+                    <label className="form__label">Precio venta</label>
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.precio_compra}
+                      type="number"
+                      step="0.01"
+                      placeholder="precio compra"
+                      {...register("precio_compra", {})}
+                    />
+                    <label className="form__label">Precio compra</label>
+                  </InputText>
+                </article>
+                <article className="contentPadregenerar">
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      value={randomCodeBarras}
+                      onChange={handleChangebarras}
+                      type="number"
+                      placeholder="codigo de barras"
+                    />
+                    <label className="form__label">Codigo de barras</label>
+                  </InputText>
+                  <ContainerBtnGenerar>
+                    <Btngenerarcodigo
+                      titulo="Generar"
+                      funcion={generarCodigoBarras}
+                    ></Btngenerarcodigo>
+                  </ContainerBtnGenerar>
+                </article>
+                <article className="contentPadregenerar">
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      value={randomCodeInterno}
+                      onChange={handleChangeinterno}
+                      type="text"
+                      placeholder="codigo interno"
+                    />
+                    <label className="form__label">Codigo interno</label>
+                  </InputText>
+                  <ContainerBtnGenerar>
+                    <Btngenerarcodigo
+                      titulo="Generar"
+                      funcion={generarCodigoInterno}
+                    ></Btngenerarcodigo>
+                  </ContainerBtnGenerar>
+                </article>
+              </section>
+              <section className="section2">
+                <label>Se vende por: </label>
+                <ContainerSelector>
+                  <label>Unidad</label>
+                  <Checkbox1
+                    isChecked={isCheked1}
+                    onChange={() => handleCheckboxChange(1)}
+                  ></Checkbox1>
+                  <label>Pesado (decimales)</label>
+                  <Checkbox1
+                    isChecked={isCheked2}
+                    onChange={() => handleCheckboxChange(2)}
+                  ></Checkbox1>
+                </ContainerSelector>
+                <ContainerSelector>
+                  <label>Categoria</label>
+                  <SelectList
+                    data={datacategorias}
+                    itemSelect={categoriaItemSelect}
+                    onSelect={selectCategoria}
+                    displayField="nombre"
+                  ></SelectList>
+                </ContainerSelector>
+                <ContainerSelector>
+                  <label>Controlar stock:</label>
+                  <Switch1
+                    state={stateInventarios}
+                    setState={checkUseInventarios}
+                  ></Switch1>
+                </ContainerSelector>
+                {stateInventarios && (
+                  <ContainerStock>
+                    <ContainerSelector>
+                      <label>Sucursal: </label>
+                      <SelectList
+                        data={dataSucursales}
+                        itemSelect={sucursalesItemSelect}
+                        onSelect={selectSucursal}
+                        displayField="nombre"
+                      ></SelectList>
+                    </ContainerSelector>
+                    <br />
+                    <ContainerSelector>
+                      <label>Almacen: </label>
+                      <SelectList
+                        data={dataAlmacenes}
+                        itemSelect={almacenSelelctItem}
+                        onSelect={setAlmacenSelelctItem}
+                        displayField="nombre"
+                      ></SelectList>
+                    </ContainerSelector>
+                    {stateEnabledStock && dataStockXAlamacenYProducto && (
+                      <ContainerMensajeStock>
+                        Para modificar el stock existente, dirígete al módulo de
+                        Inventario.
+                      </ContainerMensajeStock>
+                    )}
+                    <article>
+                      <InputText icono={<v.iconoflechaderecha />}>
+                        <input
+                          disabled={!!dataStockXAlamacenYProducto}
+                          className="form__field"
+                          value={
+                            dataStockXAlamacenYProducto
+                              ? (dataStockXAlamacenYProducto.stock ?? "")
+                              : stock
+                          }
+                          type="number"
+                          step="0.01"
+                          placeholder="stock "
+                          {...register("stock", {})}
+                          onChange={(e) => {
+                            stockReg.onChange(e);
+                            setStock(e.target.value);
+                          }}
+                        />
+                        <label className="form__label">Stock</label>
+                      </InputText>
+                    </article>
+                    <article>
+                      <InputText icono={<v.iconoflechaderecha />}>
+                        <input
+                          disabled={!!dataStockXAlamacenYProducto}
+                          className="form__field"
+                          value={
+                            dataStockXAlamacenYProducto
+                              ? (dataStockXAlamacenYProducto.stock_minimo ?? "")
+                              : stockMinimo
+                          }
+                          type="number"
+                          step="0.01"
+                          placeholder="stock minimo"
+                          {...register("stock_minimo", {})}
+                          onChange={(e) => {
+                            stockMinimoReg.onChange(e);
+                            setStockMinimo(e.target.value);
+                          }}
+                        />
+                        <label className="form__label">Stock minimo</label>
+                      </InputText>
+                    </article>
+                    <article>
+                      <InputText icono={<v.iconoflechaderecha />}>
+                        <input
+                          disabled={!!dataStockXAlamacenYProducto}
+                          className="form__field"
+                          value={
+                            dataStockXAlamacenYProducto
+                              ? (dataStockXAlamacenYProducto.ubicacion ?? "")
+                              : ubicacion
+                          }
+                          type="text"
+                          placeholder="ubicacion"
+                          {...register("ubicacion", {})}
+                          onChange={(e) => {
+                            ubicacionREg.onChange(e);
+                            setUbicacion(e.target.value);
+                          }}
+                        />
+                        <label className="form__label">Ubicación</label>
+                      </InputText>
+                    </article>
+                  </ContainerStock>
+                )}
+              </section>
+              <Btn1
+                icono={<v.iconoguardar />}
+                titulo="Guardar"
+                bgcolor="#18181B"
+                color="#FFFFFF"
+              />
+            </form>
           </div>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="section1">
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.nombre}
-                    type="text"
-                    placeholder="nombre"
-                    {...register("nombre", { required: true })}
-                  />
-                  <label className="form__label">Nombre</label>
-                  {errors.nombre?.type === "required" && <p>Campo requerido</p>}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.precio_venta}
-                    type="number"
-                    step="0.01"
-                    placeholder="precio venta"
-                    {...register("precio_venta", {})}
-                  />
-                  <label className="form__label">Precio venta</label>
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.precio_compra}
-                    type="number"
-                    step="0.01"
-                    placeholder="precio compra"
-                    {...register("precio_compra", {})}
-                  />
-                  <label className="form__label">Precio compra</label>
-                </InputText>
-              </article>
-              <article className="contentPadregenerar">
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    value={randomCodeBarras}
-                    onChange={handleChangebarras}
-                    type="number"
-                    placeholder="codigo de barras"
-                  />
-                  <label className="form__label">Codigo de barras</label>
-                </InputText>
-                <ContainerBtnGenerar>
-                  <Btngenerarcodigo
-                    titulo="Generar"
-                    funcion={generarCodigoBarras}
-                  ></Btngenerarcodigo>
-                </ContainerBtnGenerar>
-              </article>
-              <article className="contentPadregenerar">
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    value={randomCodeInterno}
-                    onChange={handleChangeinterno}
-                    type="text"
-                    placeholder="codigo interno"
-                  />
-                  <label className="form__label">Codigo interno</label>
-                </InputText>
-                <ContainerBtnGenerar>
-                  <Btngenerarcodigo
-                    titulo="Generar"
-                    funcion={generarCodigoInterno}
-                  ></Btngenerarcodigo>
-                </ContainerBtnGenerar>
-              </article>
-            </section>
-            <section className="section2">
-              <label>Se vende por: </label>
-              <ContainerSelector>
-                <label>Unidad</label>
-                <Checkbox1
-                  isChecked={isCheked1}
-                  onChange={() => handleCheckboxChange(1)}
-                ></Checkbox1>
-                <label>Pesado (decimales)</label>
-                <Checkbox1
-                  isChecked={isCheked2}
-                  onChange={() => handleCheckboxChange(2)}
-                ></Checkbox1>
-              </ContainerSelector>
-              <ContainerSelector>
-                <label>Categoria</label>
-                <SelectList
-                  data={datacategorias}
-                  itemSelect={categoriaItemSelect}
-                  onSelect={selectCategoria}
-                  displayField="nombre"
-                ></SelectList>
-              </ContainerSelector>
-              <ContainerSelector>
-                <label>Controlar stock:</label>
-                <Switch1
-                  state={stateInventarios}
-                  setState={checkUseInventarios}
-                ></Switch1>
-              </ContainerSelector>
-              {stateInventarios && (
-                <ContainerStock>
-                  <ContainerSelector>
-                    <label>Sucursal: </label>
-                    <SelectList
-                      data={dataSucursales}
-                      itemSelect={sucursalesItemSelect}
-                      onSelect={selectSucursal}
-                      displayField="nombre"
-                    ></SelectList>
-                  </ContainerSelector>
-                  <br />
-                  <ContainerSelector>
-                    <label>Almacen: </label>
-                    <SelectList
-                      data={dataAlmacenes}
-                      itemSelect={almacenSelelctItem}
-                      onSelect={setAlmacenSelelctItem}
-                      displayField="nombre"
-                    ></SelectList>
-                  </ContainerSelector>
-                  {stateEnabledStock && dataStockXAlamacenYProducto && (
-                    <ContainerMensajeStock>
-                      Para modificar el stock existente, dirígete al módulo de
-                      Inventario.
-                    </ContainerMensajeStock>
-                  )}
-                  <article>
-                    <InputText icono={<v.iconoflechaderecha />}>
-                      <input
-                        disabled={!!dataStockXAlamacenYProducto}
-                        className="form__field"
-                        value={
-                          dataStockXAlamacenYProducto
-                            ? (dataStockXAlamacenYProducto.stock ?? "")
-                            : stock
-                        }
-                        type="number"
-                        step="0.01"
-                        placeholder="stock "
-                        {...register("stock", {})}
-                        onChange={(e) => {
-                          stockReg.onChange(e);
-                          setStock(e.target.value);
-                        }}
-                      />
-                      <label className="form__label">Stock</label>
-                    </InputText>
-                  </article>
-                  <article>
-                    <InputText icono={<v.iconoflechaderecha />}>
-                      <input
-                        disabled={!!dataStockXAlamacenYProducto}
-                        className="form__field"
-                        value={
-                          dataStockXAlamacenYProducto
-                            ? (dataStockXAlamacenYProducto.stock_minimo ?? "")
-                            : stockMinimo
-                        }
-                        type="number"
-                        step="0.01"
-                        placeholder="stock minimo"
-                        {...register("stock_minimo", {})}
-                        onChange={(e) => {
-                          stockMinimoReg.onChange(e);
-                          setStockMinimo(e.target.value);
-                        }}
-                      />
-                      <label className="form__label">Stock minimo</label>
-                    </InputText>
-                  </article>
-                  <article>
-                    <InputText icono={<v.iconoflechaderecha />}>
-                      <input
-                        disabled={!!dataStockXAlamacenYProducto}
-                        className="form__field"
-                        value={
-                          dataStockXAlamacenYProducto
-                            ? (dataStockXAlamacenYProducto.ubicacion ?? "")
-                            : ubicacion
-                        }
-                        type="text"
-                        placeholder="ubicacion"
-                        {...register("ubicacion", {})}
-                        onChange={(e) => {
-                          ubicacionREg.onChange(e);
-                          setUbicacion(e.target.value);
-                        }}
-                      />
-                      <label className="form__label">Ubicación</label>
-                    </InputText>
-                  </article>
-                </ContainerStock>
-              )}
-            </section>
-            <Btn1
-              icono={<v.iconoguardar />}
-              titulo="Guardar"
-              bgcolor="#18181B"
-              color="#FFFFFF"
-            />
-          </form>
-        </div>
         </ModalChristmasCardShell>
       )}
     </Container>

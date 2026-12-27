@@ -354,8 +354,8 @@ export const LandingPagesWelcome = () => {
               <div className="hero-copy-col">
                 <h2>Centro de Operaciones y Gestión Comercial</h2>
                 <p>
-                  Inicia tu jornada desde la terminal de facturación, consulta el
-                  cierre de caja en tiempo real o administra tu inventario y
+                  Inicia tu jornada desde la terminal de facturación, consulta
+                  el cierre de caja en tiempo real o administra tu inventario y
                   cartera de clientes desde un solo lugar.
                 </p>
 

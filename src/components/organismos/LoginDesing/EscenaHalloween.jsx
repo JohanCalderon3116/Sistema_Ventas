@@ -86,7 +86,11 @@ const FondoArquitectonico = styled.div`
         transparent 1px
       );
     background-size: 44px 44px;
-    mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+    mask-image: radial-gradient(
+      ellipse 80% 70% at 50% 45%,
+      #000 35%,
+      transparent 100%
+    );
     -webkit-mask-image: radial-gradient(
       ellipse 80% 70% at 50% 45%,
       #000 35%,

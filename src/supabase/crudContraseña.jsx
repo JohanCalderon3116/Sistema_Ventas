@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const table = "contraseña";
 
 export async function MostrarContraseña() {

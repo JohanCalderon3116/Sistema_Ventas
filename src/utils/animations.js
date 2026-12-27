@@ -1,9 +1,5 @@
 import { css, keyframes } from "styled-components";
 
-/* =========================================================
-   ENTRADA DESDE ABAJO
-========================================================= */
-
 export const fadeUp = keyframes`
   from {
     opacity: 0;
@@ -15,10 +11,6 @@ export const fadeUp = keyframes`
     transform: translateY(0);
   }
 `;
-
-/* =========================================================
-   ENTRADA CON ESCALA
-========================================================= */
 
 export const fadeScale = keyframes`
   from {
@@ -32,10 +24,6 @@ export const fadeScale = keyframes`
   }
 `;
 
-/* =========================================================
-   DESDE IZQUIERDA
-========================================================= */
-
 export const slideRight = keyframes`
   from {
     opacity: 0;
@@ -47,10 +35,6 @@ export const slideRight = keyframes`
     transform: translateX(0);
   }
 `;
-
-/* =========================================================
-   DESDE DERECHA
-========================================================= */
 
 export const slideLeft = keyframes`
   from {
@@ -64,10 +48,6 @@ export const slideLeft = keyframes`
   }
 `;
 
-/* =========================================================
-   MODAL / FORMULARIO
-========================================================= */
-
 export const modalOpen = keyframes`
   from {
     opacity: 0;
@@ -80,10 +60,6 @@ export const modalOpen = keyframes`
   }
 `;
 
-/* =========================================================
-   PULSO
-========================================================= */
-
 export const pulseSoft = keyframes`
   0%,
   100% {
@@ -94,10 +70,6 @@ export const pulseSoft = keyframes`
     transform: scale(1.03);
   }
 `;
-
-/* =========================================================
-   FLOTAR
-========================================================= */
 
 export const floating = keyframes`
   0%,
@@ -110,10 +82,6 @@ export const floating = keyframes`
   }
 `;
 
-/* =========================================================
-   GIRAR SUAVE
-========================================================= */
-
 export const rotateSoft = keyframes`
   from {
     transform: rotate(0deg);
@@ -124,10 +92,6 @@ export const rotateSoft = keyframes`
   }
 `;
 
-/* =========================================================
-   INTERACCIÓN GENERAL
-========================================================= */
-
 export const interactiveTransition = css`
   transition:
     background 0.25s ease,
@@ -137,10 +101,6 @@ export const interactiveTransition = css`
     transform 0.25s ease,
     opacity 0.25s ease;
 `;
-
-/* =========================================================
-   MOVIMIENTO REDUCIDO
-========================================================= */
 
 export const reducedMotion = css`
   @media (prefers-reduced-motion: reduce) {

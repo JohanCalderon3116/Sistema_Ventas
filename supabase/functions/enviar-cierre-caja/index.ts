@@ -23,19 +23,18 @@ function sanitizePdfText(input: unknown): string {
     .trim();
 }
 
-function formatMoney(
-  value: unknown,
-  simbolo = "$",
-  currency = "COP",
-): string {
+function formatMoney(value: unknown, simbolo = "$", currency = "COP"): string {
   const num = Number(value) || 0;
   const isNegative = num < 0;
   const absNum = Math.abs(num);
-  const hasDecimals = Math.round((absNum % 1) * 100) !== 0 && currency !== "COP";
+  const hasDecimals =
+    Math.round((absNum % 1) * 100) !== 0 && currency !== "COP";
   const fixed = hasDecimals ? absNum.toFixed(2) : Math.round(absNum).toString();
   const [intPart, decPart] = fixed.split(".");
   const withThousands = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const formattedNumber = decPart ? `${withThousands},${decPart}` : withThousands;
+  const formattedNumber = decPart
+    ? `${withThousands},${decPart}`
+    : withThousands;
   const cleanSymbol = sanitizePdfText(simbolo || "$") || "$";
   return `${isNegative ? "-" : ""}${cleanSymbol} ${formattedNumber}`;
 }
@@ -126,20 +125,35 @@ export async function buildCierreCajaPdf(payload: {
   totalApertura: number;
   totalVentasEfectivo: number;
   totalIngresos: number;
+  totalAnticiposEfectivo?: number;
   totalSalidas: number;
+  totalDevolucionesAnticiposEfectivo?: number;
   efectivoEsperado: number;
   efectivoReal: number;
   diferencia: number;
   totalVentasGeneral: number;
+  totalAnticiposAplicadosVentas?: number;
   ventasPorMetodo: Array<{ metodo_pago: string; monto: number }>;
+  otrosMetodosResumen?: Array<{
+    metodo_pago: string;
+    entradas: number;
+    anticipos: number;
+    salidas: number;
+    devoluciones: number;
+    neto: number;
+  }>;
   entradasDetalle: Array<{
     fecha_movimiento?: string;
     descripcion?: string;
+    metodo_pago?: string;
+    tipo_etiqueta?: string;
     monto: number;
   }>;
   salidasDetalle: Array<{
     fecha_movimiento?: string;
     descripcion?: string;
+    metodo_pago?: string;
+    tipo_etiqueta?: string;
     monto: number;
   }>;
 }): Promise<Uint8Array> {
@@ -153,33 +167,32 @@ export async function buildCierreCajaPdf(payload: {
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
   const MARGIN_X = 40;
-  const CONTENT_W = PAGE_W - MARGIN_X * 2; // 515.28
+  const CONTENT_W = PAGE_W - MARGIN_X * 2;
   const BOTTOM_LIMIT = 65;
 
-  // Palette
-  const cDark = rgb(0.07, 0.09, 0.15); // #111827
-  const cSlate700 = rgb(0.2, 0.25, 0.33); // #334155
-  const cSlate500 = rgb(0.39, 0.45, 0.55); // #64748B
-  const cSlate400 = rgb(0.58, 0.64, 0.72); // #94A3B8
-  const cBorder = rgb(0.88, 0.91, 0.94); // #E2E8F0
-  const cCardBg = rgb(0.97, 0.98, 0.99); // #F8FAFC
+  const cDark = rgb(0.07, 0.09, 0.15);
+  const cSlate700 = rgb(0.2, 0.25, 0.33);
+  const cSlate500 = rgb(0.39, 0.45, 0.55);
+  const cSlate400 = rgb(0.58, 0.64, 0.72);
+  const cBorder = rgb(0.88, 0.91, 0.94);
+  const cCardBg = rgb(0.97, 0.98, 0.99);
   const cRowAlt = rgb(0.985, 0.99, 0.996);
   const cWhite = rgb(1, 1, 1);
 
-  const cBlue = rgb(0.15, 0.39, 0.92); // #2563EB
-  const cBlueSoft = rgb(0.93, 0.96, 1.0); // #EFF6FF
+  const cBlue = rgb(0.15, 0.39, 0.92);
+  const cBlueSoft = rgb(0.93, 0.96, 1.0);
   const cBlueBorder = rgb(0.75, 0.86, 0.99);
 
-  const cGreen = rgb(0.08, 0.5, 0.24); // #15803D
-  const cGreenSoft = rgb(0.94, 0.99, 0.96); // #F0FDF4
+  const cGreen = rgb(0.08, 0.5, 0.24);
+  const cGreenSoft = rgb(0.94, 0.99, 0.96);
   const cGreenBorder = rgb(0.53, 0.94, 0.67);
 
-  const cRed = rgb(0.73, 0.11, 0.11); // #B91C1C
-  const cRedSoft = rgb(0.996, 0.95, 0.95); // #FEF2F2
+  const cRed = rgb(0.73, 0.11, 0.11);
+  const cRedSoft = rgb(0.996, 0.95, 0.95);
   const cRedBorder = rgb(0.99, 0.65, 0.65);
 
-  const cAmber = rgb(0.71, 0.33, 0.04); // #B45309
-  const cAmberSoft = rgb(1.0, 0.98, 0.92); // #FFFBEB
+  const cAmber = rgb(0.71, 0.33, 0.04);
+  const cAmberSoft = rgb(1.0, 0.98, 0.92);
   const cAmberBorder = rgb(0.99, 0.83, 0.3);
 
   const fmt = (val: unknown) =>
@@ -194,17 +207,21 @@ export async function buildCierreCajaPdf(payload: {
   const isFaltante = diff < -0.01;
 
   const statusColor = isCuadrada ? cGreen : isFaltante ? cRed : cAmber;
-  const statusSoft = isCuadrada ? cGreenSoft : isFaltante ? cRedSoft : cAmberSoft;
+  const statusSoft = isCuadrada
+    ? cGreenSoft
+    : isFaltante
+      ? cRedSoft
+      : cAmberSoft;
   const statusBorder = isCuadrada
     ? cGreenBorder
     : isFaltante
-    ? cRedBorder
-    : cAmberBorder;
+      ? cRedBorder
+      : cAmberBorder;
   const statusLabel = isCuadrada
     ? "CAJA CUADRADA (SIN DIFERENCIAS)"
     : isFaltante
-    ? "FALTANTE DE DINERO EN CAJA"
-    : "SOBRANTE DE DINERO EN CAJA";
+      ? "FALTANTE DE DINERO EN CAJA"
+      : "SOBRANTE DE DINERO EN CAJA";
 
   const drawRightText = (
     p: any,
@@ -224,7 +241,6 @@ export async function buildCierreCajaPdf(payload: {
     page = pdfDoc.addPage([PAGE_W, PAGE_H]);
     pages.push(page);
 
-    // Barra superior elegante
     page.drawRectangle({
       x: 0,
       y: PAGE_H - 8,
@@ -234,7 +250,6 @@ export async function buildCierreCajaPdf(payload: {
     });
 
     if (isFirstPage) {
-      // Logo SoftCreate
       const logoW = 152;
       const logoH = 35.8;
       page.drawImage(logoImage, {
@@ -244,7 +259,6 @@ export async function buildCierreCajaPdf(payload: {
         height: logoH,
       });
 
-      // Título derecha
       drawRightText(
         page,
         "REPORTE DE CIERRE DE CAJA",
@@ -255,7 +269,6 @@ export async function buildCierreCajaPdf(payload: {
         cDark,
       );
 
-      // Etiqueta de Estado
       const pillTextW = fontBold.widthOfTextAtSize(statusLabel, 8);
       const pillW = pillTextW + 20;
       const pillX = PAGE_W - MARGIN_X - pillW;
@@ -325,9 +338,6 @@ export async function buildCierreCajaPdf(payload: {
 
   addPage(true);
 
-  // =========================================================================
-  // 1. DATOS DEL TURNO (CUADRO LIMPIO Y SENCILLO)
-  // =========================================================================
   const infoBoxH = 62;
   const infoBoxBottom = y - infoBoxH;
 
@@ -377,9 +387,6 @@ export async function buildCierreCajaPdf(payload: {
 
   y = infoBoxBottom - 22;
 
-  // =========================================================================
-  // 2. RESULTADO DEL CIERRE DE CAJA (3 TARJETAS GRANDES Y CLARAS)
-  // =========================================================================
   page.drawText("RESULTADO DEL CONTEO DE CAJA", {
     x: MARGIN_X,
     y,
@@ -394,7 +401,6 @@ export async function buildCierreCajaPdf(payload: {
   const kpiH = 62;
   const kpiBottom = y - kpiH;
 
-  // Tarjeta 1: Efectivo Esperado
   page.drawRectangle({
     x: MARGIN_X,
     y: kpiBottom,
@@ -426,7 +432,6 @@ export async function buildCierreCajaPdf(payload: {
     color: cSlate500,
   });
 
-  // Tarjeta 2: Efectivo Real
   const kpi2X = MARGIN_X + kpiW + kpiGap;
   page.drawRectangle({
     x: kpi2X,
@@ -459,7 +464,6 @@ export async function buildCierreCajaPdf(payload: {
     color: cSlate500,
   });
 
-  // Tarjeta 3: Diferencia
   const kpi3X = kpi2X + kpiW + kpiGap;
   page.drawRectangle({
     x: kpi3X,
@@ -488,8 +492,8 @@ export async function buildCierreCajaPdf(payload: {
   const diffSubtext = isCuadrada
     ? "Caja cuadrada sin diferencias"
     : isFaltante
-    ? "Dinero faltante en el cierre"
-    : "Dinero sobrante en el cierre";
+      ? "Dinero faltante en el cierre"
+      : "Dinero sobrante en el cierre";
   page.drawText(diffSubtext, {
     x: kpi3X + 12,
     y: kpiBottom + 9,
@@ -500,7 +504,6 @@ export async function buildCierreCajaPdf(payload: {
 
   y = kpiBottom - 8;
 
-  // Barra de Observación clara para el usuario final
   const obsH = 24;
   const obsBottom = y - obsH;
   page.drawRectangle({
@@ -515,16 +518,16 @@ export async function buildCierreCajaPdf(payload: {
   const obsTexto = isCuadrada
     ? "Observación: El cierre de caja cuadró perfectamente. El dinero físico coincide con las cuentas del día."
     : isFaltante
-    ? `Observación: Existe un faltante de ${fmt(
-        Math.abs(diff),
-      )}. Había ${fmt(payload.efectivoReal)} en físico y se esperaban ${fmt(
-        payload.efectivoEsperado,
-      )}.`
-    : `Observación: Existe un sobrante de +${fmt(
-        Math.abs(diff),
-      )}. Había ${fmt(payload.efectivoReal)} en físico y se esperaban ${fmt(
-        payload.efectivoEsperado,
-      )}.`;
+      ? `Observación: Existe un faltante de ${fmt(
+          Math.abs(diff),
+        )}. Había ${fmt(payload.efectivoReal)} en físico y se esperaban ${fmt(
+          payload.efectivoEsperado,
+        )}.`
+      : `Observación: Existe un sobrante de +${fmt(
+          Math.abs(diff),
+        )}. Había ${fmt(payload.efectivoReal)} en físico y se esperaban ${fmt(
+          payload.efectivoEsperado,
+        )}.`;
   page.drawText(sanitizePdfText(obsTexto), {
     x: MARGIN_X + 12,
     y: obsBottom + 8,
@@ -535,9 +538,6 @@ export async function buildCierreCajaPdf(payload: {
 
   y = obsBottom - 22;
 
-  // =========================================================================
-  // 3. RESUMEN DE CUENTAS (IGUAL A LA PANTALLA DEL POS)
-  // =========================================================================
   page.drawText("RESUMEN DE CUENTAS DEL DÍA", {
     x: MARGIN_X,
     y,
@@ -549,6 +549,10 @@ export async function buildCierreCajaPdf(payload: {
 
   const halfGap = 13.28;
   const halfW = (CONTENT_W - halfGap) / 2;
+
+  const totalAnticiposEfectivo = Number(payload.totalAnticiposEfectivo) || 0;
+  const totalDevolucionesAnticiposEfectivo =
+    Number(payload.totalDevolucionesAnticiposEfectivo) || 0;
 
   const leftRows = [
     {
@@ -562,19 +566,40 @@ export async function buildCierreCajaPdf(payload: {
       color: cGreen,
     },
     {
-      label: `Entradas de dinero (${payload.entradasDetalle.length})`,
+      label: "Entradas en Efectivo",
       val: `+ ${fmt(payload.totalIngresos)}`,
       color: cGreen,
     },
+    ...(totalAnticiposEfectivo > 0
+      ? [
+          {
+            label: "Anticipos recibidos (Efectivo)",
+            val: `+ ${fmt(totalAnticiposEfectivo)}`,
+            color: cGreen,
+          },
+        ]
+      : []),
     {
-      label: `Salidas / Gastos (${payload.salidasDetalle.length})`,
+      label: "Salidas / Gastos en Efectivo",
       val: `- ${fmt(payload.totalSalidas)}`,
       color: cRed,
     },
+    ...(totalDevolucionesAnticiposEfectivo > 0
+      ? [
+          {
+            label: "Devoluciones anticipos (Efectivo)",
+            val: `- ${fmt(totalDevolucionesAnticiposEfectivo)}`,
+            color: cRed,
+          },
+        ]
+      : []),
   ];
 
   const rightRows = payload.ventasPorMetodo.map((item) => ({
-    label: `En ${sanitizePdfText(item.metodo_pago)}`,
+    label:
+      item.metodo_pago === "Anticipos aplicados en ventas hoy"
+        ? item.metodo_pago
+        : `En ${sanitizePdfText(item.metodo_pago)}`,
     val: fmt(item.monto),
     color: Number(item.monto) > 0 ? cDark : cSlate400,
   }));
@@ -589,7 +614,6 @@ export async function buildCierreCajaPdf(payload: {
   const boxTop = y;
   const boxBottom = boxTop - boxH;
 
-  // Cuadro Izquierdo: Dinero en Caja
   page.drawRectangle({
     x: MARGIN_X,
     y: boxBottom,
@@ -677,7 +701,6 @@ export async function buildCierreCajaPdf(payload: {
     cDark,
   );
 
-  // Cuadro Derecho: Ventas Totales por Método de Pago
   const rightX = MARGIN_X + halfW + halfGap;
   page.drawRectangle({
     x: rightX,
@@ -768,13 +791,129 @@ export async function buildCierreCajaPdf(payload: {
 
   y = boxBottom - 24;
 
-  // =========================================================================
-  // 4. DETALLE Y OBSERVACIONES DE ENTRADAS Y SALIDAS DE CAJA
-  // =========================================================================
   const todosMovsManuales = [
-    ...payload.entradasDetalle.map((m) => ({ ...m, tipo: "ENTRADA" })),
-    ...payload.salidasDetalle.map((m) => ({ ...m, tipo: "SALIDA" })),
+    ...payload.entradasDetalle.map((m) => ({
+      ...m,
+      tipo: m.tipo_etiqueta || "ENTRADA",
+      esPositivo: true,
+    })),
+    ...payload.salidasDetalle.map((m) => ({
+      ...m,
+      tipo: m.tipo_etiqueta || "SALIDA",
+      esPositivo: false,
+    })),
   ];
+
+  const otrosMetodosResumen = Array.isArray(payload.otrosMetodosResumen)
+    ? payload.otrosMetodosResumen
+    : [];
+
+  if (otrosMetodosResumen.length > 0) {
+    ensureSpace(60 + otrosMetodosResumen.length * 22);
+    page.drawText("MOVIMIENTOS NO-VENTA EN OTROS MÉTODOS (NO EFECTIVO)", {
+      x: MARGIN_X,
+      y,
+      size: 10.5,
+      font: fontBold,
+      color: cDark,
+    });
+    y -= 10;
+
+    const omHeadH = 22;
+    const omHeadBottom = y - omHeadH;
+    page.drawRectangle({
+      x: MARGIN_X,
+      y: omHeadBottom,
+      width: CONTENT_W,
+      height: omHeadH,
+      color: cDark,
+    });
+    page.drawText("MÉTODO", {
+      x: MARGIN_X + 12,
+      y: omHeadBottom + 7,
+      size: 8,
+      font: fontBold,
+      color: cWhite,
+    });
+    drawRightText(
+      page,
+      "ENTRADAS + ANTICIPOS",
+      MARGIN_X + 275,
+      omHeadBottom + 7,
+      8,
+      fontBold,
+      cWhite,
+    );
+    drawRightText(
+      page,
+      "SALIDAS + DEVOLUC.",
+      MARGIN_X + 395,
+      omHeadBottom + 7,
+      8,
+      fontBold,
+      cWhite,
+    );
+    drawRightText(
+      page,
+      "NETO MÉTODO",
+      MARGIN_X + CONTENT_W - 12,
+      omHeadBottom + 7,
+      8,
+      fontBold,
+      cWhite,
+    );
+    y = omHeadBottom;
+
+    otrosMetodosResumen.forEach((om, idx) => {
+      const omRowH = 22;
+      const omBottom = y - omRowH;
+      page.drawRectangle({
+        x: MARGIN_X,
+        y: omBottom,
+        width: CONTENT_W,
+        height: omRowH,
+        color: idx % 2 === 1 ? cRowAlt : cWhite,
+        borderColor: cBorder,
+        borderWidth: 0.5,
+      });
+      page.drawText(sanitizePdfText(om.metodo_pago), {
+        x: MARGIN_X + 12,
+        y: omBottom + 7,
+        size: 8.6,
+        font: fontBold,
+        color: cDark,
+      });
+      drawRightText(
+        page,
+        `+ ${fmt(om.entradas + om.anticipos)}`,
+        MARGIN_X + 275,
+        omBottom + 7,
+        8.6,
+        fontBold,
+        cGreen,
+      );
+      drawRightText(
+        page,
+        `- ${fmt(om.salidas + om.devoluciones)}`,
+        MARGIN_X + 395,
+        omBottom + 7,
+        8.6,
+        fontBold,
+        cRed,
+      );
+      drawRightText(
+        page,
+        `${om.neto >= 0 ? "+" : ""}${fmt(om.neto)}`,
+        MARGIN_X + CONTENT_W - 12,
+        omBottom + 7,
+        8.8,
+        fontBold,
+        om.neto >= 0 ? cBlue : cRed,
+      );
+      y = omBottom;
+    });
+    y -= 20;
+  }
 
   ensureSpace(70);
   page.drawText(
@@ -887,7 +1026,7 @@ export async function buildCierreCajaPdf(payload: {
 
       const textBaseY = y - 14.5;
 
-      const isEntrada = mov.tipo === "ENTRADA";
+      const isEntrada = Boolean(mov.esPositivo);
       const badgeBg = isEntrada ? cGreenSoft : cRedSoft;
       const badgeFg = isEntrada ? cGreen : cRed;
       const badgeBrd = isEntrada ? cGreenBorder : cRedBorder;
@@ -944,7 +1083,6 @@ export async function buildCierreCajaPdf(payload: {
       y = rBottom;
     }
 
-    // Fila de Totales de Entradas y Salidas
     ensureSpace(28);
     const sumH = 24;
     const sumBottom = y - sumH;
@@ -971,7 +1109,6 @@ export async function buildCierreCajaPdf(payload: {
     );
   }
 
-  // Pie de página en todas las hojas
   const totalPages = pages.length;
   for (let i = 0; i < totalPages; i++) {
     const p = pages[i];
@@ -1046,7 +1183,6 @@ serve(async (req) => {
       );
     }
 
-    // 1. Obtener registro de cierrecaja junto con caja y sucursal
     const { data: cierre, error: errCierre } = await supabase
       .from("cierrecaja")
       .select("*, caja(*, sucursales(*))")
@@ -1059,7 +1195,6 @@ serve(async (req) => {
     const idEmpresaFromSucursal =
       cierre?.caja?.sucursales?.id_empresa ?? body?.id_empresa ?? null;
 
-    // 2. Obtener datos del cajero
     let usuario: any = null;
     if (idUsuario) {
       const { data: uData } = await supabase
@@ -1070,7 +1205,6 @@ serve(async (req) => {
       usuario = uData;
     }
 
-    // 3. Obtener datos de la empresa
     let empresa: any = null;
     if (idEmpresaFromSucursal) {
       const { data: empData } = await supabase
@@ -1105,28 +1239,35 @@ serve(async (req) => {
       );
     }
 
-    // 4. Consultar todos los movimientos de este cierre directamente en movimientos_caja
-    // (Nota: No dependemos de los RPCs que filtran por estado=0 porque al cerrar turno estado ya es 1)
-    const [resMovsCajaAll, resMetodosEmpresa] = await Promise.all([
-      supabase
-        .from("movimientos_caja")
-        .select("*")
-        .eq("id_cierre_caja", idCierreCaja)
-        .order("id", { ascending: true }),
-      empresa?.id
-        ? supabase
-            .from("metodos_pago")
-            .select("id, nombre")
-            .eq("id_empresa", empresa.id)
-            .order("id", { ascending: true })
-        : Promise.resolve({ data: [] as any[] }),
-    ]);
+    const [resMovsCajaAll, resMetodosEmpresa, resVentasCierre] =
+      await Promise.all([
+        supabase
+          .from("movimientos_caja")
+          .select("*")
+          .eq("id_cierre_caja", idCierreCaja)
+          .order("id", { ascending: true }),
+        empresa?.id
+          ? supabase
+              .from("metodos_pago")
+              .select("id, nombre")
+              .eq("id_empresa", empresa.id)
+              .order("id", { ascending: true })
+          : Promise.resolve({ data: [] as any[] }),
+        supabase
+          .from("ventas")
+          .select("id, monto_total, monto_anticipo_aplicado, estado")
+          .eq("id_cierre_caja", idCierreCaja)
+          .eq("estado", "confirmada"),
+      ]);
 
     const movsCajaAll = Array.isArray(resMovsCajaAll.data)
       ? resMovsCajaAll.data
       : [];
     const metodosEmpresa = Array.isArray(resMetodosEmpresa.data)
       ? resMetodosEmpresa.data
+      : [];
+    const ventasCierre = Array.isArray(resVentasCierre.data)
+      ? resVentasCierre.data
       : [];
 
     const metodosMapById = new Map<number, string>();
@@ -1136,38 +1277,145 @@ serve(async (req) => {
       }
     }
 
-    // Calcular Base de Apertura, Entradas y Salidas directamente de movimientos_caja
+    const resolveMetodoNombre = (m: any): string => {
+      const fromId = metodosMapById.get(Number(m?.id_metodo_pago)) || "";
+      if (fromId) return fromId;
+      return "Efectivo";
+    };
+
+    const esEfectivo = (m: any): boolean =>
+      resolveMetodoNombre(m).trim().toLowerCase() === "efectivo";
+
     const totalApertura = movsCajaAll
-      .filter((m: any) => m?.tipo_movimiento === "apertura")
+      .filter(
+        (m: any) =>
+          String(m?.tipo_movimiento || "")
+            .trim()
+            .toLowerCase() === "apertura" && esEfectivo(m),
+      )
       .reduce((acc: number, m: any) => acc + (Number(m?.monto) || 0), 0);
 
     const entradasDetalle = movsCajaAll
-      .filter((m: any) => m?.tipo_movimiento === "ingreso")
-      .map((m: any) => ({
-        fecha_movimiento: m.fecha_movimiento || "",
-        descripcion: m.descripcion || "Entrada de dinero",
-        monto: Number(m.monto) || 0,
-      }));
+      .filter((m: any) => {
+        const tipo = String(m?.tipo_movimiento || "")
+          .trim()
+          .toLowerCase();
+        return (
+          (tipo === "ingreso" || tipo === "anticipo") && m?.id_venta == null
+        );
+      })
+      .map((m: any) => {
+        const tipo = String(m?.tipo_movimiento || "")
+          .trim()
+          .toLowerCase();
+        const metodoNombre = resolveMetodoNombre(m);
+        return {
+          fecha_movimiento: m.fecha_movimiento || "",
+          descripcion: `[${metodoNombre}] ${m.descripcion || (tipo === "anticipo" ? "Anticipo" : "Entrada de dinero")}`,
+          metodo_pago: metodoNombre,
+          tipo_etiqueta: tipo === "anticipo" ? "ANTICIPO" : "ENTRADA",
+          es_efectivo: esEfectivo(m),
+          tipo_raw: tipo,
+          monto: Number(m.monto) || 0,
+        };
+      });
 
     const salidasDetalle = movsCajaAll
-      .filter((m: any) => m?.tipo_movimiento === "salida")
-      .map((m: any) => ({
-        fecha_movimiento: m.fecha_movimiento || "",
-        descripcion: m.descripcion || "Salida / Gasto de caja",
-        monto: Number(m.monto) || 0,
-      }));
+      .filter((m: any) => {
+        const tipo = String(m?.tipo_movimiento || "")
+          .trim()
+          .toLowerCase();
+        return (
+          (tipo === "salida" || tipo === "devolucion_anticipo") &&
+          m?.id_venta == null
+        );
+      })
+      .map((m: any) => {
+        const tipo = String(m?.tipo_movimiento || "")
+          .trim()
+          .toLowerCase();
+        const metodoNombre = resolveMetodoNombre(m);
+        return {
+          fecha_movimiento: m.fecha_movimiento || "",
+          descripcion: `[${metodoNombre}] ${m.descripcion || (tipo === "devolucion_anticipo" ? "Devolución anticipo" : "Salida / Gasto de caja")}`,
+          metodo_pago: metodoNombre,
+          tipo_etiqueta: tipo === "devolucion_anticipo" ? "DEVOLUC." : "SALIDA",
+          es_efectivo: esEfectivo(m),
+          tipo_raw: tipo,
+          monto: Number(m.monto) || 0,
+        };
+      });
 
-    const totalIngresos = entradasDetalle.reduce(
-      (acc, item) => acc + (Number(item.monto) || 0),
-      0,
-    );
+    const totalIngresos = entradasDetalle
+      .filter((item) => item.es_efectivo && item.tipo_raw === "ingreso")
+      .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
 
-    const totalSalidas = salidasDetalle.reduce(
-      (acc, item) => acc + (Number(item.monto) || 0),
-      0,
-    );
+    const totalAnticiposEfectivo = entradasDetalle
+      .filter((item) => item.es_efectivo && item.tipo_raw === "anticipo")
+      .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
 
-    // Calcular Ventas por Método de Pago usando únicamente los métodos registrados en la empresa
+    const totalSalidas = salidasDetalle
+      .filter((item) => item.es_efectivo && item.tipo_raw === "salida")
+      .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
+
+    const totalDevolucionesAnticiposEfectivo = salidasDetalle
+      .filter(
+        (item) => item.es_efectivo && item.tipo_raw === "devolucion_anticipo",
+      )
+      .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
+
+    const otrosMetodosMap = new Map<
+      string,
+      {
+        metodo_pago: string;
+        entradas: number;
+        anticipos: number;
+        salidas: number;
+        devoluciones: number;
+        neto: number;
+      }
+    >();
+
+    const registrarOtroMetodo = (
+      metodo: string,
+      campo: "entradas" | "anticipos" | "salidas" | "devoluciones",
+      monto: number,
+    ) => {
+      if (!otrosMetodosMap.has(metodo)) {
+        otrosMetodosMap.set(metodo, {
+          metodo_pago: metodo,
+          entradas: 0,
+          anticipos: 0,
+          salidas: 0,
+          devoluciones: 0,
+          neto: 0,
+        });
+      }
+      const g = otrosMetodosMap.get(metodo)!;
+      g[campo] += monto;
+      g.neto = g.entradas + g.anticipos - g.salidas - g.devoluciones;
+    };
+
+    for (const item of entradasDetalle) {
+      if (!item.es_efectivo) {
+        registrarOtroMetodo(
+          item.metodo_pago,
+          item.tipo_raw === "anticipo" ? "anticipos" : "entradas",
+          item.monto,
+        );
+      }
+    }
+    for (const item of salidasDetalle) {
+      if (!item.es_efectivo) {
+        registrarOtroMetodo(
+          item.metodo_pago,
+          item.tipo_raw === "devolucion_anticipo" ? "devoluciones" : "salidas",
+          item.monto,
+        );
+      }
+    }
+    const otrosMetodosResumen = Array.from(otrosMetodosMap.values());
+
     const ventasMap = new Map<string, number>();
     for (const m of metodosEmpresa) {
       const nombre = String(m?.nombre || "").trim();
@@ -1177,18 +1425,32 @@ serve(async (req) => {
     }
 
     for (const m of movsCajaAll) {
-      if (m?.tipo_movimiento === "venta") {
-        let nombreMetodo =
-          metodosMapById.get(Number(m?.id_metodo_pago)) || "";
+      if (
+        String(m?.tipo_movimiento || "")
+          .trim()
+          .toLowerCase() === "venta" &&
+        m?.id_venta != null
+      ) {
+        let nombreMetodo = metodosMapById.get(Number(m?.id_metodo_pago)) || "";
         if (!nombreMetodo && m?.descripcion) {
-          const match = String(m.descripcion).match(/Pago de venta con ([^|]+)/i);
+          const match = String(m.descripcion).match(
+            /Pago de venta con ([^|]+)/i,
+          );
           if (match?.[1]) nombreMetodo = match[1].trim();
         }
         if (!nombreMetodo) nombreMetodo = "Otro";
-        const monto = Number(m?.monto) || 0;
+        const monto =
+          nombreMetodo.toLowerCase() === "efectivo"
+            ? (Number(m?.monto) || 0) - (Number(m?.vuelto) || 0)
+            : Number(m?.monto) || 0;
         ventasMap.set(nombreMetodo, (ventasMap.get(nombreMetodo) || 0) + monto);
       }
     }
+
+    const totalAnticiposAplicadosVentas = ventasCierre.reduce(
+      (acc: number, v: any) => acc + (Number(v?.monto_anticipo_aplicado) || 0),
+      0,
+    );
 
     const ventasPorMetodo = Array.from(ventasMap.entries()).map(
       ([metodo_pago, monto]) => ({
@@ -1196,6 +1458,13 @@ serve(async (req) => {
         monto,
       }),
     );
+
+    if (totalAnticiposAplicadosVentas > 0) {
+      ventasPorMetodo.push({
+        metodo_pago: "Anticipos aplicados en ventas hoy",
+        monto: totalAnticiposAplicadosVentas,
+      });
+    }
 
     const totalVentasGeneral = ventasPorMetodo.reduce(
       (acc, item) => acc + (Number(item.monto) || 0),
@@ -1207,7 +1476,12 @@ serve(async (req) => {
       .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
 
     const efectivoCalculadoSistema =
-      totalApertura + totalVentasEfectivo + totalIngresos - totalSalidas;
+      totalApertura +
+      totalVentasEfectivo +
+      totalIngresos +
+      totalAnticiposEfectivo -
+      totalSalidas -
+      totalDevolucionesAnticiposEfectivo;
 
     const efectivoEsperado = Number(
       cierre?.total_efectivo_calculado ??
@@ -1223,7 +1497,6 @@ serve(async (req) => {
         efectivoReal - efectivoEsperado,
     );
 
-    // 5. Subir logo de SoftCreate al bucket público 'imagenes' para el correo HTML
     let logoPublicUrl = "";
     try {
       const logoBytes = base64ToUint8Array(SOFTCREATE_LOGO_PNG_BASE64);
@@ -1239,9 +1512,7 @@ serve(async (req) => {
       if (pubData?.publicUrl) {
         logoPublicUrl = pubData.publicUrl;
       }
-    } catch (_e) {
-      // Fallback silencioso
-    }
+    } catch (_e) {}
 
     const simboloMoneda = empresa?.simbolo_moneda || "$";
     const currency = empresa?.currency || "COP";
@@ -1256,7 +1527,6 @@ serve(async (req) => {
       cierre?.fechacierre || body?.fechacierre || new Date().toISOString(),
     );
 
-    // 6. Construir el PDF sencillo y claro
     const pdfBytes = await buildCierreCajaPdf({
       empresaNombre,
       simboloMoneda,
@@ -1269,19 +1539,22 @@ serve(async (req) => {
       totalApertura,
       totalVentasEfectivo,
       totalIngresos,
+      totalAnticiposEfectivo,
       totalSalidas,
+      totalDevolucionesAnticiposEfectivo,
       efectivoEsperado,
       efectivoReal,
       diferencia,
       totalVentasGeneral,
+      totalAnticiposAplicadosVentas,
       ventasPorMetodo,
+      otrosMetodosResumen,
       entradasDetalle,
       salidasDetalle,
     });
 
     const base64Pdf = uint8ArrayToBase64(pdfBytes);
 
-    // 7. Construir el correo HTML con los datos exactos
     const fmt = (v: unknown) => formatMoney(v, simboloMoneda, currency);
     const isCuadrada = Math.abs(diferencia) < 0.01;
     const isFaltante = diferencia < -0.01;
@@ -1289,28 +1562,49 @@ serve(async (req) => {
     const badgeBgHtml = isCuadrada
       ? "#dcfce7"
       : isFaltante
-      ? "#fee2e2"
-      : "#fef3c7";
+        ? "#fee2e2"
+        : "#fef3c7";
     const badgeColorHtml = isCuadrada
       ? "#15803d"
       : isFaltante
-      ? "#b91c1c"
-      : "#b45309";
+        ? "#b91c1c"
+        : "#b45309";
     const badgeTextHtml = isCuadrada
       ? "CAJA CUADRADA SIN DIFERENCIAS"
       : isFaltante
-      ? `FALTANTE EN CAJA: ${fmt(diferencia)}`
-      : `SOBRANTE EN CAJA: +${fmt(diferencia)}`;
+        ? `FALTANTE EN CAJA: ${fmt(diferencia)}`
+        : `SOBRANTE EN CAJA: +${fmt(diferencia)}`;
 
     const metodosRowsHtml = ventasPorMetodo
       .map(
         (m) => `
         <tr>
-          <td style="padding: 8px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">En ${m.metodo_pago}</td>
+          <td style="padding: 8px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">${m.metodo_pago === "Anticipos aplicados en ventas hoy" ? m.metodo_pago : `En ${m.metodo_pago}`}</td>
           <td style="padding: 8px 0; border-bottom: 1px solid #f1f5f9; text-align: right; color: #0f172a; font-weight: 600; font-size: 14px;">${fmt(m.monto)}</td>
         </tr>`,
       )
       .join("");
+
+    const otrosMetodosHtml =
+      otrosMetodosResumen.length > 0
+        ? `
+          <div style="margin-bottom: 18px;">
+            <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #0f172a; margin-bottom: 8px;">
+              Movimientos No-Venta en Otros Métodos
+            </div>
+            <table style="width: 100%; border-collapse: collapse;">
+              ${otrosMetodosResumen
+                .map(
+                  (om) => `
+                <tr>
+                  <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">${om.metodo_pago} (Entradas/Anticipos: ${fmt(om.entradas + om.anticipos)} | Salidas/Dev.: ${fmt(om.salidas + om.devoluciones)})</td>
+                  <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; text-align: right; color: ${om.neto >= 0 ? "#1d4ed8" : "#b91c1c"}; font-weight: 700; font-size: 14px;">${om.neto >= 0 ? "+" : ""}${fmt(om.neto)}</td>
+                </tr>`,
+                )
+                .join("")}
+            </table>
+          </div>`
+        : "";
 
     const htmlBody = `
     <!DOCTYPE html>
@@ -1382,17 +1676,32 @@ serve(async (req) => {
                 <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; text-align: right; color: #15803d; font-weight: 600; font-size: 14px;">+ ${fmt(totalVentasEfectivo)}</td>
               </tr>
               <tr>
-                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">Entradas de dinero (${entradasDetalle.length})</td>
+                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">Entradas de dinero en Efectivo</td>
                 <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; text-align: right; color: #15803d; font-weight: 600; font-size: 14px;">+ ${fmt(totalIngresos)}</td>
               </tr>
+              ${
+                totalAnticiposEfectivo > 0
+                  ? `<tr>
+                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">Anticipos recibidos en Efectivo</td>
+                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; text-align: right; color: #15803d; font-weight: 600; font-size: 14px;">+ ${fmt(totalAnticiposEfectivo)}</td>
+              </tr>`
+                  : ""
+              }
               <tr>
-                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">Salidas / Gastos (${salidasDetalle.length})</td>
+                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">Salidas / Gastos en Efectivo</td>
                 <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; text-align: right; color: #b91c1c; font-weight: 600; font-size: 14px;">- ${fmt(totalSalidas)}</td>
               </tr>
+              ${
+                totalDevolucionesAnticiposEfectivo > 0
+                  ? `<tr>
+                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 14px;">Devoluciones de anticipos en Efectivo</td>
+                <td style="padding: 7px 0; border-bottom: 1px solid #f1f5f9; text-align: right; color: #b91c1c; font-weight: 600; font-size: 14px;">- ${fmt(totalDevolucionesAnticiposEfectivo)}</td>
+              </tr>`
+                  : ""
+              }
             </table>
           </div>
 
-          <!-- Ventas por Método de Pago -->
           <div style="margin-bottom: 18px;">
             <div style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #0f172a; margin-bottom: 8px;">
               Ventas por Método de Pago
@@ -1405,6 +1714,7 @@ serve(async (req) => {
               </tr>
             </table>
           </div>
+          ${otrosMetodosHtml}
 
           <p style="color: #475569; font-size: 13px; line-height: 1.5; background-color: #f8fafc; border-left: 4px solid #0f172a; padding: 10px 14px; border-radius: 4px; margin: 16px 0 0;">
             Adjunto encontrarás el reporte en <strong>PDF</strong> con el resumen y las observaciones de las entradas y salidas del día.
@@ -1433,8 +1743,8 @@ serve(async (req) => {
     const subjectStatus = isCuadrada
       ? "Caja Cuadrada"
       : isFaltante
-      ? `Faltante ${fmt(diferencia)}`
-      : `Sobrante +${fmt(diferencia)}`;
+        ? `Faltante ${fmt(diferencia)}`
+        : `Sobrante +${fmt(diferencia)}`;
 
     const resEmail = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -1458,7 +1768,10 @@ serve(async (req) => {
 
     if (!resEmail.ok) {
       const errText = await resEmail.text();
-      console.error(`Error enviando correo de cierre a ${correoDestino}:`, errText);
+      console.error(
+        `Error enviando correo de cierre a ${correoDestino}:`,
+        errText,
+      );
       return new Response(
         JSON.stringify({
           error: `Error enviando correo con Resend: ${errText}`,

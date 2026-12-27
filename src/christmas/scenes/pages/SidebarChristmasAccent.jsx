@@ -11,11 +11,6 @@ import { useNaturalBlink } from "../../characters/rig/useCharacterRig";
 
 const BULB_COLORS = ["#FDE68A", "#FB7185", "#34D399", "#FBBF24", "#C4B5FD"];
 
-/**
- * Ultra-subtle frost snow cap + tiny crisp unstretched fairy lights along
- * the very top edge of the Sidebar (works at both 88px collapsed & 260px open)
- * and mobile Drawer. Zero alteration to width, height, scroll, or clicks.
- */
 export function SidebarChristmasTop({ expanded = false }) {
   const { isChristmasActive, shouldAnimate, isDark, phaseId } = useChristmas();
 
@@ -25,7 +20,6 @@ export function SidebarChristmasTop({ expanded = false }) {
 
   return (
     <TopTrimWrap aria-hidden="true" data-christmas-sidebar-top="true">
-      {/* Subtle frost snow drape */}
       <svg
         viewBox="0 0 260 14"
         preserveAspectRatio="none"
@@ -35,11 +29,12 @@ export function SidebarChristmasTop({ expanded = false }) {
       >
         <path
           d="M0 0 H260 V4 C230 9 205 2 175 7 C145 12 115 3 85 7 C55 11 25 3 0 6 Z"
-          fill={isDark ? "rgba(226, 232, 240, 0.14)" : "rgba(148, 163, 184, 0.22)"}
+          fill={
+            isDark ? "rgba(226, 232, 240, 0.14)" : "rgba(148, 163, 184, 0.22)"
+          }
         />
       </svg>
 
-      {/* Delicate 1:1 unstretched micro fairy bulbs */}
       {positions.map((pct, i) => {
         const color =
           phaseId === "velitas"
@@ -69,11 +64,6 @@ export function SidebarChristmasTop({ expanded = false }) {
   );
 }
 
-/**
- * Tiny friendly holiday character (Elf / Penguin) that occasionally peeks up
- * from the very bottom edge of the Sidebar for ~5.5s, blinks/waves softly,
- * and ducks away for a long calm rest (18–26s). Strictly pointer-events: none.
- */
 export function SidebarChristmasPeek({ expanded = false }) {
   const { isChristmasActive, shouldAnimate, isDark } = useChristmas();
   const isBlinking = useNaturalBlink(shouldAnimate, 29);
@@ -100,7 +90,6 @@ export function SidebarChristmasPeek({ expanded = false }) {
       }, delayMs);
     };
 
-    // Initial gentle greeting peek after 5s
     schedulePeek(5000);
 
     return () => {
@@ -114,7 +103,11 @@ export function SidebarChristmasPeek({ expanded = false }) {
   const isVisible = shouldAnimate && peeking;
 
   return (
-    <PeekDock $expanded={expanded} aria-hidden="true" data-christmas-sidebar-peek="true">
+    <PeekDock
+      $expanded={expanded}
+      aria-hidden="true"
+      data-christmas-sidebar-peek="true"
+    >
       <AnimatePresence>
         {isVisible && (
           <PeekActor
@@ -125,52 +118,163 @@ export function SidebarChristmasPeek({ expanded = false }) {
             transition={{ type: "spring", stiffness: 210, damping: 20 }}
           >
             {actorIdx === 0 ? (
-              /* Cute Peeking Mini Elf Head + Paws */
-              <svg viewBox="0 0 80 54" width="60" style={{ height: "auto", overflow: "visible", display: "block" }}>
-                {/* Tiny elf cap */}
-                <path d="M18 28 C22 10 38 4 54 12 L64 4 C60 16 58 22 60 28 Z" fill="#16A34A" />
+              <svg
+                viewBox="0 0 80 54"
+                width="60"
+                style={{
+                  height: "auto",
+                  overflow: "visible",
+                  display: "block",
+                }}
+              >
+                <path
+                  d="M18 28 C22 10 38 4 54 12 L64 4 C60 16 58 22 60 28 Z"
+                  fill="#16A34A"
+                />
                 <circle cx="64" cy="5" r="4" fill="#FBBF24" />
-                <path d="M16 26 H62 L58 32 L50 28 L42 32 L34 28 L26 32 L18 28 Z" fill="#EF4444" />
-                {/* Ears */}
-                <path d="M19 34 Q8 28 8 36 Q12 42 20 40 Z" fill={RIG_PALETTE.skinLightShade} />
-                <path d="M61 34 Q72 28 72 36 Q68 42 60 40 Z" fill={RIG_PALETTE.skinLight} />
-                {/* Head */}
-                <rect x="20" y="24" width="40" height="30" rx="15" fill={RIG_PALETTE.skinLight} />
-                {/* Full Duolingo Pill Eyes & Cheerful Smile */}
+                <path
+                  d="M16 26 H62 L58 32 L50 28 L42 32 L34 28 L26 32 L18 28 Z"
+                  fill="#EF4444"
+                />
+
+                <path
+                  d="M19 34 Q8 28 8 36 Q12 42 20 40 Z"
+                  fill={RIG_PALETTE.skinLightShade}
+                />
+                <path
+                  d="M61 34 Q72 28 72 36 Q68 42 60 40 Z"
+                  fill={RIG_PALETTE.skinLight}
+                />
+
+                <rect
+                  x="20"
+                  y="24"
+                  width="40"
+                  height="30"
+                  rx="15"
+                  fill={RIG_PALETTE.skinLight}
+                />
+
                 <g transform="translate(40, 36) scale(0.62)">
-                  <DuolingoEyes spacing={17} eyeWidth={11} eyeHeight={14.5} pupilRadius={4.0} isBlinking={isBlinking} mood="happy" eyelidColor={RIG_PALETTE.skinLight} />
+                  <DuolingoEyes
+                    spacing={17}
+                    eyeWidth={11}
+                    eyeHeight={14.5}
+                    pupilRadius={4.0}
+                    isBlinking={isBlinking}
+                    mood="happy"
+                    eyelidColor={RIG_PALETTE.skinLight}
+                  />
                 </g>
-                <ellipse cx="26" cy="42" rx="3.2" ry="2" fill="#FDA4AF" opacity="0.65" />
-                <ellipse cx="54" cy="42" rx="3.2" ry="2" fill="#FDA4AF" opacity="0.65" />
+                <ellipse
+                  cx="26"
+                  cy="42"
+                  rx="3.2"
+                  ry="2"
+                  fill="#FDA4AF"
+                  opacity="0.65"
+                />
+                <ellipse
+                  cx="54"
+                  cy="42"
+                  rx="3.2"
+                  ry="2"
+                  fill="#FDA4AF"
+                  opacity="0.65"
+                />
                 <g transform="translate(40, 44) scale(0.55)">
                   <VisemeMouth viseme="bigSmile" y={0} />
                 </g>
-                {/* Little hands gripping bottom rim */}
-                <circle cx="22" cy="51" r="5" fill={RIG_PALETTE.skinLight} stroke={isDark ? "#27272A" : "#E2E8F0"} strokeWidth="1" />
-                <circle cx="58" cy="51" r="5" fill={RIG_PALETTE.skinLight} stroke={isDark ? "#27272A" : "#E2E8F0"} strokeWidth="1" />
+
+                <circle
+                  cx="22"
+                  cy="51"
+                  r="5"
+                  fill={RIG_PALETTE.skinLight}
+                  stroke={isDark ? "#27272A" : "#E2E8F0"}
+                  strokeWidth="1"
+                />
+                <circle
+                  cx="58"
+                  cy="51"
+                  r="5"
+                  fill={RIG_PALETTE.skinLight}
+                  stroke={isDark ? "#27272A" : "#E2E8F0"}
+                  strokeWidth="1"
+                />
               </svg>
             ) : (
-              /* Cute Peeking Winter Penguin with Beanie */
-              <svg viewBox="0 0 80 54" width="60" style={{ height: "auto", overflow: "visible", display: "block" }}>
-                {/* Body top */}
-                <path d="M18 54 C18 24 28 16 40 16 C52 16 62 24 62 54 Z" fill="#1E293B" stroke={isDark ? "#475569" : "#0F172A"} strokeWidth="1.2" />
-                {/* White face mask */}
-                <path d="M25 54 C25 32 32 26 40 31 C48 26 55 32 55 54 Z" fill="#F8FAFC" />
-                {/* Purple knit beanie */}
-                <path d="M21 24 C23 10 32 6 40 6 C48 6 57 10 59 24 Z" fill="#8B5CF6" />
-                <rect x="19" y="20" width="42" height="7" rx="3.5" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="0.8" />
-                <circle cx="40" cy="4" r="5" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="0.8" />
-                {/* Full Duolingo Pill Eyes & Beak */}
+              <svg
+                viewBox="0 0 80 54"
+                width="60"
+                style={{
+                  height: "auto",
+                  overflow: "visible",
+                  display: "block",
+                }}
+              >
+                <path
+                  d="M18 54 C18 24 28 16 40 16 C52 16 62 24 62 54 Z"
+                  fill="#1E293B"
+                  stroke={isDark ? "#475569" : "#0F172A"}
+                  strokeWidth="1.2"
+                />
+
+                <path
+                  d="M25 54 C25 32 32 26 40 31 C48 26 55 32 55 54 Z"
+                  fill="#F8FAFC"
+                />
+
+                <path
+                  d="M21 24 C23 10 32 6 40 6 C48 6 57 10 59 24 Z"
+                  fill="#8B5CF6"
+                />
+                <rect
+                  x="19"
+                  y="20"
+                  width="42"
+                  height="7"
+                  rx="3.5"
+                  fill="#F8FAFC"
+                  stroke="#CBD5E1"
+                  strokeWidth="0.8"
+                />
+                <circle
+                  cx="40"
+                  cy="4"
+                  r="5"
+                  fill="#F8FAFC"
+                  stroke="#CBD5E1"
+                  strokeWidth="0.8"
+                />
+
                 <g transform="translate(40, 35) scale(0.58)">
-                  <DuolingoEyes spacing={18} eyeWidth={11} eyeHeight={14.5} pupilRadius={4.0} isBlinking={isBlinking} mood="happy" eyelidColor="#F8FAFC" />
+                  <DuolingoEyes
+                    spacing={18}
+                    eyeWidth={11}
+                    eyeHeight={14.5}
+                    pupilRadius={4.0}
+                    isBlinking={isBlinking}
+                    mood="happy"
+                    eyelidColor="#F8FAFC"
+                  />
                 </g>
-                <path d="M35 41 Q40 38 45 41 Q40 46 35 41 Z" fill="#F97316" stroke="#C2410C" strokeWidth="0.7" />
-                {/* Tiny waving flipper */}
+                <path
+                  d="M35 41 Q40 38 45 41 Q40 46 35 41 Z"
+                  fill="#F97316"
+                  stroke="#C2410C"
+                  strokeWidth="0.7"
+                />
+
                 <motion.path
                   d="M60 44 C68 38 72 44 66 50 Z"
                   fill="#1E293B"
                   animate={{ rotate: [-12, 16, -12] }}
-                  transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
+                  transition={{
+                    duration: 0.9,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
                 />
               </svg>
             )}

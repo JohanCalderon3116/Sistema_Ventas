@@ -2,6 +2,7 @@ import styled from "styled-components";
 import { Device } from "../../../styles/breakpoints";
 import {
   Btn1,
+  useAnticiposStore,
   useCierreCajaStore,
   useEliminarVentasMutationStack,
   useMovimientosCreditosStore,
@@ -12,6 +13,7 @@ export const FooterPos = () => {
   const { setStateIngresoSalida, setTipoRegistro, setStateCierreCaja } =
     useCierreCajaStore();
   const { setStateIngresoCredito } = useMovimientosCreditosStore();
+  const { setStatePantallaAnticipos, setTabActiva } = useAnticiposStore();
   const { mutate: mutateEliminarVenta, isPending } =
     useEliminarVentasMutationStack();
   return (
@@ -37,7 +39,9 @@ export const FooterPos = () => {
             setStateIngresoSalida(true);
             setTipoRegistro("ingreso");
           }}
-          icono={<Icon icon="lucide:arrow-down-circle" width="18" height="18" />}
+          icono={
+            <Icon icon="lucide:arrow-down-circle" width="18" height="18" />
+          }
           titulo="Ingresar dinero"
         />
         <Btn1
@@ -47,6 +51,16 @@ export const FooterPos = () => {
           }}
           icono={<Icon icon="lucide:arrow-up-circle" width="18" height="18" />}
           titulo="Retirar dinero"
+        />
+        <Btn1
+          bgcolor="#7C3AED"
+          color="#FFFFFF"
+          funcion={() => {
+            setTabActiva("registrar");
+            setStatePantallaAnticipos(true);
+          }}
+          icono={<Icon icon="lucide:wallet-cards" width="18" height="18" />}
+          titulo="Anticipos"
         />
         <Btn1
           funcion={() => {

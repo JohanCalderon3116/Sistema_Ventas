@@ -51,12 +51,6 @@ const STATE_LABELS = {
   giftStory: "Historia gorro",
 };
 
-/**
- * Dev-only interactive Character & Motion QA Gallery (?christmasShowcase=1).
- * Allows inspecting every articulated character, state machine transition,
- * sleigh flyby, snowball fight choreography, and all 8 living objects
- * against both pure Light (#F7F7F8) and Dark (#0D0D0D) SoftCreate backgrounds.
- */
 export function ChristmasShowcase() {
   const { isDark: appIsDark, phase, calendar, setPreviewKey } = useChristmas();
   const showcaseOpen = useChristmasStore((s) => s.showcaseOpen);
@@ -90,15 +84,23 @@ export function ChristmasShowcase() {
   if (!import.meta.env.DEV || !showcaseOpen) return null;
 
   return (
-    <Overlay $isDark={stageDark} role="dialog" aria-label="Galería de Personajes Navidad 2026" data-christmas-showcase="true">
+    <Overlay
+      $isDark={stageDark}
+      role="dialog"
+      aria-label="Galería de Personajes Navidad 2026"
+      data-christmas-showcase="true"
+    >
       <Shell>
         <TopHeader $isDark={stageDark}>
           <div>
-            <span className="eyebrow">FASE 2 • STUDIO MOTION QA (?christmasShowcase=1)</span>
+            <span className="eyebrow">
+              FASE 2 • STUDIO MOTION QA (?christmasShowcase=1)
+            </span>
             <h1>Personajes Articulados &amp; Objetos Vivos — Navidad 2026</h1>
             <p>
-              Rigging vectorial jerárquico 2D estilo Duolingo: squash &amp; stretch, anticipación,
-              parpadeo natural, mirada orgánica, movimiento secundario y visemas de habla.
+              Rigging vectorial jerárquico 2D estilo Duolingo: squash &amp;
+              stretch, anticipación, parpadeo natural, mirada orgánica,
+              movimiento secundario y visemas de habla.
             </p>
           </div>
           <HeaderActions>
@@ -138,10 +140,10 @@ export function ChristmasShowcase() {
           </HeaderActions>
         </TopHeader>
 
-        {/* Live Colombia Date Mood Strip */}
         <DateMoodStrip $isDark={stageDark}>
           <span className="strip-label">
-            Calendario Colombia ({calendar.effectiveIsoDate} • {phase ? phase.label : "Fuera de temporada"}):
+            Calendario Colombia ({calendar.effectiveIsoDate} •{" "}
+            {phase ? phase.label : "Fuera de temporada"}):
           </span>
           <div className="chips">
             {CHRISTMAS_PHASE_LIST.map((item) => (
@@ -160,19 +162,21 @@ export function ChristmasShowcase() {
           </div>
         </DateMoodStrip>
 
-        {/* SECTION 1: 6 STAR ARTICULATED CHARACTERS */}
         <SectionTitle $isDark={stageDark}>
           1. Personajes Estrella Articulados (Prueba cada máquina de estados)
         </SectionTitle>
         <CharactersGrid>
-          {/* 1. SANTA */}
           <Card $isDark={stageDark} data-showcase-card="santa">
             <CardHead $isDark={stageDark}>
               <div>
                 <h3>Papá Noel</h3>
-                <span>Visemas de habla, barba articulada, borla secundaria</span>
+                <span>
+                  Visemas de habla, barba articulada, borla secundaria
+                </span>
               </div>
-              <StateTag $isDark={stageDark}>{STATE_LABELS[santaState]}</StateTag>
+              <StateTag $isDark={stageDark}>
+                {STATE_LABELS[santaState]}
+              </StateTag>
             </CardHead>
             <Stage $isDark={stageDark} $tall>
               <SantaCharacter
@@ -197,7 +201,6 @@ export function ChristmasShowcase() {
             </ControlsRow>
           </Card>
 
-          {/* 2. ELF */}
           <Card $isDark={stageDark} data-showcase-card="elf">
             <CardHead $isDark={stageDark}>
               <div>
@@ -229,14 +232,15 @@ export function ChristmasShowcase() {
             </ControlsRow>
           </Card>
 
-          {/* 3. SNOWMAN */}
           <Card $isDark={stageDark} data-showcase-card="snowman">
             <CardHead $isDark={stageDark}>
               <div>
                 <h3>Muñeco de Nieve</h3>
                 <span>Estornuda la nariz zanahoria y se derrite/rearma</span>
               </div>
-              <StateTag $isDark={stageDark}>{STATE_LABELS[snowmanState]}</StateTag>
+              <StateTag $isDark={stageDark}>
+                {STATE_LABELS[snowmanState]}
+              </StateTag>
             </CardHead>
             <Stage $isDark={stageDark} $tall>
               <SnowmanCharacter
@@ -261,14 +265,15 @@ export function ChristmasShowcase() {
             </ControlsRow>
           </Card>
 
-          {/* 4. PENGUIN */}
           <Card $isDark={stageDark} data-showcase-card="penguin">
             <CardHead $isDark={stageDark}>
               <div>
                 <h3>Pingüino Invernal</h3>
                 <span>Balanceo, patinaje sobre hielo, deslizón y salto</span>
               </div>
-              <StateTag $isDark={stageDark}>{STATE_LABELS[penguinState]}</StateTag>
+              <StateTag $isDark={stageDark}>
+                {STATE_LABELS[penguinState]}
+              </StateTag>
             </CardHead>
             <Stage $isDark={stageDark} $tall>
               <PenguinCharacter
@@ -293,14 +298,15 @@ export function ChristmasShowcase() {
             </ControlsRow>
           </Card>
 
-          {/* 5. SOFTCREATE ROBOT */}
           <Card $isDark={stageDark} data-showcase-card="robot">
             <CardHead $isDark={stageDark}>
               <div>
                 <h3>Robot SoftCreate (Navidad)</h3>
                 <span>Encuentra regalo, abre caja y se pone gorro Santa</span>
               </div>
-              <StateTag $isDark={stageDark}>{STATE_LABELS[robotState]}</StateTag>
+              <StateTag $isDark={stageDark}>
+                {STATE_LABELS[robotState]}
+              </StateTag>
             </CardHead>
             <Stage $isDark={stageDark} $tall>
               <SoftCreateRobotCharacter
@@ -325,12 +331,13 @@ export function ChristmasShowcase() {
             </ControlsRow>
           </Card>
 
-          {/* 6. WINTER KID (Variant 1 & 2) */}
           <Card $isDark={stageDark} data-showcase-card="winter-kid">
             <CardHead $isDark={stageDark}>
               <div>
                 <h3>Niño de Invierno (Var. 1 y 2)</h3>
-                <span>Secuencia: agacharse → armar bola → impulso → lanzar</span>
+                <span>
+                  Secuencia: agacharse → armar bola → impulso → lanzar
+                </span>
               </div>
               <StateTag $isDark={stageDark}>Var. {kidVariant}</StateTag>
             </CardHead>
@@ -375,9 +382,9 @@ export function ChristmasShowcase() {
           </Card>
         </CharactersGrid>
 
-        {/* SECTION 2: SNOWBALL FIGHT DUO + NIGHTTIME SANTA SLEIGH */}
         <SectionTitle $isDark={stageDark}>
-          2. Coreografías Interactivas (Guerra de Bolas de Nieve y Trineo Nocturno)
+          2. Coreografías Interactivas (Guerra de Bolas de Nieve y Trineo
+          Nocturno)
         </SectionTitle>
         <WideGrid>
           <Card $isDark={stageDark} data-showcase-card="snowball-duo">
@@ -385,7 +392,8 @@ export function ChristmasShowcase() {
               <div>
                 <h3>Duelo de Bolas de Nieve (Variante 1 vs Variante 2)</h3>
                 <span>
-                  Recogen nieve, forman la bola con sus manos, giran el torso, lanzan en arco real y reaccionan al impacto
+                  Recogen nieve, forman la bola con sus manos, giran el torso,
+                  lanzan en arco real y reaccionan al impacto
                 </span>
               </div>
             </CardHead>
@@ -399,7 +407,8 @@ export function ChristmasShowcase() {
               <div>
                 <h3>Trineo Nocturno de Papá Noel (Modo Oscuro)</h3>
                 <span>
-                  Rodolfo con nariz luminosa, renos galopando, riendas móviles y regalos cayendo con giro y rebote
+                  Rodolfo con nariz luminosa, renos galopando, riendas móviles y
+                  regalos cayendo con giro y rebote
                 </span>
               </div>
               <ControlsInline>
@@ -422,12 +431,16 @@ export function ChristmasShowcase() {
               </ControlsInline>
             </CardHead>
             <NightSkyStage>
-              {/* Subtle Crescent Moon & Night Stars */}
               <svg
                 viewBox="0 0 560 60"
                 width="100%"
                 height="60"
-                style={{ position: "absolute", top: 6, left: 0, pointerEvents: "none" }}
+                style={{
+                  position: "absolute",
+                  top: 6,
+                  left: 0,
+                  pointerEvents: "none",
+                }}
               >
                 <path
                   d="M522 14 A14 14 0 1 0 536 32 A11 11 0 1 1 522 14 Z"
@@ -436,8 +449,20 @@ export function ChristmasShowcase() {
                 />
                 <circle cx="48" cy="20" r="1.8" fill="#FFFFFF" opacity="0.7" />
                 <circle cx="144" cy="14" r="1.4" fill="#A78BFA" opacity="0.8" />
-                <circle cx="280" cy="18" r="1.6" fill="#FDE047" opacity="0.75" />
-                <circle cx="410" cy="12" r="1.8" fill="#FFFFFF" opacity="0.65" />
+                <circle
+                  cx="280"
+                  cy="18"
+                  r="1.6"
+                  fill="#FDE047"
+                  opacity="0.75"
+                />
+                <circle
+                  cx="410"
+                  cy="12"
+                  r="1.8"
+                  fill="#FFFFFF"
+                  opacity="0.65"
+                />
               </svg>
               <SantaSleighVehicle
                 mode={sleighMode}
@@ -448,13 +473,16 @@ export function ChristmasShowcase() {
           </Card>
         </WideGrid>
 
-        {/* SECTION 3: 8 LIVING REUSABLE HOLIDAY OBJECTS */}
         <SectionTitle $isDark={stageDark}>
           3. Objetos Vivos Reutilizables (Cada uno con animación física propia)
         </SectionTitle>
         <ObjectsGrid data-showcase-objects="true">
           <ObjectCard $isDark={stageDark}>
-            <LivingChristmasTree animate={playing} isDark={stageDark} size={110} />
+            <LivingChristmasTree
+              animate={playing}
+              isDark={stageDark}
+              size={110}
+            />
             <strong>Árbol Navideño</strong>
             <span>Ramas por capas y luces progresivas</span>
           </ObjectCard>
@@ -464,7 +492,11 @@ export function ChristmasShowcase() {
             <span>Anticipación, tapa con rebote y destellos</span>
           </ObjectCard>
           <ObjectCard $isDark={stageDark}>
-            <LivingChristmasTrain animate={playing} isDark={stageDark} size={166} />
+            <LivingChristmasTrain
+              animate={playing}
+              isDark={stageDark}
+              size={166}
+            />
             <strong>Tren Navideño</strong>
             <span>Ruedas giratorias y vapor orgánico</span>
           </ObjectCard>
@@ -474,7 +506,11 @@ export function ChristmasShowcase() {
             <span>Péndulo con peso y badajos con retardo</span>
           </ObjectCard>
           <ObjectCard $isDark={stageDark}>
-            <LivingVelitasLantern animate={playing} isDark={stageDark} size={118} />
+            <LivingVelitasLantern
+              animate={playing}
+              isDark={stageDark}
+              size={118}
+            />
             <strong>Velitas y Farolito</strong>
             <span>Llamas naturales (7–8 dic Colombia)</span>
           </ObjectCard>
@@ -509,7 +545,9 @@ const Overlay = styled.div`
   font-family: "Poppins", sans-serif;
   background: ${({ $isDark }) => ($isDark ? "#050505" : "#EEEEF0")};
   color: ${({ $isDark }) => ($isDark ? "#FFFFFF" : "#111111")};
-  transition: background 0.22s ease, color 0.22s ease;
+  transition:
+    background 0.22s ease,
+    color 0.22s ease;
 `;
 
 const Shell = styled.div`
@@ -578,11 +616,7 @@ const PillBtn = styled.button`
           ? "rgba(255,255,255,0.12)"
           : "rgba(17,17,17,0.12)"};
   background: ${({ $active, $isDark }) =>
-    $active
-      ? "rgba(139, 92, 246, 0.18)"
-      : $isDark
-        ? "#141418"
-        : "#FFFFFF"};
+    $active ? "rgba(139, 92, 246, 0.18)" : $isDark ? "#141418" : "#FFFFFF"};
   color: ${({ $isDark }) => ($isDark ? "#FFFFFF" : "#111111")};
   transition: all 0.16s ease;
 

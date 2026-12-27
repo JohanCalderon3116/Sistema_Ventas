@@ -1,7 +1,8 @@
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import styled from "styled-components";
 import { v } from "../../styles/variables";
-import 'react-lazy-load-image-component/src/effects/blur.css';
+import "react-lazy-load-image-component/src/effects/blur.css";
+
 export const ImageContent = ({ imagen }) => {
   return (
     <Container>

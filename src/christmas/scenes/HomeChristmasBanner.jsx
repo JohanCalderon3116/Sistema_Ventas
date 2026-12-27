@@ -28,12 +28,6 @@ function getPhaseGreeting(phaseId, year) {
   );
 }
 
-/**
- * Refined, non-invasive Holiday Welcome Banner for Home.
- * Preserves SoftCreate neutral white/black card surfaces while showcasing:
- * - Active Colombia Christmas celebration message & mini animated scene
- * - Live urgency-shifting Countdown to the next calendar milestone
- */
 export function HomeChristmasBanner() {
   const { isChristmasActive, calendar, shouldAnimate, isDark, phase, phaseId } =
     useChristmas();

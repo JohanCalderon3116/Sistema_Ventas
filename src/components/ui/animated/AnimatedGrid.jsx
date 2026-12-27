@@ -19,7 +19,6 @@ export const AnimatedGrid = () => {
   );
 };
 
-// Styled Components
 const GridContainer = styled.div`
   position: absolute;
   width: 100%;

@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "categorias";
 
 export async function InsertarCategorias(p, file) {
@@ -86,7 +87,7 @@ export async function EditarCategorias(p, fileold, filenew) {
 
       const piconoeditar = {
         icono: `${urlImagen.publicUrl}?t=${Date.now()}`,
-        id: p._id, 
+        id: p._id,
       };
       await EditarIconoCategorias(piconoeditar);
     } else {

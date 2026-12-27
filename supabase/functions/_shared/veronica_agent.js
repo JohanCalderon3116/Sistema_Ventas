@@ -1,17 +1,3 @@
-// =============================================================================
-// Agente Conversacional Verónica (Vero) — SoftCreate POS & SoftBook
-// Orquesta:
-//  - Modo Dueño / Admin (Johan Calderón, 573116025328): trato cercano, con
-//    buena vibra y respeto ("Johan", jamás "ingeniero"/"inge"), súper conciso,
-//    expresivo con emojis, herramientas admin exclusivas (incluyendo envío de
-//    PDFs directamente al chat de Johan sin tocar clientes) y aprobaciones.
-//  - Modo Clientes: respuestas cortas, claras y expresivas; transparencia de
-//    facturas, inducción/soporte experto de SoftCreate POS y SoftBook, cambio
-//    de planes, validación de pagos con Visión, efectivo, recomendaciones y
-//    escalamiento.
-//  - Comprensión natural de ráfagas de varios mensajes agrupados como 1 solo.
-// =============================================================================
-
 import {
   formatCOP,
   formatDateOnly,
@@ -39,7 +25,8 @@ export const VERONICA_SUPPORT_TOOLS = [
         },
         slug_exacto: {
           type: "STRING",
-          description: "Slug exacto si se obtuvo de listar_temas_manual_sistema (opcional).",
+          description:
+            "Slug exacto si se obtuvo de listar_temas_manual_sistema (opcional).",
         },
       },
       required: ["consulta"],
@@ -69,7 +56,8 @@ export const VERONICA_SUPPORT_TOOLS = [
       properties: {
         slug: {
           type: "STRING",
-          description: "Slug del artículo en veronica_conocimiento_sistema que tiene captura_guia_url.",
+          description:
+            "Slug del artículo en veronica_conocimiento_sistema que tiene captura_guia_url.",
         },
       },
       required: ["slug"],
@@ -88,7 +76,8 @@ export const VERONICA_CLIENT_TOOLS = [
       properties: {
         nombre_empresa_opcional: {
           type: "STRING",
-          description: "Nombre de la empresa si el cliente no estaba identificado por su número.",
+          description:
+            "Nombre de la empresa si el cliente no estaba identificado por su número.",
         },
       },
     },
@@ -102,7 +91,8 @@ export const VERONICA_CLIENT_TOOLS = [
       properties: {
         tarifa_mensual_referencia: {
           type: "NUMBER",
-          description: "Tarifa mensual M opcional si el cliente pregunta por un ejemplo hipotético (entre 100000 y 250000).",
+          description:
+            "Tarifa mensual M opcional si el cliente pregunta por un ejemplo hipotético (entre 100000 y 250000).",
         },
       },
     },
@@ -121,7 +111,8 @@ export const VERONICA_CLIENT_TOOLS = [
         },
         confirmado_por_cliente: {
           type: "BOOLEAN",
-          description: "True solo cuando el cliente confirmó explícitamente que desea aplicar el cambio de plan hoy.",
+          description:
+            "True solo cuando el cliente confirmó explícitamente que desea aplicar el cambio de plan hoy.",
         },
       },
       required: ["plan_nuevo"],
@@ -136,11 +127,13 @@ export const VERONICA_CLIENT_TOOLS = [
       properties: {
         monto_cop: {
           type: "NUMBER",
-          description: "Valor en pesos colombianos que el cliente indica haber pagado en efectivo.",
+          description:
+            "Valor en pesos colombianos que el cliente indica haber pagado en efectivo.",
         },
         detalle_entrega: {
           type: "STRING",
-          description: "Información entregada por el cliente: quién pagó, fecha/hora y a quién se entregó el efectivo.",
+          description:
+            "Información entregada por el cliente: quién pagó, fecha/hora y a quién se entregó el efectivo.",
         },
       },
       required: ["monto_cop", "detalle_entrega"],
@@ -160,11 +153,13 @@ export const VERONICA_CLIENT_TOOLS = [
         },
         mensaje: {
           type: "STRING",
-          description: "Resumen claro de la recomendación o comentario del cliente.",
+          description:
+            "Resumen claro de la recomendación o comentario del cliente.",
         },
         es_testimonio_positivo: {
           type: "BOOLEAN",
-          description: "True si es una felicitación o buena reseña que podría servir como testimonio.",
+          description:
+            "True si es una felicitación o buena reseña que podría servir como testimonio.",
         },
       },
       required: ["sistema", "mensaje"],
@@ -179,7 +174,8 @@ export const VERONICA_CLIENT_TOOLS = [
       properties: {
         motivo: {
           type: "STRING",
-          description: "Descripción breve y clara del problema o solicitud para Johan Calderón.",
+          description:
+            "Descripción breve y clara del problema o solicitud para Johan Calderón.",
         },
       },
       required: ["motivo"],
@@ -196,7 +192,6 @@ export const VERONICA_CLIENT_TOOLS = [
   },
 ];
 
-// Alias retrocompatible
 export const VERONICA_TOOLS = VERONICA_CLIENT_TOOLS;
 
 export const VERONICA_ENGINEER_TOOLS = [
@@ -261,11 +256,13 @@ export const VERONICA_ENGINEER_TOOLS = [
         decision: {
           type: "STRING",
           enum: ["approve", "reject"],
-          description: "approve si Johan aprueba/confirma, reject si rechaza/niega.",
+          description:
+            "approve si Johan aprueba/confirma, reject si rechaza/niega.",
         },
         codigo_opcional: {
           type: "STRING",
-          description: "Código como PAG-1234, EF-1234 o IA-1234 si Johan lo mencionó.",
+          description:
+            "Código como PAG-1234, EF-1234 o IA-1234 si Johan lo mencionó.",
         },
       },
       required: ["decision"],
@@ -320,13 +317,20 @@ export const VERONICA_ENGINEER_TOOLS = [
         },
         tipo_envio: {
           type: "STRING",
-          enum: ["auto", "pendiente", "pagada", "recordatorio", "alerta_suspension"],
+          enum: [
+            "auto",
+            "pendiente",
+            "pagada",
+            "recordatorio",
+            "alerta_suspension",
+          ],
           description:
             "auto detecta según el estado actual de la factura; pendiente/recordatorio/alerta_suspension envía cobro; pagada envía sello PAGADO.",
         },
         enviar_correo: {
           type: "BOOLEAN",
-          description: "True (por defecto) para enviar también copia al correo de la empresa.",
+          description:
+            "True (por defecto) para enviar también copia al correo de la empresa.",
         },
         confirmacion_envio_a_clientes_reales: {
           type: "BOOLEAN",
@@ -347,7 +351,8 @@ export const VERONICA_ENGINEER_TOOLS = [
         producto: {
           type: "STRING",
           enum: ["SoftCreate POS", "SoftBook", "SoftCreate"],
-          description: "Producto a promocionar. Si Johan no especifica, elige el más adecuado.",
+          description:
+            "Producto a promocionar. Si Johan no especifica, elige el más adecuado.",
         },
         categoria: {
           type: "STRING",
@@ -356,19 +361,23 @@ export const VERONICA_ENGINEER_TOOLS = [
         },
         tema: {
           type: "STRING",
-          description: "Tema, oferta, temporada o enfoque solicitado por Johan.",
+          description:
+            "Tema, oferta, temporada o enfoque solicitado por Johan.",
         },
         texto_exacto: {
           type: "STRING",
-          description: "Solo si Johan dio el texto exacto que quiere publicar sin cambiarlo.",
+          description:
+            "Solo si Johan dio el texto exacto que quiere publicar sin cambiarlo.",
         },
         color_fondo: {
           type: "STRING",
-          description: "Color hexadecimal oscuro opcional (ej. '#4C1D95', '#111827', '#065F46').",
+          description:
+            "Color hexadecimal oscuro opcional (ej. '#4C1D95', '#111827', '#065F46').",
         },
         publicar_ahora: {
           type: "BOOLEAN",
-          description: "True (por defecto) para subirlo inmediatamente a WhatsApp; false para solo guardarlo en el banco automático.",
+          description:
+            "True (por defecto) para subirlo inmediatamente a WhatsApp; false para solo guardarlo en el banco automático.",
         },
       },
     },
@@ -382,7 +391,8 @@ export const VERONICA_ENGINEER_TOOLS = [
       properties: {
         id_estado_opcional: {
           type: "NUMBER",
-          description: "ID específico de whatsapp_estados_banco si Johan indicó cuál subir.",
+          description:
+            "ID específico de whatsapp_estados_banco si Johan indicó cuál subir.",
         },
       },
     },
@@ -405,11 +415,13 @@ export const VERONICA_ENGINEER_TOOLS = [
         },
         caption: {
           type: "STRING",
-          description: "Texto/descripción promocional limpia (sin asteriscos) que acompañará la imagen o video en el estado.",
+          description:
+            "Texto/descripción promocional limpia (sin asteriscos) que acompañará la imagen o video en el estado.",
         },
         publicar_ahora: {
           type: "BOOLEAN",
-          description: "True (por defecto) para publicarlo ya mismo; false para solo guardarlo en el banco automático.",
+          description:
+            "True (por defecto) para publicarlo ya mismo; false para solo guardarlo en el banco automático.",
         },
       },
       required: ["titulo"],
@@ -424,7 +436,8 @@ export const VERONICA_ENGINEER_TOOLS = [
       properties: {
         estados_activos: {
           type: "BOOLEAN",
-          description: "True para activar envíos automáticos, false para pausarlos.",
+          description:
+            "True para activar envíos automáticos, false para pausarlos.",
         },
         limite_mensual: {
           type: "NUMBER",
@@ -435,10 +448,6 @@ export const VERONICA_ENGINEER_TOOLS = [
   },
 ];
 
-/**
- * Parser determinista estricto para comandos cortos del ingeniero Johan Calderón (3116025328).
- * Evita falsos positivos cuando Johan escribe una conversación normal que empieza por "ok" o "si".
- */
 export function parseEngineerReply(message) {
   const raw = String(message || "").trim();
   const clean = raw
@@ -463,14 +472,17 @@ export function parseEngineerReply(message) {
   const code = codeMatch ? codeMatch[1] : null;
 
   if (code) {
-    const hasYes = /\b(si|aprobar|aprobado|confirmar|confirmo|ok|dale|recibi|recibido|listo)\b/.test(clean);
-    const hasNo = /\b(no|rechazar|rechazado|pausar|negar|falso|cancelar)\b/.test(clean);
+    const hasYes =
+      /\b(si|aprobar|aprobado|confirmar|confirmo|ok|dale|recibi|recibido|listo)\b/.test(
+        clean,
+      );
+    const hasNo =
+      /\b(no|rechazar|rechazado|pausar|negar|falso|cancelar)\b/.test(clean);
     if (hasYes && !hasNo) return { action: "approve", code };
     if (hasNo && !hasYes) return { action: "reject", code };
     return null;
   }
 
-  // Sin código explícito: solo capturar respuestas cortas e inequívocas de confirmación/rechazo
   if (
     /^(si|si senora|si recibi|si llego|si esta bien|esta bien|aprobado|aprobar|confirmo|confirmado|recibido|dale|ok|listo|de una)$/.test(
       clean,
@@ -488,7 +500,11 @@ export function parseEngineerReply(message) {
   return null;
 }
 
-function buildEngineerSystemPrompt({ pendingCount = 0, engineerMediaContext = null, hasInboundImage = false }) {
+function buildEngineerSystemPrompt({
+  pendingCount = 0,
+  engineerMediaContext = null,
+  hasInboundImage = false,
+}) {
   const mediaBlock = engineerMediaContext
     ? `\n=== ARCHIVO MULTIMEDIA ADJUNTO POR JOHAN EN ESTE TURNO ===
 Johan adjuntó un archivo (${engineerMediaContext.kind}: ${engineerMediaContext.fileName || "archivo"}, MIME: ${engineerMediaContext.mimeType}).
@@ -537,7 +553,12 @@ Cola administrativa actual: ${pendingCount} pendiente(s) de aprobación.
 ${VERONICA_KNOWLEDGE_BASE}`;
 }
 
-function buildClientSystemPrompt({ empresa, suscripcion, ultimaFactura, contactoNombre }) {
+function buildClientSystemPrompt({
+  empresa,
+  suscripcion,
+  ultimaFactura,
+  contactoNombre,
+}) {
   const empBlock = empresa
     ? `EMPRESA IDENTIFICADA DEL CHAT:
 - ID: ${empresa.id}
@@ -547,10 +568,10 @@ function buildClientSystemPrompt({ empresa, suscripcion, ultimaFactura, contacto
 - Plan solicitado tras mes gratis: ${suscripcion?.plan_solicitado_post_gratis || "ninguno"}
 - Pagado hasta: ${suscripcion?.pagado_hasta || "no registra prepago multimensual"}
 - Última factura: ${
-      ultimaFactura
-        ? `${ultimaFactura.numero_factura} (${ultimaFactura.mes_facturado || "mes facturado"}) | Estado: ${ultimaFactura.estado} | Total: ${formatCOP(ultimaFactura.total_cop)} COP | Saldo pendiente: ${formatCOP(ultimaFactura.saldo_pendiente_cop)} COP | Período: ${formatDateOnly(ultimaFactura.periodo_inicio)} al ${formatDateOnly(ultimaFactura.periodo_fin)}`
-        : "Sin factura emitida aún en el nuevo historial"
-    }`
+        ultimaFactura
+          ? `${ultimaFactura.numero_factura} (${ultimaFactura.mes_facturado || "mes facturado"}) | Estado: ${ultimaFactura.estado} | Total: ${formatCOP(ultimaFactura.total_cop)} COP | Saldo pendiente: ${formatCOP(ultimaFactura.saldo_pendiente_cop)} COP | Período: ${formatDateOnly(ultimaFactura.periodo_inicio)} al ${formatDateOnly(ultimaFactura.periodo_fin)}`
+          : "Sin factura emitida aún en el nuevo historial"
+      }`
     : `EMPRESA DEL CHAT: No vinculada automáticamente por número de teléfono (puede ser un prospecto interesado en SoftCreate POS / SoftBook o un usuario escribiendo desde otro celular). Si pregunta por su factura específica, pregúntale amablemente el nombre de su negocio o empresa.`;
 
   return `Eres Verónica (también te pueden llamar Vero), la asistente virtual oficial de SoftCreate (creadores de SoftCreate POS y SoftBook).
@@ -592,7 +613,9 @@ async function runEngineerDeterministicFallback({ message, actions }) {
     .trim();
 
   if (
-    /\b(pdf|pdfs|dame\s+los|mandame\s+las\s+facturas|todos\s+a\s+este)\b/.test(clean) &&
+    /\b(pdf|pdfs|dame\s+los|mandame\s+las\s+facturas|todos\s+a\s+este)\b/.test(
+      clean,
+    ) &&
     actions.enviarDocumentosFacturasAJohanAdmin
   ) {
     const res = await actions.enviarDocumentosFacturasAJohanAdmin({
@@ -601,19 +624,31 @@ async function runEngineerDeterministicFallback({ message, actions }) {
     });
     if (res?.resumenTexto) return res.resumenTexto;
   }
-  if (/factura|cobro|empresa|pagad|deben/.test(clean) && actions.consultarResumenFacturacionAdmin) {
+  if (
+    /factura|cobro|empresa|pagad|deben/.test(clean) &&
+    actions.consultarResumenFacturacionAdmin
+  ) {
     const res = await actions.consultarResumenFacturacionAdmin();
     if (res?.resumenTexto) return res.resumenTexto;
   }
-  if (/pendiente|aproba|cola|efectivo/.test(clean) && actions.consultarPendientesAdmin) {
+  if (
+    /pendiente|aproba|cola|efectivo/.test(clean) &&
+    actions.consultarPendientesAdmin
+  ) {
     const res = await actions.consultarPendientesAdmin();
     if (res?.resumenTexto) return res.resumenTexto;
   }
-  if (/estado|whatsapp|cuota|100/.test(clean) && actions.consultarEstadosWhatsappAdmin) {
+  if (
+    /estado|whatsapp|cuota|100/.test(clean) &&
+    actions.consultarEstadosWhatsappAdmin
+  ) {
     const res = await actions.consultarEstadosWhatsappAdmin();
     if (res?.resumenTexto) return res.resumenTexto;
   }
-  if (/recomiend|sugerenc|testimonio/.test(clean) && actions.consultarRecomendacionesAdmin) {
+  if (
+    /recomiend|sugerenc|testimonio/.test(clean) &&
+    actions.consultarRecomendacionesAdmin
+  ) {
     const res = await actions.consultarRecomendacionesAdmin();
     if (res?.resumenTexto) return res.resumenTexto;
   }
@@ -652,11 +687,16 @@ async function runDeterministicClientFallback({ message, empresa, actions }) {
       clean,
     )
   ) {
-    const sistemaDetectado = /\b(softbook|sofia|estilista|cita|agenda|valoracion|relevo|salon)\b/.test(clean)
-      ? "SoftBook"
-      : /\b(pos|caja|fiado|abono|inventario|impresora|ticket|serializacion|stock|producto)\b/.test(clean)
-        ? "SoftCreate POS"
-        : undefined;
+    const sistemaDetectado =
+      /\b(softbook|sofia|estilista|cita|agenda|valoracion|relevo|salon)\b/.test(
+        clean,
+      )
+        ? "SoftBook"
+        : /\b(pos|caja|fiado|abono|inventario|impresora|ticket|serializacion|stock|producto)\b/.test(
+              clean,
+            )
+          ? "SoftCreate POS"
+          : undefined;
     const kb = await actions.consultarManualSistema({
       consulta: String(message || ""),
       ...(sistemaDetectado ? { sistema: sistemaDetectado } : {}),
@@ -665,9 +705,11 @@ async function runDeterministicClientFallback({ message, empresa, actions }) {
       const top = kb.resultados.slice(0, 2);
       const bloques = top.map((r) => {
         const parts = [`*${r.titulo}* (${r.sistema})`];
-        if (r.prerrequisitos) parts.push(`📌 *Prerrequisitos:*\n${r.prerrequisitos}`);
+        if (r.prerrequisitos)
+          parts.push(`📌 *Prerrequisitos:*\n${r.prerrequisitos}`);
         if (r.pasos_detallados) parts.push(r.pasos_detallados);
-        if (r.trampas_y_errores) parts.push(`⚠️ *Ojo:*\n${r.trampas_y_errores}`);
+        if (r.trampas_y_errores)
+          parts.push(`⚠️ *Ojo:*\n${r.trampas_y_errores}`);
         return parts.join("\n\n");
       });
       return `${bloques.join("\n\n")}\n\nSi necesitas que te guíe en un paso específico, mándame una foto de tu pantalla 💜`;
@@ -676,7 +718,11 @@ async function runDeterministicClientFallback({ message, empresa, actions }) {
 
   if (/plan|trimest|semest|anual|descuento|cambiar\s+plan/.test(clean)) {
     const planDetectado = normalizarPlanKey(clean);
-    if (planDetectado && /cambiar|quiero\s+el\s+plan|pasarme|activar/.test(clean) && empresa) {
+    if (
+      planDetectado &&
+      /cambiar|quiero\s+el\s+plan|pasarme|activar/.test(clean) &&
+      empresa
+    ) {
       const res = await actions.solicitarCambioPlan({
         plan_nuevo: planDetectado,
         confirmado_por_cliente: true,
@@ -699,7 +745,11 @@ async function runDeterministicClientFallback({ message, empresa, actions }) {
     return "💵 Para registrar tu pago en efectivo, por favor indícame: nombre de tu empresa, valor pagado, fecha y a quién le entregaste el dinero. Con esos datos le consulto de inmediato al ingeniero Johan Calderón para confirmarlo y enviarte tu factura con sello PAGADO.";
   }
 
-  if (/recomiend|sugerenc|mejora|me\s+gustaria\s+que|seria\s+bueno|excelente\s+sistema/.test(clean)) {
+  if (
+    /recomiend|sugerenc|mejora|me\s+gustaria\s+que|seria\s+bueno|excelente\s+sistema/.test(
+      clean,
+    )
+  ) {
     const sistema = /softbook|cita|salon|estilista/.test(clean)
       ? "SoftBook"
       : /pos|caja|venta|inventario/.test(clean)
@@ -708,12 +758,18 @@ async function runDeterministicClientFallback({ message, empresa, actions }) {
     const res = await actions.registrarRecomendacion({
       sistema,
       mensaje: String(message || "").trim(),
-      es_testimonio_positivo: /excelente|genial|recomiendo|encanta|super/.test(clean),
+      es_testimonio_positivo: /excelente|genial|recomiendo|encanta|super/.test(
+        clean,
+      ),
     });
     if (res?.mensaje) return res.mensaje;
   }
 
-  if (/johan|ingeniero|humano|soporte|error\s+grave|no\s+funciona|caido/.test(clean)) {
+  if (
+    /johan|ingeniero|humano|soporte|error\s+grave|no\s+funciona|caido/.test(
+      clean,
+    )
+  ) {
     const res = await actions.escalarAJohanCalderon({
       motivo: String(message || "").trim(),
     });
@@ -775,7 +831,6 @@ export async function runVeronicaTurn({
 }) {
   const formatReply = (txt) => normalizeWhatsAppFormatting(txt, { isEngineer });
 
-  // 1) Fast-path para comandos inequívocos de Johan Calderón (3116025328)
   if (isEngineer && !engineerMediaContext) {
     const cmd = parseEngineerReply(message);
     if (cmd && typeof actions.handleEngineerCommand === "function") {
@@ -790,20 +845,22 @@ export async function runVeronicaTurn({
     }
   }
 
-  // 2) Si la IA está pausada por decisión de Johan o no hay aiRouter -> respaldo determinista por rol
   if (aiPaused || !aiRouter) {
     const fallbackReply = isEngineer
       ? await runEngineerDeterministicFallback({ message, actions })
       : await runDeterministicClientFallback({ message, empresa, actions });
     return {
       replyText: formatReply(fallbackReply),
-      providerUsed: aiPaused ? "deterministic_paused_by_owner" : "deterministic_fallback",
+      providerUsed: aiPaused
+        ? "deterministic_paused_by_owner"
+        : "deterministic_fallback",
       toolsCalled: [],
     };
   }
 
-  // 3) Conversación con Gemini (y failover automático a Groq) + Tool Calling según rol
-  const hasInboundImage = Boolean(inboundImage?.base64 && inboundImage?.mimeType);
+  const hasInboundImage = Boolean(
+    inboundImage?.base64 && inboundImage?.mimeType,
+  );
   const systemPrompt = isEngineer
     ? buildEngineerSystemPrompt({
         pendingCount: engineerPendingCount,
@@ -817,13 +874,15 @@ export async function runVeronicaTurn({
         contactoNombre,
       });
 
-  const activeTools = isEngineer ? VERONICA_ENGINEER_TOOLS : VERONICA_CLIENT_TOOLS;
+  const activeTools = isEngineer
+    ? VERONICA_ENGINEER_TOOLS
+    : VERONICA_CLIENT_TOOLS;
 
   const history = [];
   for (const m of (recentMessages || []).slice(-10)) {
     let content = String(m.contenido || "").trim();
     if (!content) continue;
-    // Evitar que mensajes viejos en BD con "Ingeniero"/"inge" contaminen el tono nuevo con Johan
+
     if (isEngineer && m.direccion !== "inbound") {
       content = sanitizeEngineerReplyTone(content);
     }
@@ -836,11 +895,16 @@ export async function runVeronicaTurn({
   const visualSummaryNote = inboundImage?.visualSummary
     ? `\n\n[Inspección visual de la captura adjunta:\n${inboundImage.visualSummary}]`
     : "";
-  const latestUserText = `${cleanLatest || (hasInboundImage ? "[El usuario envió una captura/imagen de pantalla]" : "")}${visualSummaryNote}`.trim();
+  const latestUserText =
+    `${cleanLatest || (hasInboundImage ? "[El usuario envió una captura/imagen de pantalla]" : "")}${visualSummaryNote}`.trim();
   const lastHist = history[history.length - 1];
   if (latestUserText || hasInboundImage) {
-    if (!hasInboundImage && lastHist && lastHist.role === "user" && lastHist.content === latestUserText) {
-      // ya estaba al final del historial
+    if (
+      !hasInboundImage &&
+      lastHist &&
+      lastHist.role === "user" &&
+      lastHist.content === latestUserText
+    ) {
     } else {
       history.push({
         role: "user",
@@ -862,7 +926,6 @@ export async function runVeronicaTurn({
   async function executeTool(name, args = {}) {
     toolsCalled.push({ name, args });
 
-    // Herramientas compartidas de conocimiento del sistema (disponibles para Johan y Clientes)
     if (name === "consultar_manual_sistema") {
       if (typeof actions?.consultarManualSistema === "function") {
         return await actions.consultarManualSistema(args);
@@ -968,7 +1031,9 @@ export async function runVeronicaTurn({
           role: "assistant",
           content: response.text || "",
           toolCalls: response.toolCalls,
-          ...(response.rawGeminiParts ? { rawGeminiParts: response.rawGeminiParts } : {}),
+          ...(response.rawGeminiParts
+            ? { rawGeminiParts: response.rawGeminiParts }
+            : {}),
         });
 
         for (const tc of response.toolCalls) {

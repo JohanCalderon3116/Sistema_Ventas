@@ -8,6 +8,7 @@ import {
 } from "../../../index";
 import { Device } from "../../../styles/breakpoints";
 import { useValidarPermisosOpertivos } from "../../../hooks/UseValidarPermisosOpertivos";
+
 export const AreaTecladoPos = () => {
   const { setStatePantallaCobro, stateMetodosPago } = useVentasStore();
   const { dataMetodosPago } = useMetodosPagoStore();
@@ -52,8 +53,8 @@ const Container = styled.div`
   bottom: 10px;
   width: calc(100% - 5px);
   border-radius: 15px;
-  max-height: 90vh; 
-  overflow: hidden; 
+  max-height: 90vh;
+  overflow: hidden;
   @media ${Device.desktop} {
     position: relative;
     width: 285px;
@@ -79,7 +80,7 @@ const Container = styled.div`
     flex-wrap: wrap;
     gap: 8px;
     padding: 10px;
-    max-height: 45vh; 
+    max-height: 45vh;
     overflow-y: auto;
     @media ${Device.desktop} {
       display: flex;
@@ -87,7 +88,7 @@ const Container = styled.div`
       align-content: flex-start;
       gap: 8px;
       padding: 10px;
-      max-height: calc(100% - 96px); 
+      max-height: calc(100% - 96px);
       overflow-y: auto;
     }
     .box {

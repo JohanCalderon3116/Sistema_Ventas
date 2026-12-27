@@ -1,6 +1,4 @@
-import {
-  CategoriasTemplate,
-} from "../index";
+import { CategoriasTemplate } from "../index";
 import styled, { useTheme } from "styled-components";
 import { BeatLoader } from "react-spinners";
 import {

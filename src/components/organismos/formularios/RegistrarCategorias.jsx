@@ -90,74 +90,74 @@ export function RegistrarCategorias({
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>
-                {accion == "Editar"
-                  ? "Editar categoría"
-                  : "Registrar nueva categoría"}
-              </h1>
-            </section>
-            <section>
-              <BtnClose funcion={onClose}></BtnClose>
-            </section>
-          </div>
-          <PictureContainer>
-            {fileurl != "-" ? (
-              <div className="ContentImage">
-                <img src={fileurl}></img>
-              </div>
-            ) : (
-              <Icono>{<v.iconoimagenvacia />}</Icono>
-            )}
-            <Btn1
-              funcion={abrirImagenes}
-              titulo="+imagen(opcional)"
-              color="#5f5f5f"
-              bgcolor="rgb(183, 183, 182)"
-              icono={<v.iconosupabase />}
-            />
-            <input
-              type="file"
-              ref={ref}
-              onChange={(e) => prepararImagen(e)}
-            ></input>
-          </PictureContainer>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.nombre}
-                    type="text"
-                    placeholder="categoria"
-                    {...register("descripcion", { required: true })}
-                  />
-                  <label className="form__label">categoría</label>
-                  {errors.descripcion?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <article className="colorContainer">
-                <ContentTitle>
-                  {<v.paletacolores />}
-                  <span>Color</span>
-                </ContentTitle>
-                <div className="colorPickerContent">
-                  <CirclePicker onChange={elegirColor} color={currentColor} />
+            <div className="headers">
+              <section>
+                <h1>
+                  {accion == "Editar"
+                    ? "Editar categoría"
+                    : "Registrar nueva categoría"}
+                </h1>
+              </section>
+              <section>
+                <BtnClose funcion={onClose}></BtnClose>
+              </section>
+            </div>
+            <PictureContainer>
+              {fileurl != "-" ? (
+                <div className="ContentImage">
+                  <img src={fileurl}></img>
                 </div>
-              </article>
+              ) : (
+                <Icono>{<v.iconoimagenvacia />}</Icono>
+              )}
               <Btn1
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
+                funcion={abrirImagenes}
+                titulo="+imagen(opcional)"
+                color="#5f5f5f"
+                bgcolor="rgb(183, 183, 182)"
+                icono={<v.iconosupabase />}
               />
-            </section>
-          </form>
-        </div>
+              <input
+                type="file"
+                ref={ref}
+                onChange={(e) => prepararImagen(e)}
+              ></input>
+            </PictureContainer>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.nombre}
+                      type="text"
+                      placeholder="categoria"
+                      {...register("descripcion", { required: true })}
+                    />
+                    <label className="form__label">categoría</label>
+                    {errors.descripcion?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article className="colorContainer">
+                  <ContentTitle>
+                    {<v.paletacolores />}
+                    <span>Color</span>
+                  </ContentTitle>
+                  <div className="colorPickerContent">
+                    <CirclePicker onChange={elegirColor} color={currentColor} />
+                  </div>
+                </article>
+                <Btn1
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
+          </div>
         </ModalChristmasCardShell>
       )}
     </Container>
@@ -252,7 +252,7 @@ const ContentTitle = styled.div`
   color: ${({ theme }) => theme.text};
   svg {
     font-size: 25px;
-    color: #8B5CF6;
+    color: #8b5cf6;
     opacity: 0.85;
   }
   input {

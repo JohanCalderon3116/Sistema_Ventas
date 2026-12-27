@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "caja";
 
 export async function MostrarCajaXSucursal(p) {

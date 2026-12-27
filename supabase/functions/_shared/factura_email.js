@@ -1,11 +1,3 @@
-// =============================================================================
-// Plantillas HTML oficiales de correos de facturación SoftCreate POS
-// Compartidas entre enviar-facturas y veronica-webhook para garantizar diseño
-// visual consistente (logo SoftCreate, pastilla de estado/total, cuadro
-// "Resumen de tu Factura", medios de pago + link de Verónica y pie de Pasto,
-// Colombia), SIN la sección de "Actividad registrada en tu cuenta".
-// =============================================================================
-
 import {
   formatCOP,
   formatDateOnly,
@@ -59,7 +51,10 @@ export function buildFacturaEmailHtml({
   );
 
   const tarifaMensual = Number(
-    emp.tarifaMensualCalculada ?? emp.tarifa_mensual_cop ?? emp.totalAPagar ?? 0,
+    emp.tarifaMensualCalculada ??
+      emp.tarifa_mensual_cop ??
+      emp.totalAPagar ??
+      0,
   );
   const totalAPagar = Number(emp.totalAPagar ?? emp.total_cop ?? 0);
   const descuentoCop = Number(
@@ -176,7 +171,7 @@ export function buildFacturaEmailHtml({
               esMesGratis || descuentoCop > 0
                 ? `<tr>
                     <td style="padding: 6px 0; color: #15803d; font-size: 14px; font-weight: 600;">${esMesGratis ? "Beneficio Primer Mes Gratis (-100%):" : `Descuento Plan (${descuentoPct}%):`}</td>
-                    <td style="padding: 6px 0; text-align: right; color: #15803d; font-size: 14.5px; font-weight: 700;">- ${formatCOP(esMesGratis ? (descuentoCop || tarifaMensual) : descuentoCop)} COP</td>
+                    <td style="padding: 6px 0; text-align: right; color: #15803d; font-size: 14.5px; font-weight: 700;">- ${formatCOP(esMesGratis ? descuentoCop || tarifaMensual : descuentoCop)} COP</td>
                   </tr>`
                 : ""
             }

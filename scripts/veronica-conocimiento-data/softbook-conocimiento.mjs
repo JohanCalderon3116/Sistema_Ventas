@@ -1,23 +1,31 @@
-// =============================================================================
-// Base de Conocimiento 100% Verificada en Código — SoftBook
-// CADA pantalla, ruta, botón, ícono, modal, campo, validación, trampa y flujo
-// de Sofía proviene directamente del código fuente de SoftBook/src y
-// SoftBook/supabase/functions.
-// =============================================================================
-
 export const SOFTBOOK_CONOCIMIENTO = [
   {
     slug: "softbook-acceso-onboarding-navegacion",
     sistema: "SoftBook",
     modulo: "Acceso, Onboarding, Roles y Navegación",
     ruta_app: "/login",
-    titulo: "Cómo entrar a SoftBook con Google, crear tu salón o unirte por invitación, roles y navegación",
+    titulo:
+      "Cómo entrar a SoftBook con Google, crear tu salón o unirte por invitación, roles y navegación",
     resumen:
       "SoftBook inicia sesión 100% con Google OAuth (`/login`), crea negocio o conecta invitaciones en `/onboarding`, y navega por 6 pestañas (Agenda, Clientas, Servicios y Equipo, Recordatorios, WhatsApp y Ajustes) según el rol.",
     keywords: [
-      "softbook", "login softbook", "iniciar sesion softbook", "google", "onboarding",
-      "invitacion", "equipo", "roles", "propietaria", "administradora", "recepcion",
-      "especialista", "worker", "tema oscuro", "cerrar sesion", "sede", "alerta recepcion",
+      "softbook",
+      "login softbook",
+      "iniciar sesion softbook",
+      "google",
+      "onboarding",
+      "invitacion",
+      "equipo",
+      "roles",
+      "propietaria",
+      "administradora",
+      "recepcion",
+      "especialista",
+      "worker",
+      "tema oscuro",
+      "cerrar sesion",
+      "sede",
+      "alerta recepcion",
     ],
     prerrequisitos: "Cuenta de Google (Gmail).",
     preguntas_diagnosticas:
@@ -33,8 +41,20 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "• Arriba a la derecha: selector de sede (si tienes más de 1 negocio), botón *Luna/Sol* (modo oscuro/claro), tu rol (*Propietaria*, *Administradora*, *Recepción*, *Especialista*) y botón *Cerrar sesión*.\n" +
       "• *Barra roja de alerta global:* Cuando una clienta pide hablar con recepción en WhatsApp, aparece una barra arriba con sonido en 3 llamados (0, 30 y 60 min) y botones *Atender en WhatsApp* y *Ya atendida*.",
     campos_formulario: [
-      { campo: "Continuar con Google (Login)", tipo: "botón OAuth", obligatorio: true, valor_defecto: "N/A", nota: "Único método de ingreso en SoftBook." },
-      { campo: "Nombre del negocio (Onboarding)", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Obligatorio para crear negocio nuevo." },
+      {
+        campo: "Continuar con Google (Login)",
+        tipo: "botón OAuth",
+        obligatorio: true,
+        valor_defecto: "N/A",
+        nota: "Único método de ingreso en SoftBook.",
+      },
+      {
+        campo: "Nombre del negocio (Onboarding)",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio para crear negocio nuevo.",
+      },
     ],
     trampas_y_errores:
       "• *'Le di a ¿Te invitaron a un equipo? y no hizo nada':* Si tu correo Gmail no coincide exactamente con la invitación activa, el botón vuelve a quedar igual sin mostrar aviso. Verifica que entraste con el correo Gmail exacto al que te invitaron.\n" +
@@ -48,13 +68,27 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda - Vistas, Filtros y Lectura del Calendario",
     ruta_app: "/",
-    titulo: "Cómo usar la Agenda de SoftBook (vistas Día, Semana, Mes, Lista, filtros, colores y por qué no se ven canceladas)",
+    titulo:
+      "Cómo usar la Agenda de SoftBook (vistas Día, Semana, Mes, Lista, filtros, colores y por qué no se ven canceladas)",
     resumen:
       "Operación de la pantalla principal Agenda (`/`): 4 vistas, botón Ver 24h, barra lateral de filtros y KPIs, buscador en vivo, códigos de color/badges y regla clave de citas canceladas ocultas.",
     keywords: [
-      "agenda", "calendario", "vista dia", "vista semana", "vista mes", "vista lista",
-      "ver 24h", "filtros", "canceladas no salen", "no veo cita cancelada", "sobreagendada",
-      "valoracion", "bot ia", "relevo", "mini calendario", "buscar cita",
+      "agenda",
+      "calendario",
+      "vista dia",
+      "vista semana",
+      "vista mes",
+      "vista lista",
+      "ver 24h",
+      "filtros",
+      "canceladas no salen",
+      "no veo cita cancelada",
+      "sobreagendada",
+      "valoracion",
+      "bot ia",
+      "relevo",
+      "mini calendario",
+      "buscar cita",
     ],
     prerrequisitos: "Haber iniciado sesión en SoftBook.",
     preguntas_diagnosticas:
@@ -89,13 +123,23 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda - Agendar Nueva Cita",
     ruta_app: "/",
-    titulo: "Cómo agendar una Nueva Cita en SoftBook (clienta, combo, duración, horario, citas simultáneas y comisión)",
+    titulo:
+      "Cómo agendar una Nueva Cita en SoftBook (clienta, combo, duración, horario, citas simultáneas y comisión)",
     resumen:
       "Flujo completo de 4 pasos del modal 'Agendar nueva cita' (`NewAppointmentModal`): elegir o crear clienta, seleccionar 1 o varios servicios, ajustar duración en combos, elegir fecha/estilista/horario, pago, estado, comisión 40+2 y consentimiento WhatsApp.",
     keywords: [
-      "nueva cita", "agendar cita", "crear cita", "combo", "duracion", "reducir duracion",
-      "citas simultaneas", "fuera de horario", "consentimiento whatsapp", "comision 40+2",
-      "no me deja guardar cita", "agendar",
+      "nueva cita",
+      "agendar cita",
+      "crear cita",
+      "combo",
+      "duracion",
+      "reducir duracion",
+      "citas simultaneas",
+      "fuera de horario",
+      "consentimiento whatsapp",
+      "comision 40+2",
+      "no me deja guardar cita",
+      "agendar",
     ],
     prerrequisitos:
       "Tener rol *Propietaria*, *Administradora* o *Recepción* (el rol *Especialista* no puede crear citas).",
@@ -119,13 +163,55 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "   • Revisa la casilla de autorización de WhatsApp.\n" +
       "6. Haz clic en *Guardar Cita*. Verás la tarjeta *¡Cita agendada! ✨* con el estado real del envío de confirmación por WhatsApp a la clienta y a la especialista.",
     campos_formulario: [
-      { campo: "Seleccionar clienta / + Nueva clienta", tipo: "select o creación rápida", obligatorio: true, valor_defecto: "", nota: "Si creas nueva, exige Nombre y Teléfono WhatsApp." },
-      { campo: "Procedimiento / Ficha técnica", tipo: "select múltiple", obligatorio: true, valor_defecto: "", nota: "Cada procedimiento puede agregarse 1 vez aquí (para cantidades ×2 se usa Editar cita)." },
-      { campo: "Duración de la cita", tipo: "select", obligatorio: false, valor_defecto: "Suma de procedimientos", nota: "Solo aparece si hay 2 o más procedimientos." },
-      { campo: "Permitir hora fuera de horario / Permitir citas simultáneas", tipo: "checkboxes", obligatorio: false, valor_defecto: "Desmarcados", nota: "Activar si necesitas forzar fuera de horario o sobreagendar." },
-      { campo: "Fecha / Especialista / Hora de inicio", tipo: "date + selects", obligatorio: true, valor_defecto: "Fecha actual", nota: "Calcula disponibilidad real en vivo." },
-      { campo: "Forma de pago / Estado inicial", tipo: "selects", obligatorio: false, valor_defecto: "Por definir / Agendada", nota: "'Agendada' programa recordatorio automático." },
-      { campo: "Comisión (opcional)", tipo: "texto (ej. 45000 o 40+2)", obligatorio: false, valor_defecto: "Regla automática", nota: "Números menores a 1000 en sumas se multiplican por 1.000." },
+      {
+        campo: "Seleccionar clienta / + Nueva clienta",
+        tipo: "select o creación rápida",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Si creas nueva, exige Nombre y Teléfono WhatsApp.",
+      },
+      {
+        campo: "Procedimiento / Ficha técnica",
+        tipo: "select múltiple",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Cada procedimiento puede agregarse 1 vez aquí (para cantidades ×2 se usa Editar cita).",
+      },
+      {
+        campo: "Duración de la cita",
+        tipo: "select",
+        obligatorio: false,
+        valor_defecto: "Suma de procedimientos",
+        nota: "Solo aparece si hay 2 o más procedimientos.",
+      },
+      {
+        campo: "Permitir hora fuera de horario / Permitir citas simultáneas",
+        tipo: "checkboxes",
+        obligatorio: false,
+        valor_defecto: "Desmarcados",
+        nota: "Activar si necesitas forzar fuera de horario o sobreagendar.",
+      },
+      {
+        campo: "Fecha / Especialista / Hora de inicio",
+        tipo: "date + selects",
+        obligatorio: true,
+        valor_defecto: "Fecha actual",
+        nota: "Calcula disponibilidad real en vivo.",
+      },
+      {
+        campo: "Forma de pago / Estado inicial",
+        tipo: "selects",
+        obligatorio: false,
+        valor_defecto: "Por definir / Agendada",
+        nota: "'Agendada' programa recordatorio automático.",
+      },
+      {
+        campo: "Comisión (opcional)",
+        tipo: "texto (ej. 45000 o 40+2)",
+        obligatorio: false,
+        valor_defecto: "Regla automática",
+        nota: "Números menores a 1000 en sumas se multiplican por 1.000.",
+      },
     ],
     trampas_y_errores:
       "• *El botón 'Guardar Cita' aparece deshabilitado:* Mira el texto a la izquierda del botón en el pie del modal — ahí te dice exactamente qué falta (ej. *Elige o crea la clienta*, *Elige el procedimiento*, *Elige un horario*).\n" +
@@ -140,12 +226,21 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda - Partir Procedimiento en Partes",
     ruta_app: "/",
-    titulo: "Cómo partir un procedimiento largo en 2 a 4 partes (mañana/tarde o días distintos) sin duplicar el cobro",
+    titulo:
+      "Cómo partir un procedimiento largo en 2 a 4 partes (mañana/tarde o días distintos) sin duplicar el cobro",
     resumen:
       "Opción 'Partir procedimiento en partes' dentro de Agendar nueva cita: divide un tratamiento de >= 30 min en 2, 3 o 4 bloques cronológicos (mismo día o días distintos) cobrando 1 sola vez en la Parte 1.",
     keywords: [
-      "partir cita", "partir procedimiento", "cita dividida", "partes", "parte 1",
-      "parte 2", "dos dias", "mañana y tarde", "split", "mitad y mitad",
+      "partir cita",
+      "partir procedimiento",
+      "cita dividida",
+      "partes",
+      "parte 1",
+      "parte 2",
+      "dos dias",
+      "mañana y tarde",
+      "split",
+      "mitad y mitad",
     ],
     prerrequisitos:
       "La duración total del procedimiento seleccionado debe ser de al menos **30 minutos**.",
@@ -161,8 +256,20 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "5. Completa pago/estado y haz clic en *Guardar en N partes*.\n" +
       "• El valor total queda registrado SOLO en la *Parte 1* (las demás quedan en `$0 · Cobro en Parte 1` para no duplicar ingresos) y la clienta recibe 1 solo mensaje unificado con las horas de cada parte.",
     campos_formulario: [
-      { campo: "Partir procedimiento en partes", tipo: "checkbox", obligatorio: false, valor_defecto: "OFF", nota: "Visible cuando duración >= 30 min." },
-      { campo: "Duración / Fecha / Especialista / Hora por cada parte", tipo: "tarjetas por parte (2 a 4)", obligatorio: true, valor_defecto: "División equitativa", nota: "La suma de duraciones debe coincidir con el total y respetar orden cronológico." },
+      {
+        campo: "Partir procedimiento en partes",
+        tipo: "checkbox",
+        obligatorio: false,
+        valor_defecto: "OFF",
+        nota: "Visible cuando duración >= 30 min.",
+      },
+      {
+        campo: "Duración / Fecha / Especialista / Hora por cada parte",
+        tipo: "tarjetas por parte (2 a 4)",
+        obligatorio: true,
+        valor_defecto: "División equitativa",
+        nota: "La suma de duraciones debe coincidir con el total y respetar orden cronológico.",
+      },
     ],
     trampas_y_errores:
       "• *Error 'Las partes del procedimiento no pueden cruzarse en horario':* La Parte 2 (o siguiente) debe iniciar después de que termine la parte anterior (incluyendo tiempo extra).\n" +
@@ -174,15 +281,28 @@ export const SOFTBOOK_CONOCIMIENTO = [
   {
     slug: "softbook-detalle-editar-reprogramar-cancelar",
     sistema: "SoftBook",
-    modulo: "Agenda - Detalle, Editar, Abonos, Reprogramar, Cancelar y No Asistió",
+    modulo:
+      "Agenda - Detalle, Editar, Abonos, Reprogramar, Cancelar y No Asistió",
     ruta_app: "/",
-    titulo: "Cómo gestionar una cita existente: confirmar, editar servicios/especialista, abono previo, tiempo extra, reprogramar, cancelar y reintentar WhatsApp",
+    titulo:
+      "Cómo gestionar una cita existente: confirmar, editar servicios/especialista, abono previo, tiempo extra, reprogramar, cancelar y reintentar WhatsApp",
     resumen:
       "Todas las acciones al hacer clic sobre una cita en la Agenda (`AppointmentDetailModal`, `EditAppointmentServicesModal`, `RescheduleModal`, `BookingReceipt`).",
     keywords: [
-      "detalle cita", "editar cita", "cambiar especialista", "agregar servicio",
-      "tiempo extra", "abono cita", "anticipo", "reprogramar", "mover cita",
-      "cancelar cita", "no asistio", "confirmar cita", "reintentar confirmacion", "editar comision",
+      "detalle cita",
+      "editar cita",
+      "cambiar especialista",
+      "agregar servicio",
+      "tiempo extra",
+      "abono cita",
+      "anticipo",
+      "reprogramar",
+      "mover cita",
+      "cancelar cita",
+      "no asistio",
+      "confirmar cita",
+      "reintentar confirmacion",
+      "editar comision",
     ],
     prerrequisitos:
       "Rol *Propietaria*, *Administradora* o *Recepción* y que la cita no esté cerrada (`Completada`, `Cancelada` o `No asistió`).",
@@ -199,8 +319,20 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "• *Cancelar cita o marcar No asistió:* botones rojos *Cancelar cita* o *No asistió*. ⚠️ **Se ejecutan de inmediato SIN ventana de confirmación** (y *No asistió* suma al contador de inasistencias de la clienta).\n" +
       "• *Estado del WhatsApp de confirmación:* abajo aparece el acuse (*aceptó*, *entregado*, *leído*, *falló*). Solo si falló sin `meta_message_id` y la cita sigue futura en el mismo horario, aparece *Reintentar confirmación*.",
     campos_formulario: [
-      { campo: "Valor abonado / Método / Referencia (Abono)", tipo: "número / select / texto", obligatorio: false, valor_defecto: "Nequi", nota: "Registra abono previo y calcula saldo pendiente." },
-      { campo: "Nueva fecha / Nueva hora de inicio / Motivo (Reprogramar)", tipo: "date / select / select", obligatorio: true, valor_defecto: "Clienta pidió cambiar de hora", nota: "Notifica a especialistas por WhatsApp." },
+      {
+        campo: "Valor abonado / Método / Referencia (Abono)",
+        tipo: "número / select / texto",
+        obligatorio: false,
+        valor_defecto: "Nequi",
+        nota: "Registra abono previo y calcula saldo pendiente.",
+      },
+      {
+        campo: "Nueva fecha / Nueva hora de inicio / Motivo (Reprogramar)",
+        tipo: "date / select / select",
+        obligatorio: true,
+        valor_defecto: "Clienta pidió cambiar de hora",
+        nota: "Notifica a especialistas por WhatsApp.",
+      },
     ],
     trampas_y_errores:
       "• ⚠️ *'Cancelar cita' y 'No asistió' NO piden confirmación:* Ten cuidado de no hacer clic por accidente porque se aplican de una vez.\n" +
@@ -216,14 +348,24 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda - Completar Cita y Registrar Pago",
     ruta_app: "/",
-    titulo: "Cómo completar una cita y registrar el pago final (Finalizar y cobrar)",
+    titulo:
+      "Cómo completar una cita y registrar el pago final (Finalizar y cobrar)",
     resumen:
       "Modal 'Completar cita y registrar pago' (`FinalizeModal`): estados Pagado completo, Abonado, Pendiente o Cortesía/Pauta, 8 métodos de pago, comprobante Nequi y acceso directo a agregar procedimientos extra.",
     keywords: [
-      "completar cita", "finalizar cita", "cobrar cita", "pagar cita", "registrar pago",
-      "pagado completo", "abonado", "cortesia", "pauta", "comprobante nequi",
+      "completar cita",
+      "finalizar cita",
+      "cobrar cita",
+      "pagar cita",
+      "registrar pago",
+      "pagado completo",
+      "abonado",
+      "cortesia",
+      "pauta",
+      "comprobante nequi",
     ],
-    prerrequisitos: "Abrir el detalle de una cita activa en Agenda (rol distinto a Especialista).",
+    prerrequisitos:
+      "Abrir el detalle de una cita activa en Agenda (rol distinto a Especialista).",
     preguntas_diagnosticas:
       "¿La clienta pagó completo, dejó solo un abono, quedó pendiente o fue cortesía? ¿Agregó algún procedimiento extra durante la cita?",
     pasos_detallados:
@@ -235,10 +377,34 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "   • *(Opcional)* Escribe *Comprobante o referencia Nequi* y *Nota final*.\n" +
       "4. Haz clic en *Confirmar finalización*. La cita pasa a *Completada* (morado) y se actualiza el Resumen de caja y Comisiones.",
     campos_formulario: [
-      { campo: "Estado del pago", tipo: "select", obligatorio: true, valor_defecto: "Pagado completo", nota: "Pagado completo, Abonado, Pendiente, Cortesía / Pauta." },
-      { campo: "Forma de pago", tipo: "select", obligatorio: true, valor_defecto: "Método de la cita o Nequi", nota: "8 métodos disponibles." },
-      { campo: "Monto total abonado (solo si Estado = Abonado)", tipo: "número", obligatorio: false, valor_defecto: "Abono previo", nota: "¡Escribir el valor total abonado; si queda vacío guarda $0!" },
-      { campo: "Comprobante o referencia Nequi / Nota final", tipo: "textos", obligatorio: false, valor_defecto: "", nota: "Opcionales." },
+      {
+        campo: "Estado del pago",
+        tipo: "select",
+        obligatorio: true,
+        valor_defecto: "Pagado completo",
+        nota: "Pagado completo, Abonado, Pendiente, Cortesía / Pauta.",
+      },
+      {
+        campo: "Forma de pago",
+        tipo: "select",
+        obligatorio: true,
+        valor_defecto: "Método de la cita o Nequi",
+        nota: "8 métodos disponibles.",
+      },
+      {
+        campo: "Monto total abonado (solo si Estado = Abonado)",
+        tipo: "número",
+        obligatorio: false,
+        valor_defecto: "Abono previo",
+        nota: "¡Escribir el valor total abonado; si queda vacío guarda $0!",
+      },
+      {
+        campo: "Comprobante o referencia Nequi / Nota final",
+        tipo: "textos",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Opcionales.",
+      },
     ],
     trampas_y_errores:
       "• *Dejar vacío 'Monto total abonado' cuando eliges 'Abonado':* El modal no bloquea el envío y guardaría `$0` abonado. Escribe siempre el monto real recibido.",
@@ -251,12 +417,19 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda - Relevo / Entregar Procedimiento",
     ruta_app: "/",
-    titulo: "Cómo hacer un Relevo (entregar el tramo final de una cita a otra especialista) y cómo quitarlo",
+    titulo:
+      "Cómo hacer un Relevo (entregar el tramo final de una cita a otra especialista) y cómo quitarlo",
     resumen:
       "Modal 'Relevo / Entregar procedimiento' (`HandoffModal`): libera a la primera especialista desde una hora exacta y asigna el tramo final a otra (con opción de empalme/superposición y comisiones separadas).",
     keywords: [
-      "relevo", "entregar procedimiento", "pasar clienta", "terminar procedimiento",
-      "empalme", "superposicion", "quitar relevo", "dividir comision",
+      "relevo",
+      "entregar procedimiento",
+      "pasar clienta",
+      "terminar procedimiento",
+      "empalme",
+      "superposicion",
+      "quitar relevo",
+      "dividir comision",
     ],
     prerrequisitos:
       "1) Tener al menos **2 especialistas activas**.\n2) Que la cita dure al menos **30 minutos**.\n3) Rol distinto a Especialista.",
@@ -273,10 +446,34 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "QUITAR UN RELEVO:\n" +
       "• Abre *Detalle de la cita* → en la tarjeta *Especialistas, tramos y comisión*, haz clic en *Quitar relevo* en la fila de la especialista que recibió.",
     campos_formulario: [
-      { campo: "Quién entrega / Quién recibe", tipo: "selects", obligatorio: true, valor_defecto: "Asignada / 1ra disponible", nota: "Requiere >= 2 especialistas activas." },
-      { campo: "¿Desde qué hora toma el relevo?", tipo: "select (cada 15 min)", obligatorio: true, valor_defecto: "1 hora antes del fin", nota: "Libera a la primera desde esa hora." },
-      { campo: "Permitir empalme / superposición", tipo: "checkbox", obligatorio: false, valor_defecto: "Marcado (ON)", nota: "Si se desmarca, bloquea el relevo si quien recibe ya tiene cita." },
-      { campo: "Comisión entrega / recibe / Nota", tipo: "textos", obligatorio: false, valor_defecto: "Comisión actual / $0", nota: "Admite formato 35+2." },
+      {
+        campo: "Quién entrega / Quién recibe",
+        tipo: "selects",
+        obligatorio: true,
+        valor_defecto: "Asignada / 1ra disponible",
+        nota: "Requiere >= 2 especialistas activas.",
+      },
+      {
+        campo: "¿Desde qué hora toma el relevo?",
+        tipo: "select (cada 15 min)",
+        obligatorio: true,
+        valor_defecto: "1 hora antes del fin",
+        nota: "Libera a la primera desde esa hora.",
+      },
+      {
+        campo: "Permitir empalme / superposición",
+        tipo: "checkbox",
+        obligatorio: false,
+        valor_defecto: "Marcado (ON)",
+        nota: "Si se desmarca, bloquea el relevo si quien recibe ya tiene cita.",
+      },
+      {
+        campo: "Comisión entrega / recibe / Nota",
+        tipo: "textos",
+        obligatorio: false,
+        valor_defecto: "Comisión actual / $0",
+        nota: "Admite formato 35+2.",
+      },
     ],
     trampas_y_errores:
       "• *No aparece el botón 'Relevo / Entregar':* Solo aparece cuando hay al menos 2 trabajadoras en el salón y la cita no está cerrada.\n" +
@@ -291,15 +488,26 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda y Equipo - Almuerzo Dinámico y Días Libres / Medio Día",
     ruta_app: "/",
-    titulo: "Cómo gestionar el almuerzo de una especialista y registrar días libres, medio día o bloqueos de horas",
+    titulo:
+      "Cómo gestionar el almuerzo de una especialista y registrar días libres, medio día o bloqueos de horas",
     resumen:
       "Uso de LunchModal (fijar hora, liberar hoy, volver a dinámico) y TimeOffModal (Día libre completo, Medio día/Parcial con atajos, Bloquear unas horas y detección de conflictos con citas ya agendadas).",
     keywords: [
-      "almuerzo", "hora almuerzo", "liberar almuerzo", "almuerzo dinamico",
-      "dia libre", "medio dia", "bloquear horas", "ausencia", "permiso",
-      "vacaciones", "no trabaja", "quitar dia libre",
+      "almuerzo",
+      "hora almuerzo",
+      "liberar almuerzo",
+      "almuerzo dinamico",
+      "dia libre",
+      "medio dia",
+      "bloquear horas",
+      "ausencia",
+      "permiso",
+      "vacaciones",
+      "no trabaja",
+      "quitar dia libre",
     ],
-    prerrequisitos: "Rol *Propietaria*, *Administradora* o *Recepción* (o la propia especialista escribiéndole a Sofía por WhatsApp).",
+    prerrequisitos:
+      "Rol *Propietaria*, *Administradora* o *Recepción* (o la propia especialista escribiéndole a Sofía por WhatsApp).",
     preguntas_diagnosticas:
       "¿Quieres ajustar la hora de almuerzo de hoy o registrar un día libre / medio día / bloqueo de unas horas para una especialista?",
     pasos_detallados:
@@ -318,8 +526,20 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "3. *(Opcional)* Escribe el *Motivo* y haz clic en *Guardar bloqueo*.\n" +
       "4. *Para quitar un día libre ya guardado:* en la parte inferior del mismo modal (*Próximos días libres y horarios parciales*), haz clic en el *basurero* (`🗑️`) de esa fecha.",
     campos_formulario: [
-      { campo: "Hora de inicio / Duración / Nota (Almuerzo)", tipo: "selects + texto", obligatorio: false, valor_defecto: "12:00 / 60 min", nota: "Modo dinámico se configura por defecto en el perfil de la trabajadora." },
-      { campo: "Fecha / Tipo de novedad (Días libres)", tipo: "date + 3 tarjetas", obligatorio: true, valor_defecto: "Hoy / Día libre completo", nota: "En parcial o bloqueado, hora fin debe ser mayor a hora inicio." },
+      {
+        campo: "Hora de inicio / Duración / Nota (Almuerzo)",
+        tipo: "selects + texto",
+        obligatorio: false,
+        valor_defecto: "12:00 / 60 min",
+        nota: "Modo dinámico se configura por defecto en el perfil de la trabajadora.",
+      },
+      {
+        campo: "Fecha / Tipo de novedad (Días libres)",
+        tipo: "date + 3 tarjetas",
+        obligatorio: true,
+        valor_defecto: "Hoy / Día libre completo",
+        nota: "En parcial o bloqueado, hora fin debe ser mayor a hora inicio.",
+      },
     ],
     trampas_y_errores:
       "• *Si ya había citas agendadas ese día libre:* El bloqueo SÍ se guarda, pero las citas existentes **NO se cancelan solas** — sale una alerta amarilla listando las citas en conflicto para que recepción las reprograme o reasigne.\n" +
@@ -333,15 +553,23 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda - Lista de Espera y Reconfirmación 24h",
     ruta_app: "/",
-    titulo: "Cómo usar la Lista de Espera, agendar un cupo liberado y usar el panel Reconfirmar mañana",
+    titulo:
+      "Cómo usar la Lista de Espera, agendar un cupo liberado y usar el panel Reconfirmar mañana",
     resumen:
       "Gestión de lista de espera (`WaitlistModal`, `WaitlistConvertModal`, banner 'Cupo liberado') y panel 'Reconfirmación 24h — Citas de mañana' desde la barra lateral de Agenda.",
     keywords: [
-      "lista de espera", "cupo liberado", "reconfirmar", "reconfirmacion",
-      "citas de manana", "espera", "anotar cliente", "cancelaron cupo",
+      "lista de espera",
+      "cupo liberado",
+      "reconfirmar",
+      "reconfirmacion",
+      "citas de manana",
+      "espera",
+      "anotar cliente",
+      "cancelaron cupo",
     ],
     prerrequisitos: "Rol *Propietaria*, *Administradora* o *Recepción*.",
-    preguntas_diagnosticas: "¿Quieres anotar a una clienta en lista de espera, agendar un cupo que se liberó o revisar las reconfirmaciones de mañana?",
+    preguntas_diagnosticas:
+      "¿Quieres anotar a una clienta en lista de espera, agendar un cupo que se liberó o revisar las reconfirmaciones de mañana?",
     pasos_detallados:
       "A) LISTA DE ESPERA:\n" +
       "1. En la barra lateral izquierda de *Agenda*, abajo en *Herramientas*, haz clic en *Lista de espera*.\n" +
@@ -354,8 +582,20 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "1. Si hay citas de mañana pendientes, haz clic en la tarjeta *Mañana 24h*, en la campana superior o en *Reconfirmar mañana* en *Herramientas*.\n" +
       "2. Verás el estado del recordatorio automático (*Recordatorio entregado*, *enviado*, *falló*, *pendiente*), botón verde *Abrir WhatsApp* y botón *Confirmar* (marca confirmada y avisa a la especialista).",
     campos_formulario: [
-      { campo: "Cliente / Servicio / Fecha deseada (Lista de espera)", tipo: "selects + date", obligatorio: true, valor_defecto: "Hoy", nota: "Todos obligatorios." },
-      { campo: "Franja preferida / Trabajadora / Nota", tipo: "selects + texto", obligatorio: false, valor_defecto: "Cualquier hora / Cualquiera", nota: "Opcionales." },
+      {
+        campo: "Cliente / Servicio / Fecha deseada (Lista de espera)",
+        tipo: "selects + date",
+        obligatorio: true,
+        valor_defecto: "Hoy",
+        nota: "Todos obligatorios.",
+      },
+      {
+        campo: "Franja preferida / Trabajadora / Nota",
+        tipo: "selects + texto",
+        obligatorio: false,
+        valor_defecto: "Cualquier hora / Cualquiera",
+        nota: "Opcionales.",
+      },
     ],
     trampas_y_errores:
       "• *'No me aparece el botón Reconfirmar mañana':* Solo se muestra cuando existen citas programadas para mañana que aún están en estado *Agendada* (sin confirmar).",
@@ -368,15 +608,25 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Agenda - Importar y Exportar Excel / CSV",
     ruta_app: "/",
-    titulo: "Cómo exportar citas a Excel (.xlsx) o CSV e importar una planilla a SoftBook",
+    titulo:
+      "Cómo exportar citas a Excel (.xlsx) o CSV e importar una planilla a SoftBook",
     resumen:
       "Modal 'Excel y CSV' desde la barra lateral de Agenda ('Importar / Exportar Excel'): exportación de las citas visibles en 12 columnas e importación con validación de encabezados, duplicados y conflictos.",
     keywords: [
-      "excel", "csv", "exportar", "importar", "descargar agenda", "planilla",
-      "subir excel", "hoja de calculo", "duplicadas",
+      "excel",
+      "csv",
+      "exportar",
+      "importar",
+      "descargar agenda",
+      "planilla",
+      "subir excel",
+      "hoja de calculo",
+      "duplicadas",
     ],
-    prerrequisitos: "Para importar, los servicios y trabajadoras nombrados en el archivo ya deben existir activos en *Servicios y Equipo*.",
-    preguntas_diagnosticas: "¿Quieres descargar/exportar tus citas a Excel o subir una planilla existente a SoftBook?",
+    prerrequisitos:
+      "Para importar, los servicios y trabajadoras nombrados en el archivo ya deben existir activos en *Servicios y Equipo*.",
+    preguntas_diagnosticas:
+      "¿Quieres descargar/exportar tus citas a Excel o subir una planilla existente a SoftBook?",
     pasos_detallados:
       "1. En la barra lateral izquierda de *Agenda*, abajo en *Herramientas*, haz clic en *Importar / Exportar Excel*.\n" +
       "2. *Exportar citas* (pestaña 1): descarga las citas actualmente cargadas en tu vista de Agenda en `.xlsx` (`softbook-citas.xlsx`) o `.csv` con 12 columnas: *Fecha, Hora, Cliente, Teléfono, Servicios, Trabajadoras, Estado, Pago, Método de pago, Valor, Comisión, Notas*.\n" +
@@ -385,7 +635,13 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "   • Revisa el resumen de vista previa: *Válidas*, *Duplicadas* y *Con error* (pasa el cursor por el error para ver detalle: fecha/hora inválida, falta cliente, servicio o trabajadora no encontrada).\n" +
       "   • Confirma la importación; las filas que choquen con horarios ya ocupados se omiten automáticamente y el aviso final te dice cuántas entraron.",
     campos_formulario: [
-      { campo: "Archivo .xlsx o .csv", tipo: "file", obligatorio: true, valor_defecto: "", nota: "Debe tener al menos 1 fila de encabezado y 1 fila de datos." },
+      {
+        campo: "Archivo .xlsx o .csv",
+        tipo: "file",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Debe tener al menos 1 fila de encabezado y 1 fila de datos.",
+      },
     ],
     trampas_y_errores:
       "• *'Me salen filas Con error: Servicio no encontrado o Trabajadora no encontrada':* El texto de la columna debe coincidir con el nombre de un servicio/trabajadora **activa** en *Servicios y Equipo*.\n" +
@@ -399,15 +655,25 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Clientas",
     ruta_app: "/clientes",
-    titulo: "Cómo crear, buscar, editar Clientas y ver su historial de citas e inasistencias",
+    titulo:
+      "Cómo crear, buscar, editar Clientas y ver su historial de citas e inasistencias",
     resumen:
       "Directorio en `/clientes` (título 'Clientes'): búsqueda por nombre/celular/notas, paginación de 25 en 25, creación/edición con autorización de WhatsApp y modal Historial con últimas 40 citas.",
     keywords: [
-      "clientas", "clientes softbook", "nueva clienta", "editar clienta",
-      "historial clienta", "inasistencias", "no show", "autorizar whatsapp", "consentimiento",
+      "clientas",
+      "clientes softbook",
+      "nueva clienta",
+      "editar clienta",
+      "historial clienta",
+      "inasistencias",
+      "no show",
+      "autorizar whatsapp",
+      "consentimiento",
     ],
-    prerrequisitos: "Para crear o editar se requiere rol *Propietaria*, *Administradora* o *Recepción* (las *Especialistas* solo ven lista e *Historial*).",
-    preguntas_diagnosticas: "¿Quieres registrar una clienta nueva, editar su teléfono/autorización de WhatsApp o revisar su historial de visitas?",
+    prerrequisitos:
+      "Para crear o editar se requiere rol *Propietaria*, *Administradora* o *Recepción* (las *Especialistas* solo ven lista e *Historial*).",
+    preguntas_diagnosticas:
+      "¿Quieres registrar una clienta nueva, editar su teléfono/autorización de WhatsApp o revisar su historial de visitas?",
     pasos_detallados:
       "1. Haz clic en *Clientas* (`/clientes`) en el menú superior/inferior.\n" +
       "2. *Buscar:* escribe en *Buscar por nombre, celular o nota...* (usa *Anterior* / *Siguiente* si hay más de 25).\n" +
@@ -420,10 +686,34 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "4. *Editar:* clic en el ícono de *lápiz* (`✏️`) en la fila de la clienta.\n" +
       "5. *Ver historial:* clic en el botón *Historial* → muestra teléfono, notas, total de inasistencias (*no_show*) y las últimas 40 citas con estado y valor.",
     campos_formulario: [
-      { campo: "Nombre completo", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Obligatorio." },
-      { campo: "Celular (WhatsApp)", tipo: "tel", obligatorio: false, valor_defecto: "", nota: "Único por negocio; se guarda en formato +57." },
-      { campo: "Correo (opcional) / Notas y preferencias", tipo: "email / textarea", obligatorio: false, valor_defecto: "", nota: "Opcionales." },
-      { campo: "Autoriza recordatorios por WhatsApp", tipo: "switch", obligatorio: false, valor_defecto: "ON (true)", nota: "Si se apaga, Sofía/recordatorios no le enviarán avisos automáticos." },
+      {
+        campo: "Nombre completo",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio.",
+      },
+      {
+        campo: "Celular (WhatsApp)",
+        tipo: "tel",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Único por negocio; se guarda en formato +57.",
+      },
+      {
+        campo: "Correo (opcional) / Notas y preferencias",
+        tipo: "email / textarea",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Opcionales.",
+      },
+      {
+        campo: "Autoriza recordatorios por WhatsApp",
+        tipo: "switch",
+        obligatorio: false,
+        valor_defecto: "ON (true)",
+        nota: "Si se apaga, Sofía/recordatorios no le enviarán avisos automáticos.",
+      },
     ],
     trampas_y_errores:
       "• *'No me llega recordatorio a esta clienta':* Abre *Editar cliente* y verifica que tenga *Celular (WhatsApp)* válido y que el switch *Autoriza recordatorios por WhatsApp* esté encendido (etiqueta verde `WhatsApp OK`).\n" +
@@ -437,16 +727,29 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Servicios y Equipo",
     ruta_app: "/equipo",
-    titulo: "Cómo crear categorías, procedimientos (servicios) y trabajadoras (especialistas) en SoftBook",
+    titulo:
+      "Cómo crear categorías, procedimientos (servicios) y trabajadoras (especialistas) en SoftBook",
     resumen:
       "Gestión en `/equipo` pestañas 'Servicios' y 'Trabajadoras': categorías personalizadas, duración y tiempo extra, 1 o 2 especialistas requeridas, celular WhatsApp de estilistas, color, especialidades y almuerzo dinámico.",
     keywords: [
-      "servicios", "procedimientos", "crear servicio", "nuevo servicio", "categorias softbook",
-      "trabajadoras", "estilistas", "especialistas", "nueva trabajadora", "desactivar trabajadora",
-      "almuerzo dinamico", "2 especialistas", "equipo",
+      "servicios",
+      "procedimientos",
+      "crear servicio",
+      "nuevo servicio",
+      "categorias softbook",
+      "trabajadoras",
+      "estilistas",
+      "especialistas",
+      "nueva trabajadora",
+      "desactivar trabajadora",
+      "almuerzo dinamico",
+      "2 especialistas",
+      "equipo",
     ],
-    prerrequisitos: "Solo *Propietaria* y *Administradora* pueden crear/editar servicios, categorías y trabajadoras.",
-    preguntas_diagnosticas: "¿Quieres crear una categoría, un servicio/procedimiento nuevo o registrar/editar una trabajadora?",
+    prerrequisitos:
+      "Solo *Propietaria* y *Administradora* pueden crear/editar servicios, categorías y trabajadoras.",
+    preguntas_diagnosticas:
+      "¿Quieres crear una categoría, un servicio/procedimiento nuevo o registrar/editar una trabajadora?",
     pasos_detallados:
       "A) CREAR CATEGORÍAS Y SERVICIOS (*Servicios y Equipo* → pestaña *Servicios*):\n" +
       "1. Arriba en *Categorías de tu negocio*, escribe el nombre en *Nueva categoría...* y pulsa *Crear* (para borrarla toca la `×` en su etiqueta).\n" +
@@ -470,10 +773,34 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "   → clic en *Guardar*.\n" +
       "2. Desde cada fila de trabajadora también puedes ir directo a *Perfil y comisiones* o *Días libres*.",
     campos_formulario: [
-      { campo: "Nombre / Categoría / Precio / Tiempo de ejecución (Servicio)", tipo: "texto / select / número / select", obligatorio: true, valor_defecto: "120 min", nota: "Todos obligatorios." },
-      { campo: "Tiempo extra / Especialistas requeridas / Activo (Servicio)", tipo: "selects + switch", obligatorio: false, valor_defecto: "0 min / 1 / ON", nota: "Opcionales." },
-      { campo: "Nombre (Trabajadora)", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Obligatorio." },
-      { campo: "Celular WhatsApp (Trabajadora)", tipo: "tel", obligatorio: false, valor_defecto: "", nota: "Debe ser DISTINTO al número del bot WhatsApp del salón." },
+      {
+        campo: "Nombre / Categoría / Precio / Tiempo de ejecución (Servicio)",
+        tipo: "texto / select / número / select",
+        obligatorio: true,
+        valor_defecto: "120 min",
+        nota: "Todos obligatorios.",
+      },
+      {
+        campo: "Tiempo extra / Especialistas requeridas / Activo (Servicio)",
+        tipo: "selects + switch",
+        obligatorio: false,
+        valor_defecto: "0 min / 1 / ON",
+        nota: "Opcionales.",
+      },
+      {
+        campo: "Nombre (Trabajadora)",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio.",
+      },
+      {
+        campo: "Celular WhatsApp (Trabajadora)",
+        tipo: "tel",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Debe ser DISTINTO al número del bot WhatsApp del salón.",
+      },
     ],
     trampas_y_errores:
       "• *Desactivar una trabajadora con citas activas:* Si apagas *Trabajadora activa* y tenía citas futuras, el sistema te muestra un aviso amarillo indicando cuántas citas quedan activas y mantiene su columna (`Nombre · Inactiva`) visible en Agenda para reasignarlas.\n" +
@@ -487,13 +814,23 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Servicios y Equipo - Comisiones y Reglas",
     ruta_app: "/equipo",
-    titulo: "Cómo configurar reglas de comisión, revisar comisiones por período/calendario, editar valores (40+2), pagar y enviar por WhatsApp",
+    titulo:
+      "Cómo configurar reglas de comisión, revisar comisiones por período/calendario, editar valores (40+2), pagar y enviar por WhatsApp",
     resumen:
       "Pestaña 'Comisiones' en `/equipo`: 8 rangos de tiempo, 4 KPIs, calendario diario de comisiones, liquidación por especialista o individual, edición inline con notación '40+2', resumen por WhatsApp, perfil individual y CRUD de reglas (% o fijo).",
     keywords: [
-      "comisiones", "comision", "regla de comision", "pagar comision", "liquidar",
-      "marcar pagado", "quincena", "40+2", "calendario comisiones", "perfil comisiones",
-      "reabrir comision", "whatsapp comision",
+      "comisiones",
+      "comision",
+      "regla de comision",
+      "pagar comision",
+      "liquidar",
+      "marcar pagado",
+      "quincena",
+      "40+2",
+      "calendario comisiones",
+      "perfil comisiones",
+      "reabrir comision",
+      "whatsapp comision",
     ],
     prerrequisitos:
       "Tener el módulo *Comisiones* encendido en *Ajustes → Módulos activos*. Solo *Propietaria* y *Administradora* pueden crear/borrar reglas, editar montos o marcar pagado.",
@@ -512,9 +849,27 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "   • Clic en *Pagar* (o *Reabrir* si necesitas devolverla a pendiente).\n" +
       "6. *Crear regla automática:* botón *Nueva regla* (`+`) arriba a la derecha → *Nombre de la regla* (obligatorio), *Tipo* (*Porcentaje (%)* o *Monto fijo*), valor (obligatorio), *Trabajadora* (todas o específica), *Servicio* (todos o específico), switch *Regla activa* → *Guardar*.",
     campos_formulario: [
-      { campo: "Nombre / Tipo / Valor (Nueva regla)", tipo: "texto / select / número", obligatorio: true, valor_defecto: "Porcentaje (%)", nota: "Si es porcentaje, entre 0 y 100." },
-      { campo: "Trabajadora / Servicio (Nueva regla)", tipo: "selects", obligatorio: false, valor_defecto: "Todas / Todos", nota: "Puedes hacer reglas generales o específicas." },
-      { campo: "Edición inline de comisión", tipo: "texto (ej. 45000 o 40+2)", obligatorio: true, valor_defecto: "Valor actual", nota: "En sumas con '+', valores < 1000 se multiplican por 1.000." },
+      {
+        campo: "Nombre / Tipo / Valor (Nueva regla)",
+        tipo: "texto / select / número",
+        obligatorio: true,
+        valor_defecto: "Porcentaje (%)",
+        nota: "Si es porcentaje, entre 0 y 100.",
+      },
+      {
+        campo: "Trabajadora / Servicio (Nueva regla)",
+        tipo: "selects",
+        obligatorio: false,
+        valor_defecto: "Todas / Todos",
+        nota: "Puedes hacer reglas generales o específicas.",
+      },
+      {
+        campo: "Edición inline de comisión",
+        tipo: "texto (ej. 45000 o 40+2)",
+        obligatorio: true,
+        valor_defecto: "Valor actual",
+        nota: "En sumas con '+', valores < 1000 se multiplican por 1.000.",
+      },
     ],
     trampas_y_errores:
       "• *No aparece la pestaña Comisiones:* Revisa en *Ajustes → Módulos activos* que el switch *Comisiones* esté encendido.\n" +
@@ -528,16 +883,29 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Recordatorios de Pagos Fijos y Resumen de Caja",
     ruta_app: "/recordatorios",
-    titulo: "Cómo crear recordatorios de gastos fijos (luz, agua, arriendo, internet), registrar pagos y ver el Resumen de caja",
+    titulo:
+      "Cómo crear recordatorios de gastos fijos (luz, agua, arriendo, internet), registrar pagos y ver el Resumen de caja",
     resumen:
       "Módulo `/recordatorios`: gastos recurrentes (Mensual, Quincenal, Semanal, Pago único), alertas sonoras (silenciar hoy), marcar/deshacer pago con monto real, pestaña Historial y pestaña Resumen de caja (Ingresos - Comisiones - Gastos = Balance neto).",
     keywords: [
-      "recordatorios", "gastos fijos", "pagos del mes", "luz", "agua", "internet",
-      "arriendo", "insumos", "resumen de caja", "balance neto", "silenciar alerta",
-      "marcar pagado gasto", "deshacer pago",
+      "recordatorios",
+      "gastos fijos",
+      "pagos del mes",
+      "luz",
+      "agua",
+      "internet",
+      "arriendo",
+      "insumos",
+      "resumen de caja",
+      "balance neto",
+      "silenciar alerta",
+      "marcar pagado gasto",
+      "deshacer pago",
     ],
-    prerrequisitos: "Rol *Propietaria*, *Administradora* o *Recepción* (bloqueado para *Especialistas*; solo admins pueden eliminar recordatorios).",
-    preguntas_diagnosticas: "¿Quieres crear un recordatorio nuevo de un gasto fijo, marcar uno como pagado o revisar el Resumen de caja del mes?",
+    prerrequisitos:
+      "Rol *Propietaria*, *Administradora* o *Recepción* (bloqueado para *Especialistas*; solo admins pueden eliminar recordatorios).",
+    preguntas_diagnosticas:
+      "¿Quieres crear un recordatorio nuevo de un gasto fijo, marcar uno como pagado o revisar el Resumen de caja del mes?",
     pasos_detallados:
       "1. Entra a *Recordatorios* (`/recordatorios`, en celular se llama *Pagos*).\n" +
       "2. *Crear recordatorio:* haz clic en *Nuevo recordatorio* (`+`) o usa los 5 atajos rápidos (*+ Luz*, *+ Agua*, *+ Internet*, *+ Arriendo del local*, *+ Insumos de belleza*):\n" +
@@ -550,9 +918,27 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "4. *Sonido de alerta:* arriba tienes *Probar sonido* y *Alerta activa / Silenciado hoy*.\n" +
       "5. *Otras pestañas:* *Historial* (últimos 250 pagos) y *Resumen de caja* (muestra *Ingresos cobrados*, *Comisiones del mes*, *Gastos fijos pagados*, *Balance neto estimado* y desglose por método de pago).",
     campos_formulario: [
-      { campo: "Nombre / Categoría / Valor estimado / Frecuencia", tipo: "texto / select / número / select", obligatorio: true, valor_defecto: "Servicios públicos / Mensual", nota: "Todos obligatorios." },
-      { campo: "Día de vencimiento o Fecha", tipo: "número o date", obligatorio: true, valor_defecto: "Día 10 o hoy", nota: "En mensual, si pones 31 se ajusta automático en meses cortos." },
-      { campo: "Valor real pagado / Método de pago (Registrar pago)", tipo: "número / select", obligatorio: true, valor_defecto: "Estimado / Nequi", nota: "Actualiza automáticamente el total real del mes." },
+      {
+        campo: "Nombre / Categoría / Valor estimado / Frecuencia",
+        tipo: "texto / select / número / select",
+        obligatorio: true,
+        valor_defecto: "Servicios públicos / Mensual",
+        nota: "Todos obligatorios.",
+      },
+      {
+        campo: "Día de vencimiento o Fecha",
+        tipo: "número o date",
+        obligatorio: true,
+        valor_defecto: "Día 10 o hoy",
+        nota: "En mensual, si pones 31 se ajusta automático en meses cortos.",
+      },
+      {
+        campo: "Valor real pagado / Método de pago (Registrar pago)",
+        tipo: "número / select",
+        obligatorio: true,
+        valor_defecto: "Estimado / Nequi",
+        nota: "Actualiza automáticamente el total real del mes.",
+      },
     ],
     trampas_y_errores:
       "• *No puedo borrar un recordatorio:* El botón *basurero* solo aparece para *Propietaria* y *Administradora* (Recepción puede crear, editar y marcar pagado, pero no eliminar).\n" +
@@ -566,16 +952,29 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "WhatsApp Web UI y Conexión Green API",
     ruta_app: "/whatsapp",
-    titulo: "Cómo usar la bandeja de WhatsApp en SoftBook, pausar/reactivar a Sofía, atender alertas de recepción y conectar Green API",
+    titulo:
+      "Cómo usar la bandeja de WhatsApp en SoftBook, pausar/reactivar a Sofía, atender alertas de recepción y conectar Green API",
     resumen:
       "Bandeja en tiempo real `/whatsapp`: filtros (Piden recepción, No leídos, Equipo, Sofía, Asesor), modo Automático vs Manual por chat y global, sincronizar historial, y modal 'Configuración técnica de WhatsApp' con Green API.",
     keywords: [
-      "whatsapp softbook", "bandeja whatsapp", "green api", "conectar whatsapp",
-      "tomar chat", "pausar sofia", "devolver a sofia", "reactivar sofia",
-      "sincronizar historial", "verificar conexion", "webhook", "piden recepcion",
-      "atendida", "bot pausado", "configuracion tecnica",
+      "whatsapp softbook",
+      "bandeja whatsapp",
+      "green api",
+      "conectar whatsapp",
+      "tomar chat",
+      "pausar sofia",
+      "devolver a sofia",
+      "reactivar sofia",
+      "sincronizar historial",
+      "verificar conexion",
+      "webhook",
+      "piden recepcion",
+      "atendida",
+      "bot pausado",
+      "configuracion tecnica",
     ],
-    prerrequisitos: "Rol *Propietaria*, *Administradora* o *Recepción* (solo admins pueden usar el engranaje técnico y el encendido global del bot).",
+    prerrequisitos:
+      "Rol *Propietaria*, *Administradora* o *Recepción* (solo admins pueden usar el engranaje técnico y el encendido global del bot).",
     preguntas_diagnosticas:
       "¿Quieres reactivar a Sofía en un chat puntual, encender/pausar el bot para todo el salón, o conectar/verificar tu instancia de Green API?",
     pasos_detallados:
@@ -596,10 +995,34 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "   • Enciende el switch *Confirmación automática al agendar y recordatorio 24h*.\n" +
       "3. Haz clic en *Guardar configuración* y DESPUÉS haz clic en *Verificar conexión* (el botón de verificar se bloquea si tienes cambios sin guardar).",
     campos_formulario: [
-      { campo: "Número de WhatsApp (con +57)", tipo: "tel", obligatorio: true, valor_defecto: "", nota: "Formato internacional obligatorio si Estado = Activo." },
-      { campo: "Estado del canal", tipo: "select", obligatorio: true, valor_defecto: "paused", nota: "Activo o Pausado." },
-      { campo: "apiUrl / idInstance / apiTokenInstance", tipo: "texto / número / password", obligatorio: false, valor_defecto: "", nota: "Si llenas uno, apiUrl e idInstance son obligatorios (y token si no había uno guardado)." },
-      { campo: "Confirmación automática al agendar y recordatorio 24h", tipo: "switch", obligatorio: false, valor_defecto: "OFF", nota: "Habilita avisos automáticos." },
+      {
+        campo: "Número de WhatsApp (con +57)",
+        tipo: "tel",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Formato internacional obligatorio si Estado = Activo.",
+      },
+      {
+        campo: "Estado del canal",
+        tipo: "select",
+        obligatorio: true,
+        valor_defecto: "paused",
+        nota: "Activo o Pausado.",
+      },
+      {
+        campo: "apiUrl / idInstance / apiTokenInstance",
+        tipo: "texto / número / password",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Si llenas uno, apiUrl e idInstance son obligatorios (y token si no había uno guardado).",
+      },
+      {
+        campo: "Confirmación automática al agendar y recordatorio 24h",
+        tipo: "switch",
+        obligatorio: false,
+        valor_defecto: "OFF",
+        nota: "Habilita avisos automáticos.",
+      },
     ],
     trampas_y_errores:
       "• *El botón 'Verificar conexión' está deshabilitado:* Primero debes hacer clic en *Guardar configuración*.\n" +
@@ -612,18 +1035,35 @@ export const SOFTBOOK_CONOCIMIENTO = [
   {
     slug: "softbook-ajustes",
     sistema: "SoftBook",
-    modulo: "Ajustes del Salón, Horarios, IA, Procedimientos Externos y Módulos",
+    modulo:
+      "Ajustes del Salón, Horarios, IA, Procedimientos Externos y Módulos",
     ruta_app: "/ajustes",
-    titulo: "Cómo configurar Datos del negocio, Horarios, Asistente IA (Sofía), Procedimientos externos y Módulos activos",
+    titulo:
+      "Cómo configurar Datos del negocio, Horarios, Asistente IA (Sofía), Procedimientos externos y Módulos activos",
     resumen:
       "Pantalla `/ajustes`: 5 secciones (las 3 primeras se guardan con el botón 'Guardar cambios' arriba; Procedimientos externos y Módulos activos se guardan al instante).",
     keywords: [
-      "ajustes", "configuracion softbook", "horario", "horarios", "ultima entrada",
-      "salida maxima", "asistente ia", "tono", "faq", "preguntas frecuentes",
-      "whatsapp asesor", "debounce", "procedimientos externos", "unas", "cejas",
-      "pestanas", "modulos activos", "guardar cambios",
+      "ajustes",
+      "configuracion softbook",
+      "horario",
+      "horarios",
+      "ultima entrada",
+      "salida maxima",
+      "asistente ia",
+      "tono",
+      "faq",
+      "preguntas frecuentes",
+      "whatsapp asesor",
+      "debounce",
+      "procedimientos externos",
+      "unas",
+      "cejas",
+      "pestanas",
+      "modulos activos",
+      "guardar cambios",
     ],
-    prerrequisitos: "Solo *Propietaria* y *Administradora* pueden editar (Recepción y Especialista ven los campos en solo lectura).",
+    prerrequisitos:
+      "Solo *Propietaria* y *Administradora* pueden editar (Recepción y Especialista ven los campos en solo lectura).",
     preguntas_diagnosticas:
       "¿Qué necesitas cambiar en *Ajustes*: horarios de atención, datos del salón, configuración de Sofía (tono/FAQ/teléfono de asesor), especialistas externos (uñas/cejas/pestañas) o activar un módulo?",
     pasos_detallados:
@@ -640,10 +1080,35 @@ export const SOFTBOOK_CONOCIMIENTO = [
       "5. *Módulos activos* (se guarda al instante al mover el switch):\n" +
       "   • *Comisiones*, *Pagos*, *WhatsApp* y *Agente IA*.",
     campos_formulario: [
-      { campo: "Nombre (Datos del negocio)", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Obligatorio. Guardar con 'Guardar cambios'." },
-      { campo: "Abre / Última entrada / Salida máx. por día", tipo: "switches + selects", obligatorio: false, valor_defecto: "Lun-Sáb 8am-6pm (salida 8pm)", nota: "Guardar con 'Guardar cambios'." },
-      { campo: "Nombre asistente / Tono / WhatsApp asesor / Espera / Bienvenida / FAQ", tipo: "inputs/selects", obligatorio: false, valor_defecto: "Sofía / 8s", nota: "FAQs vacías se descartan al guardar. Guardar con 'Guardar cambios'." },
-      { campo: "Nombre / Teléfono / Servicios / Palabras clave (Externos)", tipo: "textos", obligatorio: true, valor_defecto: "", nota: "Los 3 primeros son obligatorios; se guarda con 'Guardar contacto'." },
+      {
+        campo: "Nombre (Datos del negocio)",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio. Guardar con 'Guardar cambios'.",
+      },
+      {
+        campo: "Abre / Última entrada / Salida máx. por día",
+        tipo: "switches + selects",
+        obligatorio: false,
+        valor_defecto: "Lun-Sáb 8am-6pm (salida 8pm)",
+        nota: "Guardar con 'Guardar cambios'.",
+      },
+      {
+        campo:
+          "Nombre asistente / Tono / WhatsApp asesor / Espera / Bienvenida / FAQ",
+        tipo: "inputs/selects",
+        obligatorio: false,
+        valor_defecto: "Sofía / 8s",
+        nota: "FAQs vacías se descartan al guardar. Guardar con 'Guardar cambios'.",
+      },
+      {
+        campo: "Nombre / Teléfono / Servicios / Palabras clave (Externos)",
+        tipo: "textos",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Los 3 primeros son obligatorios; se guarda con 'Guardar contacto'.",
+      },
     ],
     trampas_y_errores:
       "• *Cambiar horarios o FAQ y salir sin darle 'Guardar cambios':* Los cambios en Datos del negocio, Horarios y Asistente IA NO se guardan solos; debes pulsar *Guardar cambios* arriba.\n" +
@@ -657,15 +1122,28 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Bot Sofía - Cómo Atiende Clientas por WhatsApp",
     ruta_app: "/whatsapp",
-    titulo: "Cómo funciona el bot Sofía con clientas: valoración capilar, aprobación de estilistas, contrapropuestas, recordatorios y asesor",
+    titulo:
+      "Cómo funciona el bot Sofía con clientas: valoración capilar, aprobación de estilistas, contrapropuestas, recordatorios y asesor",
     resumen:
       "Reglas exactas programadas en Sofía (ai-agent-handler + approval_flow + daily-reconfirmations): servicios externos, Paso 0 de valoración capilar sobreagendable, flujo obligatorio de aprobación por WhatsApp con la estilista, recordatorios adaptativos y derivación a recepción.",
     keywords: [
-      "sofia", "bot sofia", "valoracion capilar", "aprobacion estilista", "contrapropuesta",
-      "recordatorio 24h", "recordatorio adaptativo", "confirmar por whatsapp", "reprogramar whatsapp",
-      "duracion", "servicios externos", "derivar asesor", "no responde gracias", "debounce",
+      "sofia",
+      "bot sofia",
+      "valoracion capilar",
+      "aprobacion estilista",
+      "contrapropuesta",
+      "recordatorio 24h",
+      "recordatorio adaptativo",
+      "confirmar por whatsapp",
+      "reprogramar whatsapp",
+      "duracion",
+      "servicios externos",
+      "derivar asesor",
+      "no responde gracias",
+      "debounce",
     ],
-    prerrequisitos: "Canal de WhatsApp en estado *Activo*, *Agente IA* encendido y chat en modo *Automático*.",
+    prerrequisitos:
+      "Canal de WhatsApp en estado *Activo*, *Agente IA* encendido y chat en modo *Automático*.",
     preguntas_diagnosticas:
       "¿Tienes duda sobre por qué Sofía hizo algo específico con una clienta (valoración capilar, pedir aprobación a la estilista, recordatorios, servicios externos o derivación a asesor)?",
     pasos_detallados:
@@ -696,13 +1174,23 @@ export const SOFTBOOK_CONOCIMIENTO = [
     sistema: "SoftBook",
     modulo: "Bot Sofía - Estilistas por WhatsApp y Solución de Errores",
     ruta_app: "/whatsapp",
-    titulo: "Qué pueden hacer las estilistas escribiéndole a Sofía por WhatsApp y cómo solucionar errores frecuentes de SoftBook",
+    titulo:
+      "Qué pueden hacer las estilistas escribiéndole a Sofía por WhatsApp y cómo solucionar errores frecuentes de SoftBook",
     resumen:
       "Comandos naturales de las trabajadoras desde su propio WhatsApp (aprobar/rechazar/contraproponer citas, ver su agenda/horarios libres/comisiones, pedir o quitar día libre/medio día) y matriz completa de solución de errores.",
     keywords: [
-      "estilista whatsapp", "trabajadora whatsapp", "aprobar cita", "mis comisiones whatsapp",
-      "mi agenda whatsapp", "dia libre whatsapp", "sofia no responde", "error softbook",
-      "no llego recordatorio", "no llego aviso estilista", "sobreagendada", "noaccount",
+      "estilista whatsapp",
+      "trabajadora whatsapp",
+      "aprobar cita",
+      "mis comisiones whatsapp",
+      "mi agenda whatsapp",
+      "dia libre whatsapp",
+      "sofia no responde",
+      "error softbook",
+      "no llego recordatorio",
+      "no llego aviso estilista",
+      "sobreagendada",
+      "noaccount",
     ],
     prerrequisitos:
       "El celular de la estilista debe estar guardado en *Servicios y Equipo → Trabajadoras* (activo y distinto al número del bot).",

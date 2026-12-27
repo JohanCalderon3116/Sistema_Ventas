@@ -1,11 +1,7 @@
 import styled, { useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
 import { ModalChristmasCardShell } from "../../../christmas";
-import {
-  InputText,
-  Btn1,
-  useCajasStore,
-} from "../../../index";
+import { InputText, Btn1, useCajasStore } from "../../../index";
 import { useForm } from "react-hook-form";
 import { BtnClose } from "../../ui/buttons/BtnClose";
 import { Toaster } from "sonner";
@@ -41,51 +37,51 @@ export function RegistrarCaja() {
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>
-                {accionCaja == "Editar"
-                  ? "Editar caja"
-                  : "Registrar nueva caja"}
-              </h1>
-            </section>
+            <div className="headers">
+              <section>
+                <h1>
+                  {accionCaja == "Editar"
+                    ? "Editar caja"
+                    : "Registrar nueva caja"}
+                </h1>
+              </section>
 
-            <section>
-              <BtnClose funcion={() => setStateCaja(false)} />
-            </section>
+              <section>
+                <BtnClose funcion={() => setStateCaja(false)} />
+              </section>
+            </div>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={
+                        accionCaja === "Editar"
+                          ? cajaSelelctItem?.descripcion
+                          : ""
+                      }
+                      type="text"
+                      placeholder="descripcion"
+                      {...register("descripcion", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">Descripcion</label>
+                    {errors.descripcion?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <Btn1
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
           </div>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={
-                      accionCaja === "Editar"
-                        ? cajaSelelctItem?.descripcion
-                        : ""
-                    }
-                    type="text"
-                    placeholder="descripcion"
-                    {...register("descripcion", {
-                      required: true,
-                    })}
-                  />
-                  <label className="form__label">Descripcion</label>
-                  {errors.descripcion?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <Btn1
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
-              />
-            </section>
-          </form>
-        </div>
         </ModalChristmasCardShell>
       )}
     </Container>

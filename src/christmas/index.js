@@ -27,7 +27,10 @@ export { ChristmasLoginBadge } from "./components/ChristmasLoginBadge";
 export { ChristmasToggle } from "./components/ChristmasToggle";
 export { ChristmasDevBar } from "./components/ChristmasDevBar";
 export { ChristmasGlobalLayer } from "./components/ChristmasGlobalLayer";
-export { CHRISTMAS_COLORS, isSoftCreateDarkTheme } from "./styles/christmasTokens";
+export {
+  CHRISTMAS_COLORS,
+  isSoftCreateDarkTheme,
+} from "./styles/christmasTokens";
 export {
   detectPerformanceTier,
   prefersReducedMotionQuery,

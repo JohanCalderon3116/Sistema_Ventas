@@ -45,79 +45,82 @@ export const RegistrarSerializacion = () => {
         topClearance={44}
       >
         <section className="sub-container">
-        <div className="comprobante">
-          <BtnClose color={"#09090B"} funcion={() => setStateClose(false)} />
-          <span className="title">Comprobante</span>
-          <div className="tipo"> {itemSelect?.tipo_comprobantes?.nombre} </div>
-          <div className="numero">
-            <span>{serie}-</span>
-            <span>{formatearCorrelativo(correlativo, cantidadNumeros)}</span>
+          <div className="comprobante">
+            <BtnClose color={"#09090B"} funcion={() => setStateClose(false)} />
+            <span className="title">Comprobante</span>
+            <div className="tipo">
+              {" "}
+              {itemSelect?.tipo_comprobantes?.nombre}{" "}
+            </div>
+            <div className="numero">
+              <span>{serie}-</span>
+              <span>{formatearCorrelativo(correlativo, cantidadNumeros)}</span>
+            </div>
           </div>
-        </div>
-        <form className="form" onSubmit={handleSubmit(mutate)}>
-          <article>
-            <InputText icono={<v.iconoflechaderecha />}>
-              <input
-                className="form__field"
-                placeholder="Cantidad de numeros"
-                type="number"
-                value={cantidadNumeros}
-                {...register("cantidad_numeros", {
-                  required: true,
-                })}
-                onChange={(e) =>
-                  setCantidadNumeros(Math.max(1, parseInt(e.target.value) || 1))
-                }
-              />
-              <label className="form__label">Cantidad de numeros</label>
-              {errors.cantidad_numeros?.type === "required" && (
-                <p>Campo requerido</p>
-              )}
-            </InputText>
-          </article>
-          <article>
-            <InputText icono={<v.iconoflechaderecha />}>
-              <input
-                className="form__field"
-                placeholder="Correlativos"
-                type="number"
-                value={correlativo}
-                {...register("correlativos", {
-                  required: true,
-                })}
-                onChange={(e) =>
-                  setCorrelativo(Math.max(0, parseInt(e.target.value) || 0))
-                }
-              />
-              <label className="form__label">Correlativo</label>
-              {errors.correlativos?.type === "required" && (
-                <p>Campo requerido</p>
-              )}
-            </InputText>
-          </article>
-          <article>
-            <InputText icono={<v.iconoflechaderecha />}>
-              <input
-                className="form__field"
-                placeholder="Serie"
-                type="text"
-                value={serie}
-                {...register("serie", {
-                  required: true,
-                })}
-                onChange={(e) => setSerie(e.target.value.toUpperCase())}
-              />
-              <label className="form__label">Serie</label>
-              {errors.serie?.type === "required" && (
-                <p>Campo requerido</p>
-              )}
-            </InputText>
-          </article>
-          <div className="buttons">
-            <Btn1 titulo={"Guardar"} bgcolor={"#18181B"} color={"#FFFFFF"} />
-          </div>
-        </form>
-      </section>
+          <form className="form" onSubmit={handleSubmit(mutate)}>
+            <article>
+              <InputText icono={<v.iconoflechaderecha />}>
+                <input
+                  className="form__field"
+                  placeholder="Cantidad de numeros"
+                  type="number"
+                  value={cantidadNumeros}
+                  {...register("cantidad_numeros", {
+                    required: true,
+                  })}
+                  onChange={(e) =>
+                    setCantidadNumeros(
+                      Math.max(1, parseInt(e.target.value) || 1),
+                    )
+                  }
+                />
+                <label className="form__label">Cantidad de numeros</label>
+                {errors.cantidad_numeros?.type === "required" && (
+                  <p>Campo requerido</p>
+                )}
+              </InputText>
+            </article>
+            <article>
+              <InputText icono={<v.iconoflechaderecha />}>
+                <input
+                  className="form__field"
+                  placeholder="Correlativos"
+                  type="number"
+                  value={correlativo}
+                  {...register("correlativos", {
+                    required: true,
+                  })}
+                  onChange={(e) =>
+                    setCorrelativo(Math.max(0, parseInt(e.target.value) || 0))
+                  }
+                />
+                <label className="form__label">Correlativo</label>
+                {errors.correlativos?.type === "required" && (
+                  <p>Campo requerido</p>
+                )}
+              </InputText>
+            </article>
+            <article>
+              <InputText icono={<v.iconoflechaderecha />}>
+                <input
+                  className="form__field"
+                  placeholder="Serie"
+                  type="text"
+                  value={serie}
+                  {...register("serie", {
+                    required: true,
+                  })}
+                  onChange={(e) => setSerie(e.target.value.toUpperCase())}
+                />
+                <label className="form__label">Serie</label>
+                {errors.serie?.type === "required" && <p>Campo requerido</p>}
+              </InputText>
+            </article>
+            <div className="buttons">
+              <Btn1 titulo={"Guardar"} bgcolor={"#18181B"} color={"#FFFFFF"} />
+            </div>
+          </form>
+        </section>
       </ModalChristmasCardShell>
     </Container>
   );

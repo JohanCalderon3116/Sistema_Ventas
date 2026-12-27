@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "movimientos_caja";
 
 export async function InsertarMovCaja(p) {
@@ -53,4 +54,14 @@ export async function MostrarMovimientosCajaXEmpresYFecha(p) {
     throw new Error(error.message);
   }
   return data;
+}
+export async function MostrarMovimientosNoVentaOtrosMetodosCierre(p) {
+  const { data, error } = await supabase.rpc(
+    "mostrar_movimientos_no_venta_otros_metodos_cierre",
+    p,
+  );
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data || [];
 }

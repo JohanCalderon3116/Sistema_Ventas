@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "productos";
 
 export async function InsertarProductos(p) {

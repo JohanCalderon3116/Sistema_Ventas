@@ -17,6 +17,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
+
 export function TablaProductosTop10(props) {
   if (props.data == null) return null;
   return <TablaProductosTop10Content {...props} />;
@@ -193,6 +194,7 @@ const Container = styled.div`
         }
         td {
           text-align: center;
+          vertical-align: middle;
           padding: 0.5em;
           border-bottom: 1px solid rgba(161, 161, 161, 0.32);
           @media (max-width: 768px) {

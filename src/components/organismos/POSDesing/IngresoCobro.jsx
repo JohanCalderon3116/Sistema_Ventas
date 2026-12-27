@@ -2,7 +2,13 @@ import styled, { useTheme } from "styled-components";
 import { Icon } from "@iconify/react";
 import { InputText } from "../formularios/InputText";
 import { FormatearNumeroDinero } from "../../../utils/Conversiones";
-import { useEffect, useState, forwardRef, useImperativeHandle } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  forwardRef,
+  useImperativeHandle,
+} from "react";
 import { Btn1 } from "../../moleculas/Btn1";
 import { useUsuariosStore } from "../../../store/UsuariosStore";
 import { useEmpresaStore } from "../../../store/EmpresaStore";
@@ -25,7 +31,9 @@ import { useConfirmarVentasMutationStack } from "../../../tanstack/VentasStack";
 import { BeatLoader } from "react-spinners";
 import { useMostrarMonedaQueryStack } from "../../../tanstack/MonedaStack";
 import { SelectList } from "../../ui/lists/SelectList";
+import { Switch } from "../../ui/toogles/Switch";
 import { useMostrarUsuariosXEmpresaQueryStack } from "../../../tanstack/UsuariosStack";
+import { useMostrarAnticiposPorEmpresaQueryStack } from "../../../tanstack/AnticiposStack";
 
 export const IngresoCobro = forwardRef((props, ref) => {
   const [openRegistro, setOpenRegistro] = useState(false);
@@ -34,6 +42,8 @@ export const IngresoCobro = forwardRef((props, ref) => {
   const [recibido, setRecibido] = useState(0);
   const [inputDescuento, setInputDescuento] = useState("");
   const [errorDescuento, setErrorDescuento] = useState("");
+  const [usarAnticipo, setUsarAnticipo] = useState(false);
+  const [inputAnticipo, setInputAnticipo] = useState("");
   const {
     tipocobro,
     restante,
@@ -43,6 +53,8 @@ export const IngresoCobro = forwardRef((props, ref) => {
     idventa,
     setVuelto,
     vuelto,
+    montoAnticipoAplicado,
+    setMontoAnticipoAplicado,
   } = useVentasStore();
   const {
     total,
@@ -109,26 +121,99 @@ export const IngresoCobro = forwardRef((props, ref) => {
   const { dataempresa } = useEmpresaStore();
   const { setBuscador, selectCliPro, cliproItemSelect } =
     useClientesProveedoresStore();
+  const { data: anticiposConSaldo = [] } =
+    useMostrarAnticiposPorEmpresaQueryStack({ soloConSaldo: true });
+  const saldoAnticipoPorCliente = useMemo(() => {
+    const mapa = new Map();
+    for (const item of anticiposConSaldo || []) {
+      mapa.set(Number(item.id_cliente), Number(item.saldo_disponible) || 0);
+    }
+    return mapa;
+  }, [anticiposConSaldo]);
+  const anticipoDisponibleCliente = useMemo(() => {
+    const idCliente = Number(cliproItemSelect?.id);
+    if (!idCliente) return 0;
+    return saldoAnticipoPorCliente.get(idCliente) || 0;
+  }, [cliproItemSelect, saldoAnticipoPorCliente]);
+  const esCobroCredito =
+    String(tipocobro || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "") === "credito";
+  const maximoAnticipoAplicable = useMemo(
+    () =>
+      redondear(Math.min(anticipoDisponibleCliente, Math.max(0, totalAPagar))),
+    [anticipoDisponibleCliente, totalAPagar],
+  );
+  useEffect(() => {
+    return () => {
+      setMontoAnticipoAplicado(0);
+    };
+  }, [setMontoAnticipoAplicado]);
+  useEffect(() => {
+    if (anticipoDisponibleCliente > 0 && !esCobroCredito) {
+      setUsarAnticipo(true);
+      setInputAnticipo(String(maximoAnticipoAplicable));
+    } else {
+      setUsarAnticipo(false);
+      setInputAnticipo("");
+      setMontoAnticipoAplicado(0);
+    }
+  }, [cliproItemSelect?.id, anticipoDisponibleCliente, esCobroCredito]);
+  useEffect(() => {
+    if (!usarAnticipo || anticipoDisponibleCliente <= 0 || esCobroCredito) {
+      setMontoAnticipoAplicado(0);
+      return;
+    }
+    const parsed = parseFloat(inputAnticipo);
+    const limpio =
+      !isNaN(parsed) && parsed > 0
+        ? redondear(Math.min(parsed, maximoAnticipoAplicable))
+        : 0;
+    if (!isNaN(parsed) && parsed > maximoAnticipoAplicable) {
+      setInputAnticipo(String(maximoAnticipoAplicable));
+    }
+    setMontoAnticipoAplicado(limpio);
+  }, [
+    usarAnticipo,
+    inputAnticipo,
+    maximoAnticipoAplicable,
+    anticipoDisponibleCliente,
+    esCobroCredito,
+  ]);
+  const saldoACobrarHoy = useMemo(
+    () =>
+      redondear(
+        Math.max(0, totalAPagar - (Number(montoAnticipoAplicado) || 0)),
+      ),
+    [totalAPagar, montoAnticipoAplicado],
+  );
   const usaEfectivo = tipocobro === "Efectivo";
   const denominacionesOrdenadas = [...(dataMonedas ?? [])].sort(
     (a, b) => a.numero - b.numero,
   );
   const calcularVueltoYRestante = () => {
+    if (saldoACobrarHoy <= 0) {
+      setVuelto(0);
+      setRestante(0);
+      return;
+    }
     const totalPagado = redondear(
       Object.values(valoresPago).reduce((acc, curr) => acc + curr, 0),
     );
     const totalSinEfectivo = totalPagado - (valoresPago["Efectivo"] || 0);
-    if (totalSinEfectivo > totalAPagar) {
+    if (totalSinEfectivo > saldoACobrarHoy) {
       setVuelto(0);
-      setRestante(redondear(totalAPagar - totalSinEfectivo));
+      setRestante(redondear(saldoACobrarHoy - totalSinEfectivo));
     } else {
-      if (totalPagado >= totalAPagar) {
-        const exceso = redondear(totalPagado - totalAPagar);
+      if (totalPagado >= saldoACobrarHoy) {
+        const exceso = redondear(totalPagado - saldoACobrarHoy);
         setVuelto(valoresPago["Efectivo"] ? exceso : 0);
         setRestante(0);
       } else {
         setVuelto(0);
-        setRestante(redondear(totalAPagar - totalPagado));
+        setRestante(redondear(saldoACobrarHoy - totalPagado));
       }
     }
   };
@@ -201,6 +286,8 @@ export const IngresoCobro = forwardRef((props, ref) => {
       formas_pago: formasPagoTicket,
       vuelto,
       monto_total: totalAPagar,
+      monto_anticipo_aplicado: montoAnticipoAplicado,
+      saldo_pagado_hoy: saldoACobrarHoy,
       total_original: total,
       descuento_tipo: tipoDescuento,
       descuento_porcentaje:
@@ -215,28 +302,42 @@ export const IngresoCobro = forwardRef((props, ref) => {
   function imprimirDirectoTicket() {}
 
   useEffect(() => {
+    if (saldoACobrarHoy <= 0) {
+      setRecibido(0);
+      setValoresPago({});
+      return;
+    }
     if (tipocobro === "Mixto") {
       setValoresPago({});
     } else if (tipocobro === "Efectivo") {
       setRecibido(0);
-      setValoresPago({ Efectivo: totalAPagar });
+      setValoresPago({ Efectivo: saldoACobrarHoy });
     } else {
-      setValoresPago({ [tipocobro]: totalAPagar });
+      setValoresPago({ [tipocobro]: saldoACobrarHoy });
     }
   }, [tipocobro]);
   useEffect(() => {
-    if (tipocobro !== "Mixto" && tipocobro !== "Efectivo") {
-      setValoresPago({ [tipocobro]: totalAPagar });
+    if (saldoACobrarHoy <= 0) {
+      setRecibido(0);
+      setValoresPago({});
+      return;
     }
-  }, [totalAPagar, tipocobro]);
+    if (tipocobro !== "Mixto" && tipocobro !== "Efectivo") {
+      setValoresPago({ [tipocobro]: saldoACobrarHoy });
+    }
+  }, [saldoACobrarHoy, tipocobro]);
   useEffect(() => {
     if (tipocobro === "Efectivo") {
-      setValoresPago({ Efectivo: recibido > 0 ? recibido : totalAPagar });
+      if (saldoACobrarHoy <= 0) {
+        setValoresPago({});
+      } else {
+        setValoresPago({ Efectivo: recibido > 0 ? recibido : saldoACobrarHoy });
+      }
     }
-  }, [recibido, totalAPagar, tipocobro]);
+  }, [recibido, saldoACobrarHoy, tipocobro]);
   useEffect(() => {
     calcularVueltoYRestante();
-  }, [totalAPagar, tipocobro, valoresPago]);
+  }, [saldoACobrarHoy, tipocobro, valoresPago]);
 
   const bloqueDescuento = (
     <BloqueDescuento $enIzquierda={!usaEfectivo}>
@@ -360,6 +461,74 @@ export const IngresoCobro = forwardRef((props, ref) => {
                   </EditButton>
                   <span className="cliente"> {cliproItemSelect?.nombres} </span>
                 </section>
+                {anticipoDisponibleCliente > 0 && !esCobroCredito && (
+                  <AnticipoCard>
+                    <div className="top-row">
+                      <div className="info">
+                        <span className="label">Anticipo disponible</span>
+                        <strong className="monto">
+                          {FormatearNumeroDinero(
+                            anticipoDisponibleCliente,
+                            dataempresa?.currency,
+                            dataempresa?.iso,
+                          )}
+                        </strong>
+                      </div>
+                      <div className="switch-wrap">
+                        <span>Aplicar anticipo</span>
+                        <Switch
+                          state={usarAnticipo}
+                          setState={() => {
+                            const siguiente = !usarAnticipo;
+                            setUsarAnticipo(siguiente);
+                            if (siguiente) {
+                              setInputAnticipo(String(maximoAnticipoAplicable));
+                            } else {
+                              setInputAnticipo("");
+                              setMontoAnticipoAplicado(0);
+                            }
+                          }}
+                        />
+                      </div>
+                    </div>
+                    {usarAnticipo && (
+                      <div className="input-row">
+                        <label>Monto a aplicar:</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max={maximoAnticipoAplicable}
+                          step="1"
+                          value={inputAnticipo}
+                          onChange={(e) => setInputAnticipo(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              e.nativeEvent?.stopPropagation?.();
+                            }
+                          }}
+                        />
+                        <span className="saldo-restante">
+                          Saldo restante cliente:{" "}
+                          <strong>
+                            {FormatearNumeroDinero(
+                              Math.max(
+                                0,
+                                redondear(
+                                  anticipoDisponibleCliente -
+                                    montoAnticipoAplicado,
+                                ),
+                              ),
+                              dataempresa?.currency,
+                              dataempresa?.iso,
+                            )}
+                          </strong>
+                        </span>
+                      </div>
+                    )}
+                  </AnticipoCard>
+                )}
                 {dataempresa?.id === 7382 && (
                   <section className="filacomisionista">
                     <span>Comisionista:</span>
@@ -388,11 +557,13 @@ export const IngresoCobro = forwardRef((props, ref) => {
                           <FilaMontos>
                             <div>
                               <label className="form__label">
-                                Total a cobrar
+                                {montoAnticipoAplicado > 0
+                                  ? "Saldo a cobrar hoy"
+                                  : "Total a cobrar"}
                               </label>
                               <DisplayEfectivo>
                                 {FormatearNumeroDinero(
-                                  totalAPagar,
+                                  saldoACobrarHoy,
                                   dataempresa?.currency,
                                   dataempresa?.iso,
                                 )}
@@ -409,10 +580,17 @@ export const IngresoCobro = forwardRef((props, ref) => {
                               </DisplayEfectivo>
                             </div>
                           </FilaMontos>
-                          {recibido === 0 && (
+                          {saldoACobrarHoy === 0 &&
+                          montoAnticipoAplicado > 0 ? (
                             <Hint>
-                              Pago exacto: presiona Cobrar directamente
+                              Venta cubierta 100% con anticipo: presiona Cobrar
                             </Hint>
+                          ) : (
+                            recibido === 0 && (
+                              <Hint>
+                                Pago exacto: presiona Cobrar directamente
+                              </Hint>
+                            )
                           )}
 
                           <ManualRow>
@@ -455,8 +633,8 @@ export const IngresoCobro = forwardRef((props, ref) => {
                       textaling="center"
                       key={
                         tipocobro === "Mixto"
-                          ? index
-                          : `${index}-${totalAPagar}`
+                          ? `${index}-${saldoACobrarHoy === 0 ? "cero" : "mix"}`
+                          : `${index}-${saldoACobrarHoy}`
                       }
                     >
                       <input
@@ -464,11 +642,13 @@ export const IngresoCobro = forwardRef((props, ref) => {
                           handleChangePago(item.nombre, e.target.value)
                         }
                         defaultValue={
-                          tipocobro === item.nombre ? totalAPagar : ""
+                          tipocobro === item.nombre ? saldoACobrarHoy : ""
                         }
                         className="form__field"
                         type="number"
-                        disabled={tipocobro === "Mixto" ? false : true}
+                        disabled={
+                          saldoACobrarHoy === 0 || tipocobro !== "Mixto"
+                        }
                       ></input>
                       <label className="form__label"> {item.nombre} </label>
                     </InputText>
@@ -488,7 +668,13 @@ export const IngresoCobro = forwardRef((props, ref) => {
                         : "Descuento: "}
                     </span>
                   )}
-                  <span className="total">Total: </span>
+                  <span className="total">Total venta: </span>
+                  {montoAnticipoAplicado > 0 && (
+                    <span className="anticipo-linea">Anticipo aplicado: </span>
+                  )}
+                  {montoAnticipoAplicado > 0 && (
+                    <span className="total">Saldo a cobrar hoy: </span>
+                  )}
                   <span>Vuelto: </span>
                   <span>Restante: </span>
                 </article>
@@ -520,6 +706,25 @@ export const IngresoCobro = forwardRef((props, ref) => {
                       dataempresa?.iso,
                     )}{" "}
                   </span>
+                  {montoAnticipoAplicado > 0 && (
+                    <span className="anticipo-linea">
+                      -
+                      {FormatearNumeroDinero(
+                        montoAnticipoAplicado,
+                        dataempresa?.currency,
+                        dataempresa?.iso,
+                      )}
+                    </span>
+                  )}
+                  {montoAnticipoAplicado > 0 && (
+                    <span className="total">
+                      {FormatearNumeroDinero(
+                        saldoACobrarHoy,
+                        dataempresa?.currency,
+                        dataempresa?.iso,
+                      )}
+                    </span>
+                  )}
                   <span>
                     {" "}
                     {FormatearNumeroDinero(
@@ -623,6 +828,12 @@ export const IngresoCobro = forwardRef((props, ref) => {
               selector={selectCliPro}
               setBuscador={setBuscador}
               displayField="nombres"
+              renderBadge={(item) => {
+                const saldo =
+                  saldoAnticipoPorCliente.get(Number(item?.id)) || 0;
+                if (saldo <= 0) return null;
+                return `Anticipo: ${FormatearNumeroDinero(saldo, dataempresa?.currency, dataempresa?.iso)}`;
+              }}
               setStateBuscador={() =>
                 setStateBuscadorClientes(!stateBuscadorClientes)
               }
@@ -800,6 +1011,10 @@ const PaginaIzquierda = styled.div`
     .total {
       font-weight: 700;
       color: ${({ theme }) => (theme.body === "#fff" ? "#088f17" : "#0aca21")};
+    }
+    .anticipo-linea {
+      font-weight: 700;
+      color: #7c3aed;
     }
   }
 
@@ -991,4 +1206,75 @@ const Btnguardar = styled.div`
   display: flex;
   gap: 8px;
   justify-content: center;
+`;
+
+const AnticipoCard = styled.div`
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: rgba(124, 58, 237, 0.1);
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    .label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #7c3aed;
+    }
+    .monto {
+      font-size: 17px;
+      font-weight: 700;
+      color: ${({ theme }) => theme.text};
+    }
+  }
+
+  .switch-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .input-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    label {
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      border: 1px solid rgba(124, 58, 237, 0.45);
+      background-color: ${({ theme }) => theme.bgcards};
+      color: ${({ theme }) => theme.text};
+    }
+    .saldo-restante {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+  }
 `;

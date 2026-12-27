@@ -59,7 +59,7 @@ export function RegistrarCreditos({
       setClienteSeleccionado(dataclipro[0]);
     }
   }, [accion, dataSelect, dataclipro]);
-  
+
   return (
     <Container>
       <Toaster richColors />
@@ -77,75 +77,75 @@ export function RegistrarCreditos({
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              {accion == "Editar"
-                ? "Editar crédito"
-                : "Registrar nuevo crédito "}
-            </section>
-            <section>
-              <BtnClose funcion={onClose} />
-            </section>
-          </div>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <ContainerSelector>
-                <label>Clientes: </label>
-                <SelectList
-                  data={dataclipro}
-                  itemSelect={clienteSeleccionado}
-                  onSelect={setClienteSeleccionado}
-                  displayField="nombres"
-                />
-              </ContainerSelector>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    type="number"
-                    placeholder="Cupo maximno"
-                    defaultValue={dataSelect.cupo_maximo}
-                    {...register("cupo_maximo", { required: true })}
+            <div className="headers">
+              <section>
+                {accion == "Editar"
+                  ? "Editar crédito"
+                  : "Registrar nuevo crédito "}
+              </section>
+              <section>
+                <BtnClose funcion={onClose} />
+              </section>
+            </div>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <ContainerSelector>
+                  <label>Clientes: </label>
+                  <SelectList
+                    data={dataclipro}
+                    itemSelect={clienteSeleccionado}
+                    onSelect={setClienteSeleccionado}
+                    displayField="nombres"
                   />
-                  <label className="form__label">Cupo Maximo</label>
-                  {errors.cupo_maximo?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <span>
-                <strong>¿Crédito antiguo?</strong>
-              </span>
-              <Switch1
-                state={stateCreditos}
-                setState={() => setStateCreditos(!stateCreditos)}
-              />
-              {stateCreditos && (
+                </ContainerSelector>
                 <article>
                   <InputText icono={<v.iconoflechaderecha />}>
                     <input
                       className="form__field"
                       type="number"
-                      placeholder="Debe..."
-                      defaultValue={dataSelect.saldo_actual}
-                      {...register("saldo_actual", { required: true })}
+                      placeholder="Cupo maximno"
+                      defaultValue={dataSelect.cupo_maximo}
+                      {...register("cupo_maximo", { required: true })}
                     />
-                    <label className="form__label">Debe...</label>
-                    {errors.saldo_actual?.type === "required" && (
+                    <label className="form__label">Cupo Maximo</label>
+                    {errors.cupo_maximo?.type === "required" && (
                       <p>Campo requerido</p>
                     )}
                   </InputText>
                 </article>
-              )}
-              <Btn1
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
-              />
-            </section>
-          </form>
-        </div>
+                <span>
+                  <strong>¿Crédito antiguo?</strong>
+                </span>
+                <Switch1
+                  state={stateCreditos}
+                  setState={() => setStateCreditos(!stateCreditos)}
+                />
+                {stateCreditos && (
+                  <article>
+                    <InputText icono={<v.iconoflechaderecha />}>
+                      <input
+                        className="form__field"
+                        type="number"
+                        placeholder="Debe..."
+                        defaultValue={dataSelect.saldo_actual}
+                        {...register("saldo_actual", { required: true })}
+                      />
+                      <label className="form__label">Debe...</label>
+                      {errors.saldo_actual?.type === "required" && (
+                        <p>Campo requerido</p>
+                      )}
+                    </InputText>
+                  </article>
+                )}
+                <Btn1
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
+          </div>
         </ModalChristmasCardShell>
       )}
     </Container>

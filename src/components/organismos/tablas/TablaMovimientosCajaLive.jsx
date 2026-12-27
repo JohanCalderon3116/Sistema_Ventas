@@ -17,6 +17,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { FaArrowsAltV } from "react-icons/fa";
+
 export function TablaMovimientosCajaLive(props) {
   if (props.data == null) return null;
   return <TablaMovimientosCajaLiveContent {...props} />;
@@ -60,7 +61,20 @@ function TablaMovimientosCajaLiveContent({
     {
       accessorKey: "tipo_movimiento",
       header: "Tipo",
-      cell: (info) => <span>{info.getValue()}</span>,
+      cell: (info) => {
+        const raw = String(info.getValue() || "")
+          .trim()
+          .toLowerCase();
+        const etiquetas = {
+          venta: "Venta",
+          ingreso: "Ingreso",
+          salida: "Salida",
+          apertura: "Apertura",
+          anticipo: "Anticipo",
+          devolucion_anticipo: "Devolución anticipo",
+        };
+        return <span>{etiquetas[raw] || info.getValue()}</span>;
+      },
       enableColumnFilter: true,
       filterFn: (row, columnId, filterStatuses) => {
         if (filterStatuses.length === 0) return true;
@@ -217,6 +231,7 @@ const Container = styled.div`
         }
         td {
           text-align: center;
+          vertical-align: middle;
           padding: 0.5em;
           border-bottom: 1px solid rgba(161, 161, 161, 0.32);
 

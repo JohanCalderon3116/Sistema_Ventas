@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-// "estable" | "baja" | "muy_baja" | "sin_conexion"
 export function useEstadoConexion() {
   const [estado, setEstado] = useState("estable");
 
@@ -23,7 +22,10 @@ export function useEstadoConexion() {
 
       const { effectiveType, downlink } = conn;
 
-      if (effectiveType === "slow-2g" || (downlink != null && downlink < 0.15)) {
+      if (
+        effectiveType === "slow-2g" ||
+        (downlink != null && downlink < 0.15)
+      ) {
         setEstado("muy_baja");
       } else if (
         effectiveType === "2g" ||
@@ -42,7 +44,9 @@ export function useEstadoConexion() {
     window.addEventListener("offline", evaluarConexion);
 
     const conn =
-      navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      navigator.connection ||
+      navigator.mozConnection ||
+      navigator.webkitConnection;
     conn?.addEventListener("change", evaluarConexion);
 
     return () => {

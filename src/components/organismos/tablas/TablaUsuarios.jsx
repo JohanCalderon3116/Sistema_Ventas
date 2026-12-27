@@ -97,7 +97,9 @@ function TablaUsuariosContent({
       if (result.isConfirmed) {
         await eliminarUsuariosAsignados({ id: p.id_usuario });
         toast.success("El usuario se eliminó correctamente 🫠");
-        queryClinet.invalidateQueries({ queryKey: ["mostrar usuarios asignados"] });
+        queryClinet.invalidateQueries({
+          queryKey: ["mostrar usuarios asignados"],
+        });
       } else {
         toast.info("No eliminaste el usuario, quedó como estaba 🙂‍↔️");
       }
@@ -491,6 +493,8 @@ const Container = styled.div`
       }
       @media (min-width: ${v.bpbart}) {
         display: table-cell;
+        text-align: center;
+        vertical-align: middle;
         padding: 0.5em;
       }
       @media (min-width: ${v.bpmarge}) {
@@ -537,6 +541,7 @@ const Container = styled.div`
         border-bottom: 1px solid rgba(161, 161, 161, 0.32);
         @media (min-width: ${v.bpbart}) {
           justify-content: center;
+          text-align: center;
           border-bottom: none;
         }
       }

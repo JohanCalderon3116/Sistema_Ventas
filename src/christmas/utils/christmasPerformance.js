@@ -1,8 +1,3 @@
-/**
- * Decorative-only performance & route intensity profiles.
- * Ensures smooth rendering on modest hardware and zero distraction in operational views.
- */
-
 export function detectPerformanceTier() {
   if (typeof window === "undefined") return "medium";
 
@@ -24,10 +19,6 @@ export function prefersReducedMotionQuery() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/**
- * Returns visual density configuration based on the current route.
- * Keeps the original delicate snowfall evenly visible across the entire system.
- */
 export function getRouteDecorationProfile(pathname = "/") {
   const path = pathname.toLowerCase();
 

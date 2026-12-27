@@ -129,7 +129,8 @@ export const BasicosConfig = () => {
           <section className="advertencia">
             <Icon className="icono" icon="lucide:info" />
             <span>
-              Los cambios en el logotipo se reflejarán automáticamente en unos segundos.
+              Los cambios en el logotipo se reflejarán automáticamente en unos
+              segundos.
             </span>
           </section>
         </>

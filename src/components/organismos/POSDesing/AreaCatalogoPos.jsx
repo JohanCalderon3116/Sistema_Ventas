@@ -345,7 +345,6 @@ export const AreaCatalogoPos = () => {
 
   return (
     <Container aria-label="Catálogo rápido de productos">
-      {/* SUBTABLA 1: PRODUCTOS MÁS VENDIDOS */}
       <SubTablaTop>
         <SubTablaHeader>
           <HeaderLeft>
@@ -455,7 +454,6 @@ export const AreaCatalogoPos = () => {
         )}
       </SubTablaTop>
 
-      {/* SUBTABLA 2: CATEGORÍAS Y PRODUCTOS POR CATEGORÍA */}
       <SubTablaCategorias>
         <SubTablaHeader>
           <HeaderLeft>

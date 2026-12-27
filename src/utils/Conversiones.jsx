@@ -82,7 +82,8 @@ export function calcularResumenDescuentoTicket(data) {
   return {
     totalOriginal,
     descuentoValor,
-    descuentoPorcentaje: descuentoTipo === "porcentaje" ? descuentoPorcentaje : 0,
+    descuentoPorcentaje:
+      descuentoTipo === "porcentaje" ? descuentoPorcentaje : 0,
     descuentoTipo,
     montoTotal,
     hayDescuento,
@@ -98,9 +99,7 @@ const obtenerBlobImagen = async (imageUrl) => {
     if (response.ok) {
       return await response.blob();
     }
-  } catch {
-    // Fallback al fetch estándar si cache: "no-store" falla en algún entorno
-  }
+  } catch {}
   const fallbackResponse = await fetch(imageUrl);
   if (!fallbackResponse.ok) {
     throw new Error(`HTTP ${fallbackResponse.status}`);
@@ -140,7 +139,6 @@ export const prepararLogoTicket = async (imageUrl) => {
         const w = img.naturalWidth || img.width || 300;
         const h = img.naturalHeight || img.height || 300;
 
-        // Escalar a un tamaño de trabajo óptimo para procesar rápido sin perder nitidez
         const maxWorkDim = 700;
         const scale = Math.min(1, maxWorkDim / Math.max(w, h));
         const workW = Math.max(1, Math.round(w * scale));
@@ -153,7 +151,6 @@ export const prepararLogoTicket = async (imageUrl) => {
           willReadFrequently: true,
         });
 
-        // Fondo blanco puro para evitar transparencias negras en pdfMake
         workCtx.fillStyle = "#FFFFFF";
         workCtx.fillRect(0, 0, workW, workH);
         workCtx.drawImage(img, 0, 0, workW, workH);
@@ -167,8 +164,6 @@ export const prepararLogoTicket = async (imageUrl) => {
         let maxY = 0;
         let foundContent = false;
 
-        // 1. Detectar bordes reales del contenido y mejorar el contraste para impresión térmica
-        // Usamos min(R, G, B) para que logos claros/dorados/amarillos tengan trazos oscuros y nítidos
         for (let y = 0; y < workH; y++) {
           for (let x = 0; x < workW; x++) {
             const idx = (y * workW + x) * 4;
@@ -184,7 +179,6 @@ export const prepararLogoTicket = async (imageUrl) => {
               if (x > maxX) maxX = x;
               if (y > maxY) maxY = y;
 
-              // Curva de alto contraste para impresora térmica (oscurece tonos medios/claros como dorado)
               const norm = minCh / 240;
               let gris = Math.round(Math.pow(norm, 2.6) * 255);
               if (gris < 165) {
@@ -195,7 +189,6 @@ export const prepararLogoTicket = async (imageUrl) => {
               data[idx + 2] = gris;
               data[idx + 3] = 255;
             } else {
-              // Blanco puro en el fondo para evitar recuadros grises al imprimir
               data[idx] = 255;
               data[idx + 1] = 255;
               data[idx + 2] = 255;
@@ -206,7 +199,6 @@ export const prepararLogoTicket = async (imageUrl) => {
 
         workCtx.putImageData(imgData, 0, 0);
 
-        // 2. Recortar márgenes blancos excesivos alrededor del logo dejando un margen limpio del 6%
         if (foundContent && maxX >= minX && maxY >= minY) {
           const contentW = maxX - minX + 1;
           const contentH = maxY - minY + 1;

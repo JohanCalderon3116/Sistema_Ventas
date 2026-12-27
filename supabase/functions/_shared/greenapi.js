@@ -1,10 +1,3 @@
-// =============================================================================
-// Cliente compartido Green API para Verónica (SoftCreate POS / SoftBook)
-// Soporta envío de texto, PDFs/archivos (URL y Upload), descarga de comprobantes
-// y publicación de Estados de WhatsApp (texto, imagen, video).
-// Credenciales SIEMPRE desde variables de entorno o tabla softcreate_agent_config.
-// =============================================================================
-
 export function stripWhatsAppAsterisks(text) {
   if (!text) return "";
   return String(text)
@@ -38,7 +31,10 @@ export function normalizeChatId(phoneRaw) {
 }
 
 export function deriveMediaUrl(apiUrl) {
-  const clean = String(apiUrl || "https://api.green-api.com").replace(/\/+$/, "");
+  const clean = String(apiUrl || "https://api.green-api.com").replace(
+    /\/+$/,
+    "",
+  );
   if (clean.includes(".media.")) return clean;
   if (/^https?:\/\/\d+\.api\.green-?api\.com$/i.test(clean)) {
     return clean.replace(/\.api\./i, ".media.");
@@ -49,7 +45,10 @@ export function deriveMediaUrl(apiUrl) {
   return clean;
 }
 
-export async function resolveGreenApiConfig({ supabase = null, getEnv = () => "" } = {}) {
+export async function resolveGreenApiConfig({
+  supabase = null,
+  getEnv = () => "",
+} = {}) {
   let dbCfg = null;
   if (supabase) {
     try {
@@ -65,7 +64,9 @@ export async function resolveGreenApiConfig({ supabase = null, getEnv = () => ""
   }
 
   const apiUrl = String(
-    dbCfg?.greenapi_api_url || getEnv("GREENAPI_API_URL") || "https://api.green-api.com",
+    dbCfg?.greenapi_api_url ||
+      getEnv("GREENAPI_API_URL") ||
+      "https://api.green-api.com",
   )
     .trim()
     .replace(/\/+$/, "");
@@ -78,7 +79,9 @@ export async function resolveGreenApiConfig({ supabase = null, getEnv = () => ""
     dbCfg?.greenapi_id_instance || getEnv("GREENAPI_ID_INSTANCE") || "",
   ).trim();
   const apiTokenInstance = String(
-    dbCfg?.greenapi_api_token_instance || getEnv("GREENAPI_API_TOKEN_INSTANCE") || "",
+    dbCfg?.greenapi_api_token_instance ||
+      getEnv("GREENAPI_API_TOKEN_INSTANCE") ||
+      "",
   ).trim();
   const webhookToken = String(
     dbCfg?.greenapi_webhook_token || getEnv("GREENAPI_WEBHOOK_TOKEN") || "",
@@ -86,17 +89,25 @@ export async function resolveGreenApiConfig({ supabase = null, getEnv = () => ""
 
   return {
     apiUrl,
-    // En clústeres nuevos de Green API (ej. 7107.api.greenapi.com) el propio apiUrl
-    // atiende subidas de media y 7107.media.greenapi.com no tiene registro DNS A;
-    // sendFileByUpload mantiene fallback automático a deriveMediaUrl(apiUrl).
+
     mediaUrl: explicitMediaUrl || apiUrl,
     idInstance,
     apiTokenInstance,
     webhookToken,
-    agentPhone: String(dbCfg?.telefono_agente || getEnv("VERONICA_WHATSAPP_PHONE") || "573163511784").replace(/\D/g, ""),
-    engineerPhone: String(dbCfg?.telefono_ingeniero || getEnv("OWNER_WHATSAPP_PHONE") || "573116025328").replace(/\D/g, ""),
+    agentPhone: String(
+      dbCfg?.telefono_agente ||
+        getEnv("VERONICA_WHATSAPP_PHONE") ||
+        "573163511784",
+    ).replace(/\D/g, ""),
+    engineerPhone: String(
+      dbCfg?.telefono_ingeniero ||
+        getEnv("OWNER_WHATSAPP_PHONE") ||
+        "573116025328",
+    ).replace(/\D/g, ""),
     engineerName: String(dbCfg?.nombre_ingeniero || "Johan Calderón").trim(),
-    nequiDestino: String(dbCfg?.nequi_destino || getEnv("NEQUI_TARGET_PHONE") || "3116025328").replace(/\D/g, ""),
+    nequiDestino: String(
+      dbCfg?.nequi_destino || getEnv("NEQUI_TARGET_PHONE") || "3116025328",
+    ).replace(/\D/g, ""),
     dbConfig: dbCfg,
   };
 }
@@ -110,13 +121,24 @@ export function createGreenApiClient({
   mockMode = false,
   mockLog = null,
 } = {}) {
-  const baseUrl = String(apiUrl || "https://api.green-api.com").replace(/\/+$/, "");
-  const resolvedMediaUrl = String(mediaUrl || deriveMediaUrl(baseUrl)).replace(/\/+$/, "");
+  const baseUrl = String(apiUrl || "https://api.green-api.com").replace(
+    /\/+$/,
+    "",
+  );
+  const resolvedMediaUrl = String(mediaUrl || deriveMediaUrl(baseUrl)).replace(
+    /\/+$/,
+    "",
+  );
 
   function recordMock(action, payload) {
     const idMessage = `MOCK_${action.toUpperCase()}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
     if (Array.isArray(mockLog)) {
-      mockLog.push({ action, payload, idMessage, at: new Date().toISOString() });
+      mockLog.push({
+        action,
+        payload,
+        idMessage,
+        at: new Date().toISOString(),
+      });
     }
     return { ok: true, simulated: true, idMessage, payload };
   }
@@ -138,7 +160,9 @@ export function createGreenApiClient({
         httpStatus: response.status,
         idMessage: data?.idMessage || null,
         data,
-        error: ok ? null : data?.message || data?.error || `GREENAPI_HTTP_${response.status}`,
+        error: ok
+          ? null
+          : data?.message || data?.error || `GREENAPI_HTTP_${response.status}`,
       };
     } catch (err) {
       return {
@@ -184,7 +208,12 @@ export function createGreenApiClient({
         return { ok: false, error: "MISSING_FILE_URL_PARAMS" };
       }
       if (mockMode) {
-        return recordMock("sendFileByUrl", { chatId, urlFile, fileName, caption: cleanCaption });
+        return recordMock("sendFileByUrl", {
+          chatId,
+          urlFile,
+          fileName,
+          caption: cleanCaption,
+        });
       }
       if (!idInstance || !apiTokenInstance) {
         return { ok: false, error: "MISSING_GREENAPI_CREDENTIALS" };
@@ -202,7 +231,13 @@ export function createGreenApiClient({
       );
     },
 
-    async sendFileByUpload({ toPhone, fileBytes, mimeType = "application/pdf", fileName, caption = "" }) {
+    async sendFileByUpload({
+      toPhone,
+      fileBytes,
+      mimeType = "application/pdf",
+      fileName,
+      caption = "",
+    }) {
       const chatId = normalizeChatId(toPhone);
       const cleanCaption = formatWhatsAppChatText(caption).slice(0, 1024);
       if (!chatId || !fileBytes || !fileName) {
@@ -221,7 +256,9 @@ export function createGreenApiClient({
         return { ok: false, error: "MISSING_GREENAPI_CREDENTIALS" };
       }
       const mediaHostCandidates = Array.from(
-        new Set([resolvedMediaUrl, baseUrl, deriveMediaUrl(baseUrl)].filter(Boolean)),
+        new Set(
+          [resolvedMediaUrl, baseUrl, deriveMediaUrl(baseUrl)].filter(Boolean),
+        ),
       );
 
       let lastErr = "GREENAPI_UPLOAD_ERROR";
@@ -266,7 +303,6 @@ export function createGreenApiClient({
         }
       }
 
-      // Respaldo 2 pasos oficial de Green API: uploadFile -> sendFileByUrl
       for (const host of mediaHostCandidates) {
         const uploadEndpoint = `${host}/waInstance${encodeURIComponent(idInstance)}/uploadFile/${encodeURIComponent(apiTokenInstance)}`;
         const controller = new AbortController();
@@ -311,12 +347,21 @@ export function createGreenApiClient({
         }
       }
 
-      return { ok: false, httpStatus: lastStatus, idMessage: null, error: lastErr };
+      return {
+        ok: false,
+        httpStatus: lastStatus,
+        idMessage: null,
+        error: lastErr,
+      };
     },
 
     async downloadFile({ chatId, idMessage }) {
       if (mockMode) {
-        return { ok: true, simulated: true, downloadUrl: "https://mock.local/comprobante.jpg" };
+        return {
+          ok: true,
+          simulated: true,
+          downloadUrl: "https://mock.local/comprobante.jpg",
+        };
       }
       if (!idInstance || !apiTokenInstance || !chatId || !idMessage) {
         return { ok: false, error: "MISSING_DOWNLOAD_PARAMS" };
@@ -330,15 +375,28 @@ export function createGreenApiClient({
       };
     },
 
-    async sendTextStatus({ message, backgroundColor = "#111827", font = "SANS_SERIF", participants = [] }) {
+    async sendTextStatus({
+      message,
+      backgroundColor = "#111827",
+      font = "SANS_SERIF",
+      participants = [],
+    }) {
       const cleanMessage = stripWhatsAppAsterisks(message).slice(0, 500);
       if (!cleanMessage) {
         return { ok: false, error: "EMPTY_STATUS_MESSAGE" };
       }
-      const safeColor = /^#[0-9a-fA-F]{6}$/.test(backgroundColor) && backgroundColor.toLowerCase() !== "#ffffff"
-        ? backgroundColor
-        : "#111827";
-      const allowedFonts = new Set(["SERIF", "SANS_SERIF", "NORICAN_REGULAR", "BRYNDAN_WRITE", "OSWALD_HEAVY"]);
+      const safeColor =
+        /^#[0-9a-fA-F]{6}$/.test(backgroundColor) &&
+        backgroundColor.toLowerCase() !== "#ffffff"
+          ? backgroundColor
+          : "#111827";
+      const allowedFonts = new Set([
+        "SERIF",
+        "SANS_SERIF",
+        "NORICAN_REGULAR",
+        "BRYNDAN_WRITE",
+        "OSWALD_HEAVY",
+      ]);
       const safeFont = allowedFonts.has(font) ? font : "SANS_SERIF";
 
       if (mockMode) {
@@ -357,11 +415,18 @@ export function createGreenApiClient({
         message: cleanMessage,
         backgroundColor: safeColor,
         font: safeFont,
-        ...(Array.isArray(participants) && participants.length > 0 ? { participants } : {}),
+        ...(Array.isArray(participants) && participants.length > 0
+          ? { participants }
+          : {}),
       });
     },
 
-    async sendMediaStatus({ urlFile, fileName, caption = "", participants = [] }) {
+    async sendMediaStatus({
+      urlFile,
+      fileName,
+      caption = "",
+      participants = [],
+    }) {
       if (!urlFile || !fileName) {
         return { ok: false, error: "MISSING_MEDIA_STATUS_PARAMS" };
       }
@@ -384,7 +449,9 @@ export function createGreenApiClient({
           urlFile,
           fileName,
           caption: cleanCaption,
-          ...(Array.isArray(participants) && participants.length > 0 ? { participants } : {}),
+          ...(Array.isArray(participants) && participants.length > 0
+            ? { participants }
+            : {}),
         },
         30000,
       );

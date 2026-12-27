@@ -87,12 +87,16 @@ export const PantallaConteoCaja = () => {
                       setMontoEfectivo(parseFloat(e.target.value) || 0),
                   })}
                 />
-                {errors.montoreal?.type === "required" && <p>Campo requerido</p>}
+                {errors.montoreal?.type === "required" && (
+                  <p>Campo requerido</p>
+                )}
               </InputText2>
               <Divider />
               <span className="diferencia">
                 Diferencia:
-                <strong className={diferencia === 0 ? "correcta" : "incorrecta"}>
+                <strong
+                  className={diferencia === 0 ? "correcta" : "incorrecta"}
+                >
                   {FormatearNumeroDinero(
                     diferencia,
                     dataempresa?.currency,

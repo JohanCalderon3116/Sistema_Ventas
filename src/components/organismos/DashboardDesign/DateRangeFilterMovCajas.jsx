@@ -3,6 +3,7 @@ import { DatePicker } from "antd";
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import { useMovCajaStore } from "../../../store/MovCajaStore";
+
 const { RangePicker } = DatePicker;
 
 export const DateRangeFilterMovCajas = () => {
@@ -83,7 +84,10 @@ export const DateRangeFilterMovCajas = () => {
         >
           Últimos 12 meses
         </TimeRangeButton>
-        <TimeRangeButton onClick={selectToday} $isActive={activeRange === "Hoy"}>
+        <TimeRangeButton
+          onClick={selectToday}
+          $isActive={activeRange === "Hoy"}
+        >
           Hoy
         </TimeRangeButton>
         <TimeRangeButton

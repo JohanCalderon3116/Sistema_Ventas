@@ -4,6 +4,7 @@ import { Icon } from "@iconify/react";
 import { useResumenVentaStore } from "../../../store/ResumenVentaStore";
 import { useEmpresaStore } from "../../../store/EmpresaStore";
 import { FormatearNumeroDinero } from "../../../utils/Conversiones";
+
 const ACCENT = {
   primary: "#0aca21",
   primaryDark: "#088f17",

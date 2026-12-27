@@ -5,12 +5,6 @@ import { ElfCharacter } from "../../characters/ElfCharacter";
 import { SoftCreateRobotCharacter } from "../../characters/SoftCreateRobotCharacter";
 import { LivingGiftBox } from "../../characters/objects/LivingHolidayObjects";
 
-/**
- * Full-Rigged Duolingo-grade empty-cart illustration exclusively for Terminal POS
- * when items?.length === 0:
- * Composes our authentic articulated Workshop Elf alongside a sleek 2-tone
- * festive cash register and bouncing gift box!
- */
 export function PosChristmasEmptyState() {
   const { isChristmasActive, shouldAnimate, isDark } = useChristmas();
 
@@ -19,7 +13,6 @@ export function PosChristmasEmptyState() {
   return (
     <EmptyStage aria-hidden="true" data-christmas-pos-empty="true">
       <SceneRow>
-        {/* Full-Rigged Articulated Duolingo Workshop Elf */}
         <CharacterCol>
           <ElfCharacter
             state="carryGift"
@@ -29,7 +22,6 @@ export function PosChristmasEmptyState() {
           />
         </CharacterCol>
 
-        {/* Sleek 2-Tone Pixar/Duolingo Festive Cash Register + Animated Receipt */}
         <RegisterSvg
           viewBox="0 0 132 132"
           width="118"
@@ -44,7 +36,6 @@ export function PosChristmasEmptyState() {
             opacity={isDark ? "0.45" : "0.28"}
           />
 
-          {/* Clean Counter Base */}
           <rect
             x="10"
             y="108"
@@ -56,7 +47,6 @@ export function PosChristmasEmptyState() {
             strokeWidth="1.5"
           />
 
-          {/* Festive Red Cash Drawer with 2-Tone Gloss */}
           <g transform="translate(66, 108)">
             <rect
               x="-38"
@@ -77,16 +67,22 @@ export function PosChristmasEmptyState() {
               fill="#F87171"
               opacity="0.55"
             />
-            <circle cx="0" cy="-9" r="3.8" fill="#FDE047" stroke="#B45309" strokeWidth="0.9" />
+            <circle
+              cx="0"
+              cy="-9"
+              r="3.8"
+              fill="#FDE047"
+              stroke="#B45309"
+              strokeWidth="0.9"
+            />
 
-            {/* Slanted Metallic Keypad Chassis */}
             <path
               d="M-33 -22 L-25 -52 H25 L33 -22 Z"
               fill={isDark ? "#27272A" : "#334155"}
               stroke={isDark ? "#52525B" : "#1E293B"}
               strokeWidth="1.4"
             />
-            {/* Glowing SoftCreate & Emerald Keypad Keys */}
+
             {[
               [-15, -40],
               [-5, -40],
@@ -104,13 +100,10 @@ export function PosChristmasEmptyState() {
                 width="7.2"
                 height="5.5"
                 rx="1.6"
-                fill={
-                  bi === 7 ? "#10B981" : bi === 3 ? "#8B5CF6" : "#94A3B8"
-                }
+                fill={bi === 7 ? "#10B981" : bi === 3 ? "#8B5CF6" : "#94A3B8"}
               />
             ))}
 
-            {/* Elevated Display Screen (clear of receipt!) */}
             <rect x="3" y="-66" width="11" height="14" rx="2" fill="#64748B" />
             <rect
               x="-12"
@@ -142,7 +135,6 @@ export function PosChristmasEmptyState() {
               $ 0.00
             </motion.text>
 
-            {/* Holly & Berries Sprig on Screen Corner */}
             <g transform="translate(34, -88)">
               <ellipse
                 cx="-4.5"
@@ -163,7 +155,6 @@ export function PosChristmasEmptyState() {
               <circle cx="0" cy="1.2" r="2.8" fill="#EF4444" />
             </g>
 
-            {/* Floating Holiday Receipt Slip popping cleanly on left side */}
             <g transform="translate(-24, -52)">
               <motion.g
                 animate={shouldAnimate ? { y: [0, -5, 0] } : {}}
@@ -201,7 +192,6 @@ export function PosChristmasEmptyState() {
             </g>
           </g>
 
-          {/* Twinkling Sparkles above Register */}
           {shouldAnimate && (
             <motion.path
               d="M24 22 L26 27 L31 29 L26 31 L24 36 L22 31 L17 29 L22 27 Z"
@@ -216,12 +206,6 @@ export function PosChristmasEmptyState() {
   );
 }
 
-/**
- * Compact, cheerful SoftCreate Robot companion displayed cleanly in the free
- * space below active POS cart rows when items?.length > 0!
- * - Strictly pointer-events: none, margin-top: auto so it NEVER overlaps
- *   any product row, quantity control, edit icon, delete icon, or total!
- */
 export function PosChristmasActiveAccent({ itemCount = 1 }) {
   const { isChristmasActive, shouldAnimate, isDark } = useChristmas();
 
@@ -246,9 +230,7 @@ export function PosChristmasActiveAccent({ itemCount = 1 }) {
           />
         </RobotWrap>
         <ActiveCopy>
-          <ActiveTitle $isDark={isDark}>
-            ¡Venta navideña en curso!
-          </ActiveTitle>
+          <ActiveTitle $isDark={isDark}>¡Venta navideña en curso!</ActiveTitle>
           <ActiveSub $isDark={isDark}>
             {itemCount === 1
               ? "1 producto listo para facturar"

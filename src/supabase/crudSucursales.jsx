@@ -1,4 +1,5 @@
 import { supabase } from "../index";
+
 const tabla = "sucursales";
 
 export async function MostrarSucursales(p) {

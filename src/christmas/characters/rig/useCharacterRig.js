@@ -2,11 +2,6 @@ import { useEffect, useRef, useState } from "react";
 
 const ZERO_GAZE = { x: 0, y: 0 };
 
-/**
- * Natural asymmetric blinking hook (inspired by Duolingo's 3.5–5.5s rhythm
- * with occasional charming double-blinks).
- * Pauses cleanly when `animate` is false (tab hidden or prefers-reduced-motion).
- */
 export function useNaturalBlink(animate = true, seedOffset = 0) {
   const [isBlinking, setIsBlinking] = useState(false);
 
@@ -30,7 +25,6 @@ export function useNaturalBlink(animate = true, seedOffset = 0) {
           if (cancelled) return;
           setIsBlinking(false);
 
-          // 18% chance of an endearing quick double-blink
           if (Math.random() < 0.18) {
             timeoutA = setTimeout(() => {
               if (cancelled) return;
@@ -60,10 +54,6 @@ export function useNaturalBlink(animate = true, seedOffset = 0) {
   return animate ? isBlinking : false;
 }
 
-/**
- * Subtle organic eye-gaze drift so characters never stare lifelessly ahead.
- * Returns `{ x, y }` pupil offset in SVG pixels.
- */
 export function useEyeGaze(animate = true, range = 2.2, seedOffset = 0) {
   const [gaze, setGaze] = useState(ZERO_GAZE);
 
@@ -106,11 +96,6 @@ export function useEyeGaze(animate = true, range = 2.2, seedOffset = 0) {
   return animate ? gaze : ZERO_GAZE;
 }
 
-/**
- * Duolingo-style procedural Viseme lip-sync engine.
- * Maps characters in a spoken Spanish phrase to 6 expressive mouth shapes:
- * "rest", "ah", "oh", "ee", "mbp", "fv"
- */
 function charToViseme(ch) {
   if (!ch || /[\s,.!¡?¿—-]/.test(ch)) return "rest";
   const c = ch
@@ -200,9 +185,6 @@ export function useVisemeLipSync({
   };
 }
 
-/**
- * Choreographed multi-beat state-machine step driver.
- */
 export function useBeatSequence(beats, active = true, animate = true) {
   const [beatIndex, setBeatIndex] = useState(0);
   const beatsRef = useRef(beats);
@@ -242,8 +224,10 @@ export function useBeatSequence(beats, active = true, animate = true) {
     };
   }, [active, animate, beats]);
 
-  const safeIndex = active && animate ? beatIndex % Math.max(1, beats.length) : 0;
-  const current = beats[safeIndex] || beats[0] || { id: "idle", durationMs: 1000 };
+  const safeIndex =
+    active && animate ? beatIndex % Math.max(1, beats.length) : 0;
+  const current = beats[safeIndex] ||
+    beats[0] || { id: "idle", durationMs: 1000 };
   return {
     beat: current.id,
     beatIndex: safeIndex,

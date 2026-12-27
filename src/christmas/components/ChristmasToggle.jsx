@@ -1,14 +1,6 @@
 import styled from "styled-components";
 import { useChristmas } from "../context/ChristmasContext";
 
-/**
- * Discreet user-controlled toggle to enable/disable Christmas decorations
- * (persisted in localStorage). Only visible while the Christmas season is active.
- *
- * Variants:
- * - "login": Positioned cleanly alongside the Login theme toggle button.
- * - "sidebar": Matches ToggleTema dimensions (42x42) inside Sidebar & MenuMovil.
- */
 export function ChristmasToggle({ variant = "sidebar" }) {
   const { isSeasonActive, userEnabled, toggleUserEnabled, isDark } =
     useChristmas();
@@ -40,7 +32,9 @@ export function ChristmasToggle({ variant = "sidebar" }) {
       <polyline points="18.8 13.4 16.2 14.4 16.8 17.1" />
       <polyline points="16.8 6.9 16.2 9.6 18.8 10.6" />
       <polyline points="7.2 17.1 7.8 14.4 5.2 13.4" />
-      {!userEnabled && <line x1="3.5" y1="20.5" x2="20.5" y2="3.5" strokeWidth="2.2" />}
+      {!userEnabled && (
+        <line x1="3.5" y1="20.5" x2="20.5" y2="3.5" strokeWidth="2.2" />
+      )}
     </SnowflakeSvg>
   );
 
@@ -156,11 +150,7 @@ const SidebarToggleBtn = styled.button`
           : "rgba(124, 58, 237, 0.28)"
         : theme.color2};
   color: ${({ $isDark, $active, theme }) =>
-    $active
-      ? $isDark
-        ? "#C4B5FD"
-        : "#7C3AED"
-      : theme.colorSubtitle};
+    $active ? ($isDark ? "#C4B5FD" : "#7C3AED") : theme.colorSubtitle};
   transition: all 0.2s ease-out;
 
   &:hover {

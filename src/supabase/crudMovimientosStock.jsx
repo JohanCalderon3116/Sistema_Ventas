@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const table = "movimientos_stock";
 
 export async function InsertarMovStock(p) {

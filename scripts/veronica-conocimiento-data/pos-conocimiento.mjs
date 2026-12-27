@@ -1,24 +1,33 @@
-// =============================================================================
-// Base de Conocimiento 100% Verificada en Código — SoftCreate POS (Sistema_Ventas)
-// y SoftCreate General (Facturación/Soporte).
-// CADA botón, ícono, color, ruta, campo, validación, trampa y pregunta frecuente
-// proviene directamente del código fuente de src/.
-// =============================================================================
-
 export const POS_CONOCIMIENTO = [
   {
     slug: "pos-venta-credito-fiado",
     sistema: "SoftCreate POS",
     modulo: "POS - Venta a Crédito / Fiado",
     ruta_app: "/pos",
-    titulo: "Cómo hacer una venta a Crédito / Fiado paso a paso (sin que quede cliente null ni deuda sin cargar)",
+    titulo:
+      "Cómo hacer una venta a Crédito / Fiado paso a paso (sin que quede cliente null ni deuda sin cargar)",
     resumen:
       "Flujo exacto y obligatorio para fiar o vender a crédito en SoftCreate POS. Requiere tener al cliente creado y con cupo de crédito asignado antes, seleccionar al cliente en el lápiz azul, registrar el fiado en el botón amarillo '¿Fiado? Presiona' -> Guardar (con mouse, NO Enter), y por último presionar el botón verde 'Cobrar (Enter)'.",
     keywords: [
-      "credito", "fiado", "fiar", "venta a credito", "hacer un credito", "hacer fiado",
-      "fiado presiona", "lapiz", "cliente null", "confirmar venta", "cobrar credito",
-      "registrar fiado", "pantalla cobro", "estoy aca que hago", "venta armada",
-      "ya tengo la venta", "deuda cliente", "anotar fiado", "cobrar enter",
+      "credito",
+      "fiado",
+      "fiar",
+      "venta a credito",
+      "hacer un credito",
+      "hacer fiado",
+      "fiado presiona",
+      "lapiz",
+      "cliente null",
+      "confirmar venta",
+      "cobrar credito",
+      "registrar fiado",
+      "pantalla cobro",
+      "estoy aca que hago",
+      "venta armada",
+      "ya tengo la venta",
+      "deuda cliente",
+      "anotar fiado",
+      "cobrar enter",
     ],
     prerrequisitos:
       "ANTES de cobrar una venta a crédito DEBEN cumplirse 2 prerrequisitos obligatorios:\n" +
@@ -49,14 +58,63 @@ export const POS_CONOCIMIENTO = [
       "     • Espera el mensaje verde *'🎉 ¡Registro guardado correctamente! ✨'* y que la ventana *Registrar fiado* se cierre sola.\n" +
       "  6. *Paso final — Cobrar la venta:* Ahora sí, de vuelta en la pantalla de cobro, haz clic en el *botón verde* *Cobrar (Enter)* (o presiona Enter) para confirmar la venta, generar el comprobante y ver el aviso *¡Cobro Exitoso!*.",
     campos_formulario: [
-      { campo: "Tipo de comprobante (botones arriba, ej. Factura / Notas / Ticket)", tipo: "botones", obligatorio: true, valor_defecto: "Comprobante por defecto", nota: "Puedes cambiar entre Factura/Notas/Ticket antes de cobrar." },
-      { campo: "Cliente + botón lápiz azul celeste (✏️)", tipo: "buscador emergente", obligatorio: true, valor_defecto: "Vacío (null)", nota: "OBLIGATORIO darle clic al lápiz y elegir al cliente para que la venta y el ticket NO queden sin cliente (null)." },
-      { campo: "Descuentos: (% / $) + botón Guardar", tipo: "texto + botón", obligatorio: false, valor_defecto: "0", nota: "Si aplica descuento, guardarlo ANTES de presionar '¿Fiado? Presiona'." },
-      { campo: "Botón amarillo '¿Fiado? Presiona'", tipo: "botón acción", obligatorio: true, valor_defecto: "N/A", nota: "Abre el modal 'Registrar fiado' para cargar el valor al cupo del cliente." },
-      { campo: "Buscador '...buscar' (en Registrar fiado)", tipo: "lista buscable", obligatorio: true, valor_defecto: "Ninguno", nota: "Solo muestra clientes con crédito ya creado en Configuración → Créditos. El botón Guardar sigue deshabilitado hasta elegirlo." },
-      { campo: "Observacion (Opcional) (en Registrar fiado)", tipo: "texto", obligatorio: false, valor_defecto: "Vacío", nota: "Nota opcional sobre el fiado." },
-      { campo: "Botón verde 'Guardar' (en Registrar fiado)", tipo: "botón submit", obligatorio: true, valor_defecto: "Deshabilitado sin cliente", nota: "Hacer clic con el mouse (NO usar tecla Enter)." },
-      { campo: "Botón verde 'Cobrar (Enter)'", tipo: "botón confirmación final", obligatorio: true, valor_defecto: "Activo", nota: "Se presiona DE ÚLTIMO, después de haber elegido cliente en el lápiz Y haber guardado el fiado." },
+      {
+        campo:
+          "Tipo de comprobante (botones arriba, ej. Factura / Notas / Ticket)",
+        tipo: "botones",
+        obligatorio: true,
+        valor_defecto: "Comprobante por defecto",
+        nota: "Puedes cambiar entre Factura/Notas/Ticket antes de cobrar.",
+      },
+      {
+        campo: "Cliente + botón lápiz azul celeste (✏️)",
+        tipo: "buscador emergente",
+        obligatorio: true,
+        valor_defecto: "Vacío (null)",
+        nota: "OBLIGATORIO darle clic al lápiz y elegir al cliente para que la venta y el ticket NO queden sin cliente (null).",
+      },
+      {
+        campo: "Descuentos: (% / $) + botón Guardar",
+        tipo: "texto + botón",
+        obligatorio: false,
+        valor_defecto: "0",
+        nota: "Si aplica descuento, guardarlo ANTES de presionar '¿Fiado? Presiona'.",
+      },
+      {
+        campo: "Botón amarillo '¿Fiado? Presiona'",
+        tipo: "botón acción",
+        obligatorio: true,
+        valor_defecto: "N/A",
+        nota: "Abre el modal 'Registrar fiado' para cargar el valor al cupo del cliente.",
+      },
+      {
+        campo: "Buscador '...buscar' (en Registrar fiado)",
+        tipo: "lista buscable",
+        obligatorio: true,
+        valor_defecto: "Ninguno",
+        nota: "Solo muestra clientes con crédito ya creado en Configuración → Créditos. El botón Guardar sigue deshabilitado hasta elegirlo.",
+      },
+      {
+        campo: "Observacion (Opcional) (en Registrar fiado)",
+        tipo: "texto",
+        obligatorio: false,
+        valor_defecto: "Vacío",
+        nota: "Nota opcional sobre el fiado.",
+      },
+      {
+        campo: "Botón verde 'Guardar' (en Registrar fiado)",
+        tipo: "botón submit",
+        obligatorio: true,
+        valor_defecto: "Deshabilitado sin cliente",
+        nota: "Hacer clic con el mouse (NO usar tecla Enter).",
+      },
+      {
+        campo: "Botón verde 'Cobrar (Enter)'",
+        tipo: "botón confirmación final",
+        obligatorio: true,
+        valor_defecto: "Activo",
+        nota: "Se presiona DE ÚLTIMO, después de haber elegido cliente en el lápiz Y haber guardado el fiado.",
+      },
     ],
     trampas_y_errores:
       "⚠️ TRAMPAS CRÍTICAS DEL SISTEMA (siempre advertir al usuario):\n" +
@@ -84,9 +142,21 @@ export const POS_CONOCIMIENTO = [
     resumen:
       "Gestión del directorio de Clientes (`/configuracion/clientes`) y Proveedores (`/configuracion/proveedores`). Ambos usan el mismo formulario con 5 campos obligatorios y 1 opcional (NIT).",
     keywords: [
-      "cliente", "clientes", "crear cliente", "nuevo cliente", "agregar cliente",
-      "registrar cliente", "proveedor", "proveedores", "crear proveedor", "cc",
-      "cedula", "nit", "generico", "editar cliente", "eliminar cliente",
+      "cliente",
+      "clientes",
+      "crear cliente",
+      "nuevo cliente",
+      "agregar cliente",
+      "registrar cliente",
+      "proveedor",
+      "proveedores",
+      "crear proveedor",
+      "cc",
+      "cedula",
+      "nit",
+      "generico",
+      "editar cliente",
+      "eliminar cliente",
     ],
     prerrequisitos:
       "Tener permiso de acceso al módulo *Clientes* o *Proveedores* en tu usuario.",
@@ -110,12 +180,48 @@ export const POS_CONOCIMIENTO = [
       "• *Editar:* clic en el ícono de *lápiz verde* (`✏️`) en la fila del cliente → cambia los datos → *Guardar*.\n" +
       "• *Eliminar:* clic en el ícono de *basurero rojo* (`🗑️`) → confirma con *Si, eliminar*.",
     campos_formulario: [
-      { campo: "Nombre", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Se capitaliza automáticamente la primera letra." },
-      { campo: "Dirección", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Obligatorio. Muestra 'Campo requerido' si queda vacío." },
-      { campo: "Telefono", tipo: "número", obligatorio: true, valor_defecto: "", nota: "Solo dígitos (no acepta guiones ni espacios)." },
-      { campo: "Email", tipo: "email", obligatorio: true, valor_defecto: "", nota: "Debe tener formato de correo válido con @." },
-      { campo: "C.C", tipo: "número", obligatorio: true, valor_defecto: "", nota: "Solo dígitos (sin puntos ni guiones)." },
-      { campo: "Identificador Empresa (NIT) (Opcional)", tipo: "número", obligatorio: false, valor_defecto: "-", nota: "Único campo opcional del formulario." },
+      {
+        campo: "Nombre",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Se capitaliza automáticamente la primera letra.",
+      },
+      {
+        campo: "Dirección",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio. Muestra 'Campo requerido' si queda vacío.",
+      },
+      {
+        campo: "Telefono",
+        tipo: "número",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Solo dígitos (no acepta guiones ni espacios).",
+      },
+      {
+        campo: "Email",
+        tipo: "email",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Debe tener formato de correo válido con @.",
+      },
+      {
+        campo: "C.C",
+        tipo: "número",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Solo dígitos (sin puntos ni guiones).",
+      },
+      {
+        campo: "Identificador Empresa (NIT) (Opcional)",
+        tipo: "número",
+        obligatorio: false,
+        valor_defecto: "-",
+        nota: "Único campo opcional del formulario.",
+      },
     ],
     trampas_y_errores:
       "• *Los 5 primeros campos son OBLIGATORIOS:* Si dejas vacío *Dirección*, *Telefono*, *Email* o *C.C*, el formulario NO guarda y marca *Campo requerido*.\n" +
@@ -134,13 +240,24 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Créditos (Cupos, Historial y Tickets)",
     ruta_app: "/configuracion/creditos",
-    titulo: "Cómo crear un crédito (cupo), editarlo sin borrar deuda y ver historial de ventas y abonos",
+    titulo:
+      "Cómo crear un crédito (cupo), editarlo sin borrar deuda y ver historial de ventas y abonos",
     resumen:
       "Administración de cupos de crédito en `/configuracion/creditos`, historial de ventas fiadas y abonos, reimpresión de tickets de crédito y advertencias críticas al editar o eliminar.",
     keywords: [
-      "creditos", "crear credito", "asignar cupo", "cupo maximo", "credito antiguo",
-      "editar credito", "borrar credito", "eliminar credito", "historial credito",
-      "ver ventas a credito", "saldo actual", "credito disponible", "debe",
+      "creditos",
+      "crear credito",
+      "asignar cupo",
+      "cupo maximo",
+      "credito antiguo",
+      "editar credito",
+      "borrar credito",
+      "eliminar credito",
+      "historial credito",
+      "ver ventas a credito",
+      "saldo actual",
+      "credito disponible",
+      "debe",
     ],
     prerrequisitos:
       "El cliente DEBE estar creado previamente en *Configuración → Clientes* (`/configuracion/clientes`). No se pueden crear clientes desde la pantalla de Créditos.",
@@ -166,10 +283,34 @@ export const POS_CONOCIMIENTO = [
       "2. Se abre el historial con 2 pestañas: *Ventas* (cargos fiados) y *Abonos* (pagos realizados).\n" +
       "3. Haz clic en cualquier venta de la pestaña *Ventas* para ver el ticket detallado y, si estás en **computador (PC)**, clic en *Imprimir PDF*.",
     campos_formulario: [
-      { campo: "Clientes:", tipo: "lista desplegable (SelectList)", obligatorio: true, valor_defecto: "Primer cliente de la lista (usualmente Generico)", nota: "¡Siempre cambiar manualmente al cliente deseado!" },
-      { campo: "Cupo Maximo", tipo: "número", obligatorio: true, valor_defecto: "", nota: "Monto máximo permitido a crédito." },
-      { campo: "¿Crédito antiguo?", tipo: "switch (ON/OFF)", obligatorio: false, valor_defecto: "OFF (apagado)", nota: "Si se enciende, muestra el campo 'Debe...'. Al EDITAR un crédito con deuda, DEBES encenderlo para no borrar el saldo." },
-      { campo: "Debe... (visible si ¿Crédito antiguo? = ON)", tipo: "número", obligatorio: true, valor_defecto: "0", nota: "Deuda actual del cliente; descuenta del Crédito Disponible." },
+      {
+        campo: "Clientes:",
+        tipo: "lista desplegable (SelectList)",
+        obligatorio: true,
+        valor_defecto: "Primer cliente de la lista (usualmente Generico)",
+        nota: "¡Siempre cambiar manualmente al cliente deseado!",
+      },
+      {
+        campo: "Cupo Maximo",
+        tipo: "número",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Monto máximo permitido a crédito.",
+      },
+      {
+        campo: "¿Crédito antiguo?",
+        tipo: "switch (ON/OFF)",
+        obligatorio: false,
+        valor_defecto: "OFF (apagado)",
+        nota: "Si se enciende, muestra el campo 'Debe...'. Al EDITAR un crédito con deuda, DEBES encenderlo para no borrar el saldo.",
+      },
+      {
+        campo: "Debe... (visible si ¿Crédito antiguo? = ON)",
+        tipo: "número",
+        obligatorio: true,
+        valor_defecto: "0",
+        nota: "Deuda actual del cliente; descuenta del Crédito Disponible.",
+      },
     ],
     trampas_y_errores:
       "• ⚠️ *TRAMPA GRAVE AL EDITAR UN CRÉDITO:* Al abrir *Editar crédito*, el switch *¿Crédito antiguo?* siempre arranca APAGADO. Si cambias el *Cupo Maximo* y das *Guardar* sin prender *¿Crédito antiguo?*, el sistema guarda `saldo_actual = 0` y **borra la deuda que llevaba el cliente**! Siempre enciende *¿Crédito antiguo?* al editar si tiene saldo pendiente.\n" +
@@ -191,8 +332,15 @@ export const POS_CONOCIMIENTO = [
     resumen:
       "Los abonos a crédito se registran exclusivamente desde la pantalla Vender (`/pos`) en computador, usando el botón inferior 'Abonar Crédito', únicamente en Efectivo, con ticket de abono e ingreso automático a caja.",
     keywords: [
-      "abono", "abonar", "abonar credito", "pagar fiado", "pago de credito",
-      "cliente paga deuda", "ticket abono", "saldar deuda", "pagar deuda",
+      "abono",
+      "abonar",
+      "abonar credito",
+      "pagar fiado",
+      "pago de credito",
+      "cliente paga deuda",
+      "ticket abono",
+      "saldar deuda",
+      "pagar deuda",
     ],
     prerrequisitos:
       "1) Estar en un **computador (pantalla de escritorio)** — el botón *Abonar Crédito* NO aparece en el menú móvil del celular.\n" +
@@ -212,10 +360,34 @@ export const POS_CONOCIMIENTO = [
       "4. Haz clic en el botón verde *Registrar*.\n" +
       "5. El sistema descuenta la deuda, suma el dinero como ingreso en tu caja actual, abre el cajón monedero (si usas QZ Tray), muestra *'El abono al crédito quedó registrado correctamente 🫶'* e imprime el comprobante *ABONAR CRÉDITO* con saldo anterior y nuevo saldo.",
     campos_formulario: [
-      { campo: "Método de pago (Efectivo)", tipo: "botón fijo", obligatorio: true, valor_defecto: "Efectivo seleccionado", nota: "Único método disponible para abonos." },
-      { campo: "Clientes:", tipo: "lista desplegable (SelectList)", obligatorio: true, valor_defecto: "Sin seleccionar válido", nota: "OBLIGATORIO abrir la lista y seleccionar al cliente antes de presionar Registrar." },
-      { campo: "Monto:", tipo: "número", obligatorio: true, valor_defecto: "", nota: "Valor del abono." },
-      { campo: "Motivo (Puede ser blanco)", tipo: "texto multilínea", obligatorio: false, valor_defecto: "", nota: "Observación opcional que aparece en el ticket." },
+      {
+        campo: "Método de pago (Efectivo)",
+        tipo: "botón fijo",
+        obligatorio: true,
+        valor_defecto: "Efectivo seleccionado",
+        nota: "Único método disponible para abonos.",
+      },
+      {
+        campo: "Clientes:",
+        tipo: "lista desplegable (SelectList)",
+        obligatorio: true,
+        valor_defecto: "Sin seleccionar válido",
+        nota: "OBLIGATORIO abrir la lista y seleccionar al cliente antes de presionar Registrar.",
+      },
+      {
+        campo: "Monto:",
+        tipo: "número",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Valor del abono.",
+      },
+      {
+        campo: "Motivo (Puede ser blanco)",
+        tipo: "texto multilínea",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Observación opcional que aparece en el ticket.",
+      },
     ],
     trampas_y_errores:
       "• *No encuentras 'Abonar Crédito' en celular o tablet:* En pantallas menores a 1200px (`MenuFlotante`) ese botón NO existe. Debes hacerlo desde un computador (o activar vista de escritorio amplia).\n" +
@@ -232,13 +404,30 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "POS - Pantalla de Cobro (Efectivo, Mixto y Otros Métodos)",
     ruta_app: "/pos",
-    titulo: "Cómo cobrar una venta en Efectivo, Transferencia/Nequi/Tarjeta o Pago Mixto",
+    titulo:
+      "Cómo cobrar una venta en Efectivo, Transferencia/Nequi/Tarjeta o Pago Mixto",
     resumen:
       "Uso completo de la pantalla de cobro (PantallaCobro / IngresoCobro): cambio de comprobante, asignación de cliente, billetes/denominaciones de Efectivo, pago exacto, pago Mixto, vuelto, botón Cobrar (Enter) y alertas de stock bajo.",
     keywords: [
-      "cobrar", "cobro", "efectivo", "vuelto", "cambio", "mixto", "pago mixto",
-      "nequi", "transferencia", "tarjeta", "denominaciones", "billetes", "recibido",
-      "restante", "cobrar enter", "comprobante", "factura", "ticket", "cobro exitoso",
+      "cobrar",
+      "cobro",
+      "efectivo",
+      "vuelto",
+      "cambio",
+      "mixto",
+      "pago mixto",
+      "nequi",
+      "transferencia",
+      "tarjeta",
+      "denominaciones",
+      "billetes",
+      "recibido",
+      "restante",
+      "cobrar enter",
+      "comprobante",
+      "factura",
+      "ticket",
+      "cobro exitoso",
     ],
     prerrequisitos:
       "1) Caja abierta en *Vender* (`/pos`).\n2) Al menos 1 producto en el carrito (si está vacío sale el aviso *'Creo que deberías agregar un producto...'*).\n3) Tener permiso operativo *Cobrar venta*.",
@@ -264,12 +453,48 @@ export const POS_CONOCIMIENTO = [
       "5. Se abre la ventana de impresión del ticket y aparece la tarjeta *¡Cobro Exitoso!* con el *Total de la venta*, *Total pagado* y *Vuelto a entregar* en grande. Presiona *Aceptar y Continuar (Esc)* (o tecla `Esc`).\n" +
       "6. Si algún producto quedó en stock mínimo, saldrá un aviso amarillo *Stock bajo* indicando cuántas unidades quedan.",
     campos_formulario: [
-      { campo: "Comprobante (botones superiores)", tipo: "botones", obligatorio: true, valor_defecto: "Comprobante por defecto", nota: "Muestra serie y correlativo actual (ej. F001-386)." },
-      { campo: "Cliente (lápiz azul celeste)", tipo: "buscador", obligatorio: false, valor_defecto: "Vacío", nota: "Opcional en contado; obligatorio en crédito." },
-      { campo: "Otro monto + Agregar / Limpiar (solo Efectivo)", tipo: "número + botones", obligatorio: false, valor_defecto: "0 (pago exacto)", nota: "Suma al monto Recibido." },
-      { campo: "Denominaciones (solo Efectivo)", tipo: "botones de billetes/monedas", obligatorio: false, valor_defecto: "N/A", nota: "Cada clic acumula ese billete al Recibido." },
-      { campo: "Campos por método (solo Mixto)", tipo: "números", obligatorio: true, valor_defecto: "Vacíos", nota: "La suma debe dejar Restante en $0." },
-      { campo: "Botón 'Volver' (abajo a la derecha)", tipo: "acción", obligatorio: false, valor_defecto: "N/A", nota: "Regresa al carrito sin cobrar ni perder los productos." },
+      {
+        campo: "Comprobante (botones superiores)",
+        tipo: "botones",
+        obligatorio: true,
+        valor_defecto: "Comprobante por defecto",
+        nota: "Muestra serie y correlativo actual (ej. F001-386).",
+      },
+      {
+        campo: "Cliente (lápiz azul celeste)",
+        tipo: "buscador",
+        obligatorio: false,
+        valor_defecto: "Vacío",
+        nota: "Opcional en contado; obligatorio en crédito.",
+      },
+      {
+        campo: "Otro monto + Agregar / Limpiar (solo Efectivo)",
+        tipo: "número + botones",
+        obligatorio: false,
+        valor_defecto: "0 (pago exacto)",
+        nota: "Suma al monto Recibido.",
+      },
+      {
+        campo: "Denominaciones (solo Efectivo)",
+        tipo: "botones de billetes/monedas",
+        obligatorio: false,
+        valor_defecto: "N/A",
+        nota: "Cada clic acumula ese billete al Recibido.",
+      },
+      {
+        campo: "Campos por método (solo Mixto)",
+        tipo: "números",
+        obligatorio: true,
+        valor_defecto: "Vacíos",
+        nota: "La suma debe dejar Restante en $0.",
+      },
+      {
+        campo: "Botón 'Volver' (abajo a la derecha)",
+        tipo: "acción",
+        obligatorio: false,
+        valor_defecto: "N/A",
+        nota: "Regresa al carrito sin cobrar ni perder los productos.",
+      },
     ],
     trampas_y_errores:
       "• *Aviso 'Falta completar el pago, el restante tiene que ser cero':* En *Mixto* te falta dinero por asignar o pusiste más del total en un método que no es Efectivo.\n" +
@@ -286,12 +511,20 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "POS - Descuentos en la Venta",
     ruta_app: "/pos",
-    titulo: "Cómo aplicar o quitar un descuento por porcentaje (%) o dinero ($) al cobrar",
+    titulo:
+      "Cómo aplicar o quitar un descuento por porcentaje (%) o dinero ($) al cobrar",
     resumen:
       "Reglas exactas del campo 'Descuentos: (% / $)' en la pantalla de cobro: detección automática entre % y dinero, botón Guardar obligatorio y botón rojo Quitar.",
     keywords: [
-      "descuento", "descuentos", "porcentaje", "rebaja", "descuento dinero",
-      "quitar descuento", "no aplica descuento", "descuento 100", "guardar descuento",
+      "descuento",
+      "descuentos",
+      "porcentaje",
+      "rebaja",
+      "descuento dinero",
+      "quitar descuento",
+      "no aplica descuento",
+      "descuento 100",
+      "guardar descuento",
     ],
     prerrequisitos:
       "Estar dentro de la pantalla de cobro (`PantallaCobro`) en *Vender* (`/pos`).",
@@ -305,9 +538,27 @@ export const POS_CONOCIMIENTO = [
       "3. **OBLIGATORIO:** Haz clic en el botón verde *Guardar* (o presiona Enter estando dentro de ese cuadrito). Solo al presionar *Guardar* verás aparecer *Subtotal*, *Descuento* y el nuevo *Total* rebajado.\n" +
       "4. *Para quitar un descuento:* Haz clic en el botón rojo *Quitar* (o escribe `0` y dale *Guardar*).",
     campos_formulario: [
-      { campo: "Descuentos: (% / $)", tipo: "texto numérico", obligatorio: false, valor_defecto: "0", nota: "1-100 sin $ ni miles = %; >100, con $ o con punto de miles (5.000) = dinero." },
-      { campo: "Guardar", tipo: "botón verde", obligatorio: true, valor_defecto: "N/A", nota: "Aplica el descuento al Total a cobrar." },
-      { campo: "Quitar", tipo: "botón rojo", obligatorio: false, valor_defecto: "Visible solo si hay descuento", nota: "Restaura el total original sin descuento." },
+      {
+        campo: "Descuentos: (% / $)",
+        tipo: "texto numérico",
+        obligatorio: false,
+        valor_defecto: "0",
+        nota: "1-100 sin $ ni miles = %; >100, con $ o con punto de miles (5.000) = dinero.",
+      },
+      {
+        campo: "Guardar",
+        tipo: "botón verde",
+        obligatorio: true,
+        valor_defecto: "N/A",
+        nota: "Aplica el descuento al Total a cobrar.",
+      },
+      {
+        campo: "Quitar",
+        tipo: "botón rojo",
+        obligatorio: false,
+        valor_defecto: "Visible solo si hay descuento",
+        nota: "Restaura el total original sin descuento.",
+      },
     ],
     trampas_y_errores:
       "• *Escribir el descuento y darle directo a 'Cobrar (Enter)' sin dar clic en 'Guardar':* Si no presionas *Guardar* en el bloque de descuento, el sistema lo ignora y cobra el precio completo.\n" +
@@ -328,8 +579,16 @@ export const POS_CONOCIMIENTO = [
     resumen:
       "Al entrar a Vender (/pos) sin turno abierto aparece la pantalla de selección de cajas disponibles (verdes = libre, rojas = aperturada por otro usuario) con monto base y botones APERTURAR u OMITIR.",
     keywords: [
-      "abrir caja", "apertura", "aperturar", "aperturar caja", "base de caja",
-      "caja libre", "caja aperturada", "omitir", "no me deja vender", "empezar turno",
+      "abrir caja",
+      "apertura",
+      "aperturar",
+      "aperturar caja",
+      "base de caja",
+      "caja libre",
+      "caja aperturada",
+      "omitir",
+      "no me deja vender",
+      "empezar turno",
     ],
     prerrequisitos:
       "Tener una sucursal y al menos una caja asignada a tu usuario en *Configuración → Usuarios* o *Sucursales y Cajas*.",
@@ -345,9 +604,27 @@ export const POS_CONOCIMIENTO = [
       "   • *Sin base ($0):* deja el campo vacío o en `0` y haz clic en *OMITIR* (o en *APERTURAR* con `0`).\n" +
       "4. Verás *'La caja se aperturó correctamente 😌'* y entrarás de una vez al Punto de Venta.",
     campos_formulario: [
-      { campo: "Aperturar caja con:", tipo: "número", obligatorio: false, valor_defecto: "0.00", nota: "Base de efectivo inicial con la que arranca el turno." },
-      { campo: "OMITIR", tipo: "botón", obligatorio: false, valor_defecto: "N/A", nota: "Abre la caja con base $0 (no escribas monto antes de darle OMITIR)." },
-      { campo: "APERTURAR", tipo: "botón oscuro/principal", obligatorio: false, valor_defecto: "N/A", nota: "Abre la caja con el monto escrito." },
+      {
+        campo: "Aperturar caja con:",
+        tipo: "número",
+        obligatorio: false,
+        valor_defecto: "0.00",
+        nota: "Base de efectivo inicial con la que arranca el turno.",
+      },
+      {
+        campo: "OMITIR",
+        tipo: "botón",
+        obligatorio: false,
+        valor_defecto: "N/A",
+        nota: "Abre la caja con base $0 (no escribas monto antes de darle OMITIR).",
+      },
+      {
+        campo: "APERTURAR",
+        tipo: "botón oscuro/principal",
+        obligatorio: false,
+        valor_defecto: "N/A",
+        nota: "Abre la caja con el monto escrito.",
+      },
     ],
     trampas_y_errores:
       "• *Si escribiste un valor y luego te arrepentiste y diste 'OMITIR':* Por un detalle del formulario, borra el número y pon `0` antes de darle *OMITIR* para asegurar que abra en `$0`.\n" +
@@ -362,14 +639,31 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "POS - Armar Venta, Catálogo, Escáner, Venta Manual y Carrito",
     ruta_app: "/pos",
-    titulo: "Cómo buscar y agregar productos al carrito, usar código de barras, venta manual, cambiar cantidades y borrar productos",
+    titulo:
+      "Cómo buscar y agregar productos al carrito, usar código de barras, venta manual, cambiar cantidades y borrar productos",
     resumen:
       "Operación diaria del POS (`/pos`): barra superior de cantidad y buscador/escáner, catálogo rápido (Más vendidos y Categorías), venta manual de precio libre (VENTA_MANUAL), edición de cantidades, eliminación de ítems o venta completa, almacén alterno por falta de stock y pestañas en celular.",
     keywords: [
-      "armar venta", "agregar producto", "buscar producto", "codigo de barras", "escaner",
-      "pistola", "catalogo", "mas vendidos", "venta manual", "precio libre", "cantidad",
-      "borrar producto", "quitar producto", "eliminar venta", "carrito", "sin stock",
-      "almacen alterno", "abrir caja registradora", "celular", "movil",
+      "armar venta",
+      "agregar producto",
+      "buscar producto",
+      "codigo de barras",
+      "escaner",
+      "pistola",
+      "catalogo",
+      "mas vendidos",
+      "venta manual",
+      "precio libre",
+      "cantidad",
+      "borrar producto",
+      "quitar producto",
+      "eliminar venta",
+      "carrito",
+      "sin stock",
+      "almacen alterno",
+      "abrir caja registradora",
+      "celular",
+      "movil",
     ],
     prerrequisitos:
       "Tener la caja abierta en *Vender* (`/pos`). Para venta manual (precio libre), debe existir el producto reservado `VENTA_MANUAL` en la empresa.",
@@ -396,10 +690,34 @@ export const POS_CONOCIMIENTO = [
       "ABRIR CAJÓN MONEDERO MANUALMENTE:\n" +
       "• Botón *Abrir caja registradora* en la barra superior (requiere QZ Tray activo e impresora térmica configurada).",
     campos_formulario: [
-      { campo: "Cantidad...", tipo: "número (min 1)", obligatorio: false, valor_defecto: "1", nota: "Se reinicia a 1 tras agregar cada producto." },
-      { campo: "Buscar", tipo: "búsqueda / código de barras", obligatorio: false, valor_defecto: "", nota: "Auto-enfocado al abrir POS y tras cobrar." },
-      { campo: "Nombre (opcional) + Precio libre + botón '+'", tipo: "texto + número + botón verde", obligatorio: false, valor_defecto: "Ítem manual", nota: "Precio debe ser > 0 y la empresa debe tener el producto VENTA_MANUAL." },
-      { campo: "Filtrar... (en Catálogo)", tipo: "texto", obligatorio: false, valor_defecto: "", nota: "Filtra productos en memoria por nombre, categoría o códigos." },
+      {
+        campo: "Cantidad...",
+        tipo: "número (min 1)",
+        obligatorio: false,
+        valor_defecto: "1",
+        nota: "Se reinicia a 1 tras agregar cada producto.",
+      },
+      {
+        campo: "Buscar",
+        tipo: "búsqueda / código de barras",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Auto-enfocado al abrir POS y tras cobrar.",
+      },
+      {
+        campo: "Nombre (opcional) + Precio libre + botón '+'",
+        tipo: "texto + número + botón verde",
+        obligatorio: false,
+        valor_defecto: "Ítem manual",
+        nota: "Precio debe ser > 0 y la empresa debe tener el producto VENTA_MANUAL.",
+      },
+      {
+        campo: "Filtrar... (en Catálogo)",
+        tipo: "texto",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Filtra productos en memoria por nombre, categoría o códigos.",
+      },
     ],
     trampas_y_errores:
       "• *No presionar Flecha Abajo (↓) en el buscador superior:* Existe un detalle en el buscador que falla si presionas Flecha Abajo; selecciona el producto haciendo clic con el mouse.\n" +
@@ -417,15 +735,23 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "POS - Entradas y Salidas de Dinero en Caja",
     ruta_app: "/pos",
-    titulo: "Cómo registrar ingresos (entradas) o retiros/gastos (salidas) de efectivo en caja",
+    titulo:
+      "Cómo registrar ingresos (entradas) o retiros/gastos (salidas) de efectivo en caja",
     resumen:
       "Registro de dinero que entra o sale de caja sin ser venta (gastos, domicilios, cambio, aportes), exclusivamente en Efectivo, con ticket imprimible y reflejo inmediato en el cierre.",
     keywords: [
-      "ingresar dinero", "retirar dinero", "entrada dinero", "salida dinero",
-      "gasto caja", "retiro caja", "egreso", "ingreso caja", "sacar plata", "meter plata",
+      "ingresar dinero",
+      "retirar dinero",
+      "entrada dinero",
+      "salida dinero",
+      "gasto caja",
+      "retiro caja",
+      "egreso",
+      "ingreso caja",
+      "sacar plata",
+      "meter plata",
     ],
-    prerrequisitos:
-      "Tener la caja abierta en *Vender* (`/pos`).",
+    prerrequisitos: "Tener la caja abierta en *Vender* (`/pos`).",
     preguntas_diagnosticas:
       "¿Vas a ingresar dinero a la caja (entrada) o a sacar/registrar un gasto (salida)? ¿Estás en PC o celular?",
     pasos_detallados:
@@ -438,9 +764,27 @@ export const POS_CONOCIMIENTO = [
       "5. Haz clic en el botón verde *Registrar*.\n" +
       "6. Se guarda en caja, abre el cajón monedero (si usas QZ Tray), muestra *'El movimiento de caja quedó registrado correctamente 🙌'* e imprime el ticket de *ENTRADA* o *SALIDA*.",
     campos_formulario: [
-      { campo: "Efectivo", tipo: "botón fijo", obligatorio: true, valor_defecto: "Efectivo", nota: "Único método disponible." },
-      { campo: "Monto:", tipo: "número (step 0.01)", obligatorio: true, valor_defecto: "", nota: "Obligatorio ('Campo requerido')." },
-      { campo: "Motivo (Puede ser blanco)", tipo: "textarea", obligatorio: false, valor_defecto: "", nota: "Si se deja vacío, en el cierre aparece 'Sin detalle'." },
+      {
+        campo: "Efectivo",
+        tipo: "botón fijo",
+        obligatorio: true,
+        valor_defecto: "Efectivo",
+        nota: "Único método disponible.",
+      },
+      {
+        campo: "Monto:",
+        tipo: "número (step 0.01)",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio ('Campo requerido').",
+      },
+      {
+        campo: "Motivo (Puede ser blanco)",
+        tipo: "textarea",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Si se deja vacío, en el cierre aparece 'Sin detalle'.",
+      },
     ],
     trampas_y_errores:
       "• *Solo maneja Efectivo:* Estas entradas y salidas siempre afectan el efectivo físico esperado en caja al cerrar turno.\n" +
@@ -454,12 +798,21 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "POS - Cierre y Conteo de Caja",
     ruta_app: "/pos",
-    titulo: "Cómo hacer el cierre de caja, conteo de efectivo físico y reporte PDF al correo",
+    titulo:
+      "Cómo hacer el cierre de caja, conteo de efectivo físico y reporte PDF al correo",
     resumen:
       "Flujo completo de cierre de turno: revisar Dinero en caja y Ventas Totales, presionar 'Cerrar caja', digitar efectivo físico contado, ver diferencia verde/roja, pulsar 'Cerrar turno' (envía PDF al correo y cierra sesión automáticamente).",
     keywords: [
-      "cerrar caja", "cierre de caja", "conteo", "cuadrar caja", "descuadre",
-      "diferencia", "cerrar turno", "reporte cierre", "correo cierre", "me saco del sistema",
+      "cerrar caja",
+      "cierre de caja",
+      "conteo",
+      "cuadrar caja",
+      "descuadre",
+      "diferencia",
+      "cerrar turno",
+      "reporte cierre",
+      "correo cierre",
+      "me saco del sistema",
     ],
     prerrequisitos:
       "Tener una caja abierta en *Vender* (`/pos`) y haber registrado todas las ventas, entradas y salidas del turno.",
@@ -480,8 +833,20 @@ export const POS_CONOCIMIENTO = [
       "5. Haz clic en *Cerrar turno*.\n" +
       "6. El sistema cierra el turno, envía automáticamente el **reporte PDF ejecutivo de cierre** al correo registrado en la empresa, muestra *'🎉 Caja cerrada correctamente 🎉'* y **cierra tu sesión automáticamente** enviándote al inicio de sesión.",
     campos_formulario: [
-      { campo: "¿Cuánto efectivo hay en la caja física?", tipo: "número", obligatorio: true, valor_defecto: "", nota: "Obligatorio ('Campo requerido'). Compara contra el Efectivo esperado." },
-      { campo: "Cerrar turno", tipo: "botón principal", obligatorio: true, valor_defecto: "N/A", nota: "Finaliza el turno, envía correo PDF y cierra sesión automáticamente." },
+      {
+        campo: "¿Cuánto efectivo hay en la caja física?",
+        tipo: "número",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio ('Campo requerido'). Compara contra el Efectivo esperado.",
+      },
+      {
+        campo: "Cerrar turno",
+        tipo: "botón principal",
+        obligatorio: true,
+        valor_defecto: "N/A",
+        nota: "Finaliza el turno, envía correo PDF y cierra sesión automáticamente.",
+      },
     ],
     trampas_y_errores:
       "• *'Cerré la caja y el sistema me sacó al login':* Es 100% NORMAL y a propósito — al dar clic en *Cerrar turno*, el sistema cierra la sesión automáticamente por seguridad de turno.\n" +
@@ -496,14 +861,29 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Productos",
     ruta_app: "/configuracion/productos",
-    titulo: "Cómo crear, editar, buscar y eliminar Productos y activar Controlar stock",
+    titulo:
+      "Cómo crear, editar, buscar y eliminar Productos y activar Controlar stock",
     resumen:
       "Formulario completo de Productos en `/configuracion/productos`: nombre (mayúsculas), precios, códigos (barras/interno + Generar), Unidad vs Pesado (decimales), Categoría, switch Controlar stock (Sucursal, Almacén, Stock, Stock mínimo, Ubicación) y bloqueo de edición de stock existente.",
     keywords: [
-      "producto", "productos", "crear producto", "nuevo producto", "editar producto",
-      "codigo de barras", "codigo interno", "generar codigo", "controlar stock",
-      "maneja inventario", "stock inicial", "stock minimo", "pesado", "granel",
-      "unidad", "multiprecios", "venta_manual", "no deja editar stock",
+      "producto",
+      "productos",
+      "crear producto",
+      "nuevo producto",
+      "editar producto",
+      "codigo de barras",
+      "codigo interno",
+      "generar codigo",
+      "controlar stock",
+      "maneja inventario",
+      "stock inicial",
+      "stock minimo",
+      "pesado",
+      "granel",
+      "unidad",
+      "multiprecios",
+      "venta_manual",
+      "no deja editar stock",
     ],
     prerrequisitos:
       "Tener creadas las categorías (opcional, por defecto existe *General*) y al menos una sucursal/almacén si vas a controlar stock.",
@@ -530,15 +910,69 @@ export const POS_CONOCIMIENTO = [
       "• Una vez creado el stock en un almacén, los campos *Stock*, *Stock minimo* y *Ubicación* quedan bloqueados en Productos con el aviso *'Para modificar el stock existente, dirígete al módulo de Inventario.'* Para sumar o restar existencias debes ir al menú izquierdo → *Inventario* (`/inventario`).\n" +
       "• Si el producto tiene varias bodegas/almacenes, al elegir un almacén donde aún NO tenía stock sí se habilitan los campos para registrarlo por primera vez en ese almacén.",
     campos_formulario: [
-      { campo: "Nombre", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Se guarda en MAYÚSCULAS." },
-      { campo: "Precio venta", tipo: "número (step 0.01)", obligatorio: false, valor_defecto: "0", nota: "Precio al público." },
-      { campo: "Precio compra", tipo: "número (step 0.01)", obligatorio: false, valor_defecto: "0", nota: "Costo para cálculo de ganancias e inversión." },
-      { campo: "Codigo de barras + botón Generar", tipo: "número", obligatorio: false, valor_defecto: "Autogenerado si queda vacío", nota: "Solo acepta números (no letras)." },
-      { campo: "Codigo interno + botón Generar", tipo: "texto", obligatorio: false, valor_defecto: "Autogenerado", nota: "Acepta texto y números." },
-      { campo: "Se vende por: Unidad / Pesado (decimales)", tipo: "checkbox exclusivo", obligatorio: true, valor_defecto: "Unidad", nota: "Pesado (decimales) se guarda como 'Peso (Kg)'." },
-      { campo: "Categoria", tipo: "SelectList", obligatorio: true, valor_defecto: "Primera categoría (General)", nota: "Las categorías se crean en Configuración → Categorías." },
-      { campo: "Controlar stock:", tipo: "switch", obligatorio: false, valor_defecto: "Conserva estado anterior", nota: "Si está ON, DEBES escribir números en Stock y Stock minimo." },
-      { campo: "Sucursal / Almacen / Stock / Stock minimo / Ubicación", tipo: "selects + números + texto", obligatorio: false, valor_defecto: "Primera sucursal y almacén", nota: "Solo visibles si Controlar stock = ON. Bloqueados si ya existe stock en ese almacén." },
+      {
+        campo: "Nombre",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Se guarda en MAYÚSCULAS.",
+      },
+      {
+        campo: "Precio venta",
+        tipo: "número (step 0.01)",
+        obligatorio: false,
+        valor_defecto: "0",
+        nota: "Precio al público.",
+      },
+      {
+        campo: "Precio compra",
+        tipo: "número (step 0.01)",
+        obligatorio: false,
+        valor_defecto: "0",
+        nota: "Costo para cálculo de ganancias e inversión.",
+      },
+      {
+        campo: "Codigo de barras + botón Generar",
+        tipo: "número",
+        obligatorio: false,
+        valor_defecto: "Autogenerado si queda vacío",
+        nota: "Solo acepta números (no letras).",
+      },
+      {
+        campo: "Codigo interno + botón Generar",
+        tipo: "texto",
+        obligatorio: false,
+        valor_defecto: "Autogenerado",
+        nota: "Acepta texto y números.",
+      },
+      {
+        campo: "Se vende por: Unidad / Pesado (decimales)",
+        tipo: "checkbox exclusivo",
+        obligatorio: true,
+        valor_defecto: "Unidad",
+        nota: "Pesado (decimales) se guarda como 'Peso (Kg)'.",
+      },
+      {
+        campo: "Categoria",
+        tipo: "SelectList",
+        obligatorio: true,
+        valor_defecto: "Primera categoría (General)",
+        nota: "Las categorías se crean en Configuración → Categorías.",
+      },
+      {
+        campo: "Controlar stock:",
+        tipo: "switch",
+        obligatorio: false,
+        valor_defecto: "Conserva estado anterior",
+        nota: "Si está ON, DEBES escribir números en Stock y Stock minimo.",
+      },
+      {
+        campo: "Sucursal / Almacen / Stock / Stock minimo / Ubicación",
+        tipo: "selects + números + texto",
+        obligatorio: false,
+        valor_defecto: "Primera sucursal y almacén",
+        nota: "Solo visibles si Controlar stock = ON. Bloqueados si ya existe stock en ese almacén.",
+      },
     ],
     trampas_y_errores:
       "• ⚠️ *Dejar 'Stock' o 'Stock minimo' vacíos con 'Controlar stock' encendido:* Puede dar error al guardar! Escribe siempre un número (aunque sea `0`).\n" +
@@ -558,13 +992,24 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Inventario (Movimientos de Stock / Kardex)",
     ruta_app: "/inventario",
-    titulo: "Cómo ver el historial de inventario y registrar Entradas (Ingreso) o Salidas de stock",
+    titulo:
+      "Cómo ver el historial de inventario y registrar Entradas (Ingreso) o Salidas de stock",
     resumen:
       "Acceso directo desde el menú izquierdo 'Inventario' (`/inventario`). Permite consultar el kardex de un producto específico y registrar ingresos o salidas manuales en un almacén.",
     keywords: [
-      "inventario", "inventarios", "kardex", "stock", "agregar stock", "sumar stock",
-      "restar stock", "entrada inventario", "salida inventario", "ingreso stock",
-      "merma", "ajuste inventario", "no veo movimientos",
+      "inventario",
+      "inventarios",
+      "kardex",
+      "stock",
+      "agregar stock",
+      "sumar stock",
+      "restar stock",
+      "entrada inventario",
+      "salida inventario",
+      "ingreso stock",
+      "merma",
+      "ajuste inventario",
+      "no veo movimientos",
     ],
     prerrequisitos:
       "El producto DEBE tener activado *Controlar stock* y una fila de stock creada para ese almacén en *Configuración → Productos* (si nunca le activaste *Controlar stock*, el ajuste desde Inventario fallará).",
@@ -585,11 +1030,41 @@ export const POS_CONOCIMIENTO = [
       "5. Escribe la *Cantidad...* (obligatorio) y opcionalmente el *Detalle (Puede ir en blanco).* (si queda vacío se guarda como *'Registro de inventario manual'*).\n" +
       "6. Haz clic en el botón verde *Guardar* (se habilita únicamente cuando ya seleccionaste un producto).",
     campos_formulario: [
-      { campo: "Ingreso / Salida", tipo: "radio toggle", obligatorio: true, valor_defecto: "Ingreso (verde)", nota: "Ingreso suma stock; Salida resta stock." },
-      { campo: "Buscador '...buscar' de producto", tipo: "BuscadorList", obligatorio: true, valor_defecto: "Ninguno", nota: "Debes hacer clic en el producto de la lista para habilitar Guardar." },
-      { campo: "Sucursal / Almacen", tipo: "SelectList", obligatorio: true, valor_defecto: "Primero disponible", nota: "El almacén depende de la sucursal elegida." },
-      { campo: "Cantidad...", tipo: "número", obligatorio: true, valor_defecto: "", nota: "Obligatorio ('Campo requerido')." },
-      { campo: "Detalle (Puede ir en blanco).", tipo: "texto", obligatorio: false, valor_defecto: "Registro de inventario manual", nota: "Motivo de la entrada o salida." },
+      {
+        campo: "Ingreso / Salida",
+        tipo: "radio toggle",
+        obligatorio: true,
+        valor_defecto: "Ingreso (verde)",
+        nota: "Ingreso suma stock; Salida resta stock.",
+      },
+      {
+        campo: "Buscador '...buscar' de producto",
+        tipo: "BuscadorList",
+        obligatorio: true,
+        valor_defecto: "Ninguno",
+        nota: "Debes hacer clic en el producto de la lista para habilitar Guardar.",
+      },
+      {
+        campo: "Sucursal / Almacen",
+        tipo: "SelectList",
+        obligatorio: true,
+        valor_defecto: "Primero disponible",
+        nota: "El almacén depende de la sucursal elegida.",
+      },
+      {
+        campo: "Cantidad...",
+        tipo: "número",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio ('Campo requerido').",
+      },
+      {
+        campo: "Detalle (Puede ir en blanco).",
+        tipo: "texto",
+        obligatorio: false,
+        valor_defecto: "Registro de inventario manual",
+        nota: "Motivo de la entrada o salida.",
+      },
     ],
     trampas_y_errores:
       "• *'Entré a Inventario y la tabla aparece vacía':* La tabla SOLO muestra movimientos cuando buscas y seleccionas un producto específico en el buscador *...buscar*.\n" +
@@ -609,11 +1084,18 @@ export const POS_CONOCIMIENTO = [
     resumen:
       "Gestión de categorías en `/configuracion/categorias` con nombre obligatorio, imagen opcional y color con CirclePicker. La categoría 'General' está protegida.",
     keywords: [
-      "categoria", "categorias", "crear categoria", "nueva categoria", "color categoria",
-      "imagen categoria", "general", "clasificar productos",
+      "categoria",
+      "categorias",
+      "crear categoria",
+      "nueva categoria",
+      "color categoria",
+      "imagen categoria",
+      "general",
+      "clasificar productos",
     ],
     prerrequisitos: "Permiso al módulo *Categorías*.",
-    preguntas_diagnosticas: "¿Quieres crear una categoría nueva o cambiarle el nombre/color a una existente?",
+    preguntas_diagnosticas:
+      "¿Quieres crear una categoría nueva o cambiarle el nombre/color a una existente?",
     pasos_detallados:
       "1. Ve a *Configuración* → tarjeta *Categorías* (`/configuracion/categorias`).\n" +
       "2. Haz clic en *Nuevo* (`+`) arriba a la derecha.\n" +
@@ -623,9 +1105,27 @@ export const POS_CONOCIMIENTO = [
       "6. Haz clic en el botón verde *Guardar*.\n" +
       "• Para editar o borrar usa el *lápiz verde* o el *basurero rojo* en la tabla (confirmando *Si, eliminar*).",
     campos_formulario: [
-      { campo: "+imagen(opcional)", tipo: "archivo imagen", obligatorio: false, valor_defecto: "Sin imagen ('-')", nota: "Opcional." },
-      { campo: "categoría", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Obligatorio ('Campo requerido')." },
-      { campo: "Color", tipo: "selector de color (CirclePicker)", obligatorio: false, valor_defecto: "#F44336", nota: "Color visual en la tabla y en el catálogo POS." },
+      {
+        campo: "+imagen(opcional)",
+        tipo: "archivo imagen",
+        obligatorio: false,
+        valor_defecto: "Sin imagen ('-')",
+        nota: "Opcional.",
+      },
+      {
+        campo: "categoría",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio ('Campo requerido').",
+      },
+      {
+        campo: "Color",
+        tipo: "selector de color (CirclePicker)",
+        obligatorio: false,
+        valor_defecto: "#F44336",
+        nota: "Color visual en la tabla y en el catálogo POS.",
+      },
     ],
     trampas_y_errores:
       "• *No se puede editar ni eliminar la categoría 'General':* Es obligatoria del sistema y muestra advertencia si intentas modificarla.",
@@ -642,11 +1142,19 @@ export const POS_CONOCIMIENTO = [
     resumen:
       "Pantalla `/configuracion/almacenes` ('Almacenes por sucursal'): tarjetas por cada sucursal con botón 'Agregar almacen' y edición/eliminación de almacenes no predeterminados.",
     keywords: [
-      "almacen", "almacenes", "bodega", "bodegas", "deposito", "agregar almacen",
-      "crear almacen", "editar almacen", "eliminar almacen",
+      "almacen",
+      "almacenes",
+      "bodega",
+      "bodegas",
+      "deposito",
+      "agregar almacen",
+      "crear almacen",
+      "editar almacen",
+      "eliminar almacen",
     ],
     prerrequisitos: "Tener al menos una sucursal creada.",
-    preguntas_diagnosticas: "¿Quieres agregar un almacén/bodega nuevo dentro de una sucursal existente?",
+    preguntas_diagnosticas:
+      "¿Quieres agregar un almacén/bodega nuevo dentro de una sucursal existente?",
     pasos_detallados:
       "1. Ve a *Configuración* → tarjeta *Almacenes* (`/configuracion/almacenes`).\n" +
       "2. Verás una tarjeta por cada *Sucursal* (aquí NO hay botón 'Nuevo' arriba ni buscador).\n" +
@@ -654,7 +1162,13 @@ export const POS_CONOCIMIENTO = [
       "4. En la ventana *Registrar nuevo almacen*, escribe el nombre en *Almacen* (OBLIGATORIO) y haz clic en el botón verde *Guardar*.\n" +
       "• Para editar o borrar un almacén, usa los íconos de lápiz y basurero en la esquina inferior derecha de cada almacén.",
     campos_formulario: [
-      { campo: "Almacen", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Nombre de la bodega/almacén." },
+      {
+        campo: "Almacen",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Nombre de la bodega/almacén.",
+      },
     ],
     trampas_y_errores:
       "• *No aparece el ícono de eliminar en el almacén principal:* Los almacenes y sucursales por defecto están protegidos contra borrado.\n" +
@@ -673,11 +1187,20 @@ export const POS_CONOCIMIENTO = [
     resumen:
       "Gestión en `/configuracion/sucursales-cajas` ('Cajas por Sucursal'): botones punteados 'Agregar sucursal' y 'Agregar caja', con asignación automática al usuario creador.",
     keywords: [
-      "sucursal", "sucursales", "caja", "cajas", "agregar sucursal", "crear sucursal",
-      "agregar caja", "crear caja", "punto de atencion", "nueva sede",
+      "sucursal",
+      "sucursales",
+      "caja",
+      "cajas",
+      "agregar sucursal",
+      "crear sucursal",
+      "agregar caja",
+      "crear caja",
+      "punto de atencion",
+      "nueva sede",
     ],
     prerrequisitos: "Permiso al módulo *Sucursales y Cajas*.",
-    preguntas_diagnosticas: "¿Quieres crear una sucursal nueva o agregar una caja adicional dentro de una sucursal que ya existe?",
+    preguntas_diagnosticas:
+      "¿Quieres crear una sucursal nueva o agregar una caja adicional dentro de una sucursal que ya existe?",
     pasos_detallados:
       "CREAR UNA SUCURSAL:\n" +
       "1. Ve a *Configuración* → *Sucursales y Cajas* (`/configuracion/sucursales-cajas`).\n" +
@@ -687,9 +1210,27 @@ export const POS_CONOCIMIENTO = [
       "1. Dentro de la tarjeta de la sucursal correspondiente, haz clic abajo en el botón punteado *Agregar caja*.\n" +
       "2. Escribe el nombre en *Descripcion* (obligatorio, ej. 'Caja 2') → clic en *Guardar*.",
     campos_formulario: [
-      { campo: "Sucursal (modal sucursal)", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Nombre de la sede/sucursal." },
-      { campo: "Dirección (modal sucursal)", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Dirección fiscal/física." },
-      { campo: "Descripcion (modal caja)", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Nombre identificador de la caja." },
+      {
+        campo: "Sucursal (modal sucursal)",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Nombre de la sede/sucursal.",
+      },
+      {
+        campo: "Dirección (modal sucursal)",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Dirección fiscal/física.",
+      },
+      {
+        campo: "Descripcion (modal caja)",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Nombre identificador de la caja.",
+      },
     ],
     trampas_y_errores:
       "• *Sucursal y caja por defecto no se pueden borrar:* No muestran el ícono de basurero.\n" +
@@ -704,15 +1245,23 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Métodos de Pago",
     ruta_app: "/configuracion/metodospago",
-    titulo: "Cómo crear, editar y eliminar Métodos de Pago (Nequi, Daviplata, Tarjeta, etc.)",
+    titulo:
+      "Cómo crear, editar y eliminar Métodos de Pago (Nequi, Daviplata, Tarjeta, etc.)",
     resumen:
       "Gestión de métodos de pago en `/configuracion/metodospago`. Los métodos por defecto (Efectivo, Mixto, Credito) están protegidos contra edición y eliminación.",
     keywords: [
-      "metodo de pago", "metodos de pago", "crear metodo pago", "agregar nequi",
-      "agregar daviplata", "agregar tarjeta", "transferencia", "formas de pago",
+      "metodo de pago",
+      "metodos de pago",
+      "crear metodo pago",
+      "agregar nequi",
+      "agregar daviplata",
+      "agregar tarjeta",
+      "transferencia",
+      "formas de pago",
     ],
     prerrequisitos: "Permiso al módulo *Métodos de Pago*.",
-    preguntas_diagnosticas: "¿Qué método de pago quieres agregar para que aparezca en el POS (por ejemplo Nequi, Daviplata, Datáfono/Tarjeta o Bancolombia)?",
+    preguntas_diagnosticas:
+      "¿Qué método de pago quieres agregar para que aparezca en el POS (por ejemplo Nequi, Daviplata, Datáfono/Tarjeta o Bancolombia)?",
     pasos_detallados:
       "1. Ve a *Configuración* → *Métodos de Pago* (`/configuracion/metodospago`).\n" +
       "2. Haz clic en *Nuevo* (`+`) arriba a la derecha.\n" +
@@ -720,8 +1269,20 @@ export const POS_CONOCIMIENTO = [
       "4. En *Metodo de pago*, escribe el nombre (OBLIGATORIO, ej. `Nequi`, `Daviplata`, `Tarjeta`).\n" +
       "5. Haz clic en el botón verde *Guardar*. Quedará disponible de inmediato en el panel derecho del POS.",
     campos_formulario: [
-      { campo: "+imagen(opcional)", tipo: "archivo imagen", obligatorio: false, valor_defecto: "'-'", nota: "Ícono que se verá en el botón del POS." },
-      { campo: "Metodo de pago", tipo: "texto", obligatorio: true, valor_defecto: "", nota: "Obligatorio ('Campo requerido')." },
+      {
+        campo: "+imagen(opcional)",
+        tipo: "archivo imagen",
+        obligatorio: false,
+        valor_defecto: "'-'",
+        nota: "Ícono que se verá en el botón del POS.",
+      },
+      {
+        campo: "Metodo de pago",
+        tipo: "texto",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Obligatorio ('Campo requerido').",
+      },
     ],
     trampas_y_errores:
       "• *No se pueden editar ni eliminar métodos default:* *Efectivo*, *Mixto* y *Credito* son obligatorios del sistema y lanzan error si intentas editarlos o borrarlos.\n" +
@@ -735,15 +1296,28 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Usuarios y Permisos",
     ruta_app: "/configuracion/usuarios",
-    titulo: "Cómo crear empleados/cajeros, asignar caja y configurar permisos por módulo",
+    titulo:
+      "Cómo crear empleados/cajeros, asignar caja y configurar permisos por módulo",
     resumen:
       "Gestión de personal en `/configuracion/usuarios`: creación de credenciales (correo y contraseña), asignación de sucursal y caja, selección de rol, checklist granular de permisos (incluyendo Cobrar venta, Ver ganancias, Ver invertido) y estado en línea en tiempo real.",
     keywords: [
-      "usuario", "usuarios", "crear usuario", "crear empleado", "crear cajero",
-      "permisos", "roles", "sin permiso", "acceso restringido", "ver ganancias",
-      "ver invertido", "cobrar venta", "cambiar clave", "en linea",
+      "usuario",
+      "usuarios",
+      "crear usuario",
+      "crear empleado",
+      "crear cajero",
+      "permisos",
+      "roles",
+      "sin permiso",
+      "acceso restringido",
+      "ver ganancias",
+      "ver invertido",
+      "cobrar venta",
+      "cambiar clave",
+      "en linea",
     ],
-    prerrequisitos: "Tener la sucursal y la caja ya creadas. Permiso al módulo *Usuarios*.",
+    prerrequisitos:
+      "Tener la sucursal y la caja ya creadas. Permiso al módulo *Usuarios*.",
     preguntas_diagnosticas:
       "¿Quieres crear un empleado nuevo, darle/quitarle permisos a uno existente, o le está saliendo *Acceso Restringido* / *No tienes permiso*?",
     pasos_detallados:
@@ -763,11 +1337,41 @@ export const POS_CONOCIMIENTO = [
       "1. Clic en el *lápiz verde* (`✏️`) del usuario en la tabla.\n" +
       "2. Ajusta *Nombres*, *C.C*, *Telefono* o las casillas de *Permisos* y presiona *Guardar*.",
     campos_formulario: [
-      { campo: "Correo", tipo: "email", obligatorio: true, valor_defecto: "", nota: "Deshabilitado en modo Editar." },
-      { campo: "Contraseña", tipo: "password", obligatorio: true, valor_defecto: "", nota: "Solo obligatorio al crear; deshabilitado en modo Editar." },
-      { campo: "Nombres / C.C / Telefono", tipo: "texto / número / número", obligatorio: true, valor_defecto: "", nota: "Todos obligatorios." },
-      { campo: "Sucursal: / Caja:", tipo: "SelectList", obligatorio: true, valor_defecto: "Primero disponible", nota: "Se guardan al crear el usuario." },
-      { campo: "Tipo: (Rol) + checklist de Permisos", tipo: "SelectList + checkboxes", obligatorio: true, valor_defecto: "Según permisos_default del rol", nota: "Mínimo 1 permiso seleccionado o lanza error 'No hay módulos seleccionados'." },
+      {
+        campo: "Correo",
+        tipo: "email",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Deshabilitado en modo Editar.",
+      },
+      {
+        campo: "Contraseña",
+        tipo: "password",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Solo obligatorio al crear; deshabilitado en modo Editar.",
+      },
+      {
+        campo: "Nombres / C.C / Telefono",
+        tipo: "texto / número / número",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Todos obligatorios.",
+      },
+      {
+        campo: "Sucursal: / Caja:",
+        tipo: "SelectList",
+        obligatorio: true,
+        valor_defecto: "Primero disponible",
+        nota: "Se guardan al crear el usuario.",
+      },
+      {
+        campo: "Tipo: (Rol) + checklist de Permisos",
+        tipo: "SelectList + checkboxes",
+        obligatorio: true,
+        valor_defecto: "Según permisos_default del rol",
+        nota: "Mínimo 1 permiso seleccionado o lanza error 'No hay módulos seleccionados'.",
+      },
     ],
     trampas_y_errores:
       "• ⚠️ *Qué NO se puede cambiar al Editar un usuario:* En modo *Editar*, el sistema actualiza *Nombres*, *C.C*, *Telefono* y las casillas de *Permisos*, pero **NO cambia correo, contraseña, rol, sucursal ni caja** en la base de datos. Si necesitas cambiarle contraseña, correo o caja asignada, puedes eliminar y crear de nuevo el usuario o pedir ayuda a Johan Calderón (3116025328).\n" +
@@ -783,15 +1387,27 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Empresa y Moneda",
     ruta_app: "/configuracion/empresa",
-    titulo: "Cómo editar los datos de la empresa, logo, impuesto, cantidad de dígitos de código de barras y moneda",
+    titulo:
+      "Cómo editar los datos de la empresa, logo, impuesto, cantidad de dígitos de código de barras y moneda",
     resumen:
       "Configuración de la empresa en `/configuracion/empresa` con dos pestañas en el panel derecho: 'Básico' (nombre, logo, dirección, impuesto, teléfono, cantidad_codigo para escáner) y 'Moneda' (buscador de país con guardado inmediato).",
     keywords: [
-      "empresa", "datos empresa", "logo", "cambiar logo", "impuesto", "iva",
-      "moneda", "pais", "cantidad de codigo", "escaner", "telefono empresa", "basico",
+      "empresa",
+      "datos empresa",
+      "logo",
+      "cambiar logo",
+      "impuesto",
+      "iva",
+      "moneda",
+      "pais",
+      "cantidad de codigo",
+      "escaner",
+      "telefono empresa",
+      "basico",
     ],
     prerrequisitos: "Permiso al módulo *Empresa*.",
-    preguntas_diagnosticas: "¿Quieres cambiar datos básicos/logo de tu empresa, el mínimo de dígitos del lector de códigos de barras, o la moneda/país?",
+    preguntas_diagnosticas:
+      "¿Quieres cambiar datos básicos/logo de tu empresa, el mínimo de dígitos del lector de códigos de barras, o la moneda/país?",
     pasos_detallados:
       "PESTAÑA 'BÁSICO' (`/configuracion/empresa/empresabasicos`):\n" +
       "1. Ve a *Configuración* → tarjeta *Empresa* (abre directamente en *Básico*).\n" +
@@ -805,11 +1421,41 @@ export const POS_CONOCIMIENTO = [
       "1. En el panel derecho de *Empresa*, haz clic en *Moneda*.\n" +
       "2. Escribe tu país en *buscar país...* (ej. `Colombia`) y **haz clic sobre el país en la lista** — se guarda automáticamente al instante (no hay botón de Guardar aparte).",
     campos_formulario: [
-      { campo: "Logo (lápiz sobre avatar)", tipo: "archivo imagen", obligatorio: false, valor_defecto: "Logo actual", nota: "Se sube a Storage y aparece en tickets." },
-      { campo: "Nombre / Dirección / Impuesto / Valor impuesto", tipo: "texto / texto / texto / número", obligatorio: true, valor_defecto: "Datos actuales", nota: "Los 4 son obligatorios." },
-      { campo: "Telefono de la empresa:", tipo: "número", obligatorio: false, valor_defecto: "", nota: "Se imprime en el ticket y QR de WhatsApp." },
-      { campo: "Cantidad de codigo:", tipo: "número", obligatorio: false, valor_defecto: "", nota: "Longitud mínima de dígitos para auto-agregar al escanear código de barras en POS." },
-      { campo: "buscar país... (en Moneda)", tipo: "buscador", obligatorio: false, valor_defecto: "Moneda actual", nota: "Al hacer clic en el país se guarda de inmediato." },
+      {
+        campo: "Logo (lápiz sobre avatar)",
+        tipo: "archivo imagen",
+        obligatorio: false,
+        valor_defecto: "Logo actual",
+        nota: "Se sube a Storage y aparece en tickets.",
+      },
+      {
+        campo: "Nombre / Dirección / Impuesto / Valor impuesto",
+        tipo: "texto / texto / texto / número",
+        obligatorio: true,
+        valor_defecto: "Datos actuales",
+        nota: "Los 4 son obligatorios.",
+      },
+      {
+        campo: "Telefono de la empresa:",
+        tipo: "número",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Se imprime en el ticket y QR de WhatsApp.",
+      },
+      {
+        campo: "Cantidad de codigo:",
+        tipo: "número",
+        obligatorio: false,
+        valor_defecto: "",
+        nota: "Longitud mínima de dígitos para auto-agregar al escanear código de barras en POS.",
+      },
+      {
+        campo: "buscar país... (en Moneda)",
+        tipo: "buscador",
+        obligatorio: false,
+        valor_defecto: "Moneda actual",
+        nota: "Al hacer clic en el país se guarda de inmediato.",
+      },
     ],
     trampas_y_errores:
       "• *El escáner de barras no agrega el producto solo:* Revisa el campo *Cantidad de codigo:* en *Empresa → Básico* (por ejemplo, pon `8` si tus códigos tienen 8 o más dígitos; si queda vacío nunca activa el modo escáner).\n" +
@@ -823,13 +1469,30 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Impresoras, Ticket y Serialización de Comprobantes",
     ruta_app: "/configuracion/impresoras",
-    titulo: "Cómo configurar Impresoras térmicas, Cajón Monedero (QZ Tray), Ticket y Serialización de comprobantes",
+    titulo:
+      "Cómo configurar Impresoras térmicas, Cajón Monedero (QZ Tray), Ticket y Serialización de comprobantes",
     resumen:
       "Configuración de impresión térmica (puerto localhost:5076), advertencia crítica sobre el switch 'Imprimir directo', cajón monedero con QZ Tray, personalización de los 5 campos del Ticket y configuración de Series/Correlativos (requiere caja abierta).",
     keywords: [
-      "impresora", "impresoras", "imprimir", "no imprime", "imprimir directo", "termica",
-      "5076", "qz tray", "cajon", "cajon monedero", "ticket", "pie de pagina", "nit",
-      "ruc", "serializacion", "comprobante", "serie", "correlativo", "caja cerrada",
+      "impresora",
+      "impresoras",
+      "imprimir",
+      "no imprime",
+      "imprimir directo",
+      "termica",
+      "5076",
+      "qz tray",
+      "cajon",
+      "cajon monedero",
+      "ticket",
+      "pie de pagina",
+      "nit",
+      "ruc",
+      "serializacion",
+      "comprobante",
+      "serie",
+      "correlativo",
+      "caja cerrada",
     ],
     prerrequisitos:
       "Para *Serialización* (`/configuracion/serealizacion`): DEBES tener la caja abierta en *Vender* (`/pos`). Para *Impresoras* y *Cajón*: estar en el PC donde está conectada la térmica.",
@@ -856,9 +1519,27 @@ export const POS_CONOCIMIENTO = [
       "3. En la tabla ves *Comprobante*, *Serie*, *Correlativo* y la casilla *Por default* (puedes marcar la casilla *Por default* de cualquiera para volverlo el comprobante predeterminado de tu sucursal).\n" +
       "4. Para cambiar numeración, haz clic en el *lápiz* de la fila → edita *Cantidad de numeros* (mínimo 1), *Correlativo* (mínimo 0) y *Serie* (se convierte a MAYÚSCULAS) mirando la vista previa arriba → clic en *Guardar*.",
     campos_formulario: [
-      { campo: "Imprimir directo (Impresoras)", tipo: "switch", obligatorio: false, valor_defecto: "OFF recomendado", nota: "IMPORTANTE: dejar en OFF para que abra el PDF/impresión en cada venta." },
-      { campo: "Nombre, NIT/RUC, Dirección, Moneda, Pie de página (Ticket)", tipo: "5 campos texto", obligatorio: true, valor_defecto: "Datos actuales", nota: "Los 5 son obligatorios para guardar el Ticket." },
-      { campo: "Cantidad de numeros / Correlativo / Serie (Serialización)", tipo: "número / número / texto", obligatorio: true, valor_defecto: "Actuales", nota: "Requiere caja abierta para entrar a la pantalla." },
+      {
+        campo: "Imprimir directo (Impresoras)",
+        tipo: "switch",
+        obligatorio: false,
+        valor_defecto: "OFF recomendado",
+        nota: "IMPORTANTE: dejar en OFF para que abra el PDF/impresión en cada venta.",
+      },
+      {
+        campo: "Nombre, NIT/RUC, Dirección, Moneda, Pie de página (Ticket)",
+        tipo: "5 campos texto",
+        obligatorio: true,
+        valor_defecto: "Datos actuales",
+        nota: "Los 5 son obligatorios para guardar el Ticket.",
+      },
+      {
+        campo: "Cantidad de numeros / Correlativo / Serie (Serialización)",
+        tipo: "número / número / texto",
+        obligatorio: true,
+        valor_defecto: "Actuales",
+        nota: "Requiere caja abierta para entrar a la pantalla.",
+      },
     ],
     trampas_y_errores:
       "• ⚠️ *TRAMPA CRÍTICA — 'Al cobrar ya no imprime ningún ticket':* Revisa *Configuración → Impresoras*! Si alguien encendió el switch *Imprimir directo* (ON), actualmente el POS no dispara la ventana emergente de impresión al cobrar. Apaga *Imprimir directo* (déjalo en OFF) y volverá a imprimir el ticket.\n" +
@@ -874,13 +1555,27 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Dashboard, Movimientos de Caja, Mi Perfil y Comisionista",
     ruta_app: "/dashboard",
-    titulo: "Cómo usar el Dashboard, desbloquear Ganancias/Invertido, ver Movimientos de Caja, reimprimir tickets y editar Mi Perfil",
+    titulo:
+      "Cómo usar el Dashboard, desbloquear Ganancias/Invertido, ver Movimientos de Caja, reimprimir tickets y editar Mi Perfil",
     resumen:
       "Guía de Dashboard (`/dashboard`), Movimientos de Caja por fecha (`/configuracion/movimientoscaja`), Mi Perfil (`/miperfil`) y campo Comisionista exclusivo para The Gloss Club.",
     keywords: [
-      "dashboard", "ganancias", "invertido", "candado", "borroso", "difuminado",
-      "top 5", "top 10", "movimientos de caja", "reimprimir ticket", "ver venta",
-      "mi perfil", "foto perfil", "comisionista", "gloss club", "filtrar fechas",
+      "dashboard",
+      "ganancias",
+      "invertido",
+      "candado",
+      "borroso",
+      "difuminado",
+      "top 5",
+      "top 10",
+      "movimientos de caja",
+      "reimprimir ticket",
+      "ver venta",
+      "mi perfil",
+      "foto perfil",
+      "comisionista",
+      "gloss club",
+      "filtrar fechas",
     ],
     prerrequisitos:
       "Para desbloquear *Ganancias* o *Tot. Invertido* en el Dashboard se requieren los permisos operativos *Ver ganancias* y *Ver invertido*.",
@@ -903,8 +1598,20 @@ export const POS_CONOCIMIENTO = [
       "D) COMISIONISTA (solo empresa The Gloss Club):\n" +
       "• En la pantalla de cobro aparece un desplegable *Comisionista:* debajo de *Cliente* para asignar qué usuario/especialista realizó el servicio y que quede impreso en el ticket (`COMIS:`).",
     campos_formulario: [
-      { campo: "Filtros de fecha (Dashboard y Movimientos de Caja)", tipo: "7 botones + calendario", obligatorio: false, valor_defecto: "Hoy", nota: "Todo, 7 días, 30 días, 12 meses, Hoy, Por día, Limpiar." },
-      { campo: "Nombres / Número de Identidad / Celular (Mi Perfil)", tipo: "texto / número / número", obligatorio: true, valor_defecto: "Datos actuales", nota: "Email está deshabilitado (no editable)." },
+      {
+        campo: "Filtros de fecha (Dashboard y Movimientos de Caja)",
+        tipo: "7 botones + calendario",
+        obligatorio: false,
+        valor_defecto: "Hoy",
+        nota: "Todo, 7 días, 30 días, 12 meses, Hoy, Por día, Limpiar.",
+      },
+      {
+        campo: "Nombres / Número de Identidad / Celular (Mi Perfil)",
+        tipo: "texto / número / número",
+        obligatorio: true,
+        valor_defecto: "Datos actuales",
+        nota: "Email está deshabilitado (no editable).",
+      },
     ],
     trampas_y_errores:
       "• *'Ganancias' o 'Tot. Invertido' salen borrosas:* No es un error — haz clic sobre el botón con candado (*Ver ganancias* / *Ver dinero invertido*). Si te dice *No tienes permiso*, pide al administrador que te active ese permiso en *Configuración → Usuarios*.\n" +
@@ -919,12 +1626,22 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Inicio de Sesión y Roles",
     ruta_app: "/login",
-    titulo: "Cómo iniciar sesión en SoftCreate POS (Super Administrador, Empleado e Invitado)",
+    titulo:
+      "Cómo iniciar sesión en SoftCreate POS (Super Administrador, Empleado e Invitado)",
     resumen:
       "Los 3 modos de acceso en `/login`: Super Administrador (contraseña de acceso + Google), Empleado (correo + contraseña creados en Usuarios) e Invitado (cuenta demostrativa comunitaria).",
     keywords: [
-      "login", "iniciar sesion", "entrar", "clave", "contrasena", "superadmin",
-      "super administrador", "empleado", "invitado", "google", "no puedo entrar",
+      "login",
+      "iniciar sesion",
+      "entrar",
+      "clave",
+      "contrasena",
+      "superadmin",
+      "super administrador",
+      "empleado",
+      "invitado",
+      "google",
+      "no puedo entrar",
       "correo y contrasena no validos",
     ],
     prerrequisitos: "Tener acceso a `softcreatepos.com`.",
@@ -943,8 +1660,20 @@ export const POS_CONOCIMIENTO = [
       "     1) Haz clic en el botón *Invitado* para entrar directo a la cuenta de prueba sin afectar negocios reales.\n" +
       "• En cualquiera de los modos, si te equivocaste de tarjeta, haz clic en *Volver* (arriba a la izquierda).",
     campos_formulario: [
-      { campo: "Contraseña de acceso (Super Administrador)", tipo: "password numérico", obligatorio: true, valor_defecto: "", nota: "PIN de acceso antes de mostrar el botón Google." },
-      { campo: "Correo / Contraseña (Empleado)", tipo: "texto / password", obligatorio: true, valor_defecto: "", nota: "Credenciales creadas en Configuración → Usuarios." },
+      {
+        campo: "Contraseña de acceso (Super Administrador)",
+        tipo: "password numérico",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "PIN de acceso antes de mostrar el botón Google.",
+      },
+      {
+        campo: "Correo / Contraseña (Empleado)",
+        tipo: "texto / password",
+        obligatorio: true,
+        valor_defecto: "",
+        nota: "Credenciales creadas en Configuración → Usuarios.",
+      },
     ],
     trampas_y_errores:
       "• *Error 'Correo y ontraseña no son validos':* Verifica que no haya espacios al final del correo y que estés entrando por *Empleado* (no por Super Admin). Si olvidaste la contraseña del empleado, el administrador debe revisarlo o contactar a Johan Calderón (3116025328).\n" +
@@ -958,16 +1687,33 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Navegación, Inicio, Tema Oscuro/Claro, Modo Navidad y Conexión",
     ruta_app: "/",
-    titulo: "Cómo moverse por SoftCreate POS, cambiar tema claro/oscuro, desactivar Navidad, cerrar sesión y entender alertas de conexión",
+    titulo:
+      "Cómo moverse por SoftCreate POS, cambiar tema claro/oscuro, desactivar Navidad, cerrar sesión y entender alertas de conexión",
     resumen:
       "Guía básica para principiantes: dónde está cada botón del menú lateral/móvil, pantalla de Inicio, cambio de tema sol/luna, copo de nieve de Navidad, indicador de conexión abajo a la derecha, página Sin Permiso y cerrar sesión.",
     keywords: [
-      "menu", "donde esta", "navegacion", "inicio", "home", "modo oscuro", "modo claro",
-      "tema", "navidad", "nieve", "quitar nieve", "copo de nieve", "cerrar sesion",
-      "salir", "sin conexion", "conexion lenta", "sin permiso", "acceso restringido",
+      "menu",
+      "donde esta",
+      "navegacion",
+      "inicio",
+      "home",
+      "modo oscuro",
+      "modo claro",
+      "tema",
+      "navidad",
+      "nieve",
+      "quitar nieve",
+      "copo de nieve",
+      "cerrar sesion",
+      "salir",
+      "sin conexion",
+      "conexion lenta",
+      "sin permiso",
+      "acceso restringido",
     ],
     prerrequisitos: "Haber iniciado sesión en SoftCreate POS.",
-    preguntas_diagnosticas: "¿Estás desde computador o desde celular? ¿Qué opción o módulo estás buscando?",
+    preguntas_diagnosticas:
+      "¿Estás desde computador o desde celular? ¿Qué opción o módulo estás buscando?",
     pasos_detallados:
       "• *Menú principal:*\n" +
       "  - En **PC**: barra lateral izquierda (puedes expandirla o contraerla con el botón circular de flecha `>` arriba a la derecha de la barra).\n" +
@@ -991,13 +1737,27 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate POS",
     modulo: "Solución de Problemas y Preguntas Básicas de SoftCreate POS",
     ruta_app: "/pos",
-    titulo: "Guía rápida de solución de errores frecuentes y dudas básicas en SoftCreate POS",
+    titulo:
+      "Guía rápida de solución de errores frecuentes y dudas básicas en SoftCreate POS",
     resumen:
       "Respuestas directas a los errores más comunes y preguntas básicas de usuarios nuevos en SoftCreate POS.",
     keywords: [
-      "error", "problema", "no funciona", "no sirve", "no aparece", "no me deja",
-      "ayuda", "como hago", "se trabo", "no carga", "no encuentro", "perdi",
-      "no puedo cobrar", "no imprime", "descuadre", "stock insuficiente",
+      "error",
+      "problema",
+      "no funciona",
+      "no sirve",
+      "no aparece",
+      "no me deja",
+      "ayuda",
+      "como hago",
+      "se trabo",
+      "no carga",
+      "no encuentro",
+      "perdi",
+      "no puedo cobrar",
+      "no imprime",
+      "descuadre",
+      "stock insuficiente",
     ],
     prerrequisitos: "",
     preguntas_diagnosticas:
@@ -1029,13 +1789,28 @@ export const POS_CONOCIMIENTO = [
     sistema: "SoftCreate General",
     modulo: "Facturación, Suscripciones, Planes y Pagos SoftCreate",
     ruta_app: "WhatsApp / Correo",
-    titulo: "Reglas de facturación 20-a-20, Índice de Consumo ($100k–$250k), planes con descuento, Primer Mes Gratis y pagos",
+    titulo:
+      "Reglas de facturación 20-a-20, Índice de Consumo ($100k–$250k), planes con descuento, Primer Mes Gratis y pagos",
     resumen:
       "Reglas oficiales de cobro de suscripción SoftCreate: corte 20 al 20 (mes vencido), tarifa dinámica $100.000 a $250.000 COP, planes Trimestral (-5%), Semestral (-10%), Anual (-16,7% / pagas 10 meses), Primer Mes Gratis, pagos Nequi/Corresponsal (3116025328) y Efectivo.",
     keywords: [
-      "factura", "suscripcion", "mensualidad", "plan", "trimestral", "semestral",
-      "anual", "descuento", "indice de consumo", "cuanto cuesta", "precio",
-      "nequi", "corresponsal", "efectivo", "mes gratis", "suspension", "3116025328",
+      "factura",
+      "suscripcion",
+      "mensualidad",
+      "plan",
+      "trimestral",
+      "semestral",
+      "anual",
+      "descuento",
+      "indice de consumo",
+      "cuanto cuesta",
+      "precio",
+      "nequi",
+      "corresponsal",
+      "efectivo",
+      "mes gratis",
+      "suspension",
+      "3116025328",
     ],
     prerrequisitos: "",
     preguntas_diagnosticas:

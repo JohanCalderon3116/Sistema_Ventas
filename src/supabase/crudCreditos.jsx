@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const table = "creditos";
 
 export async function InsertarCredito(p) {

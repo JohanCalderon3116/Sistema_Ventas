@@ -6,13 +6,6 @@ import { useChristmas } from "../context/ChristmasContext";
 import { useChristmasStore } from "../store/useChristmasStore";
 import { Device } from "../../styles/breakpoints";
 
-/**
- * Dev-only floating collapsible panel to preview every Colombia Christmas date
- * (Dec 1, 2026 – Jan 6, 2027) and the automatic out-of-season state ("off")
- * without touching the real system clock or operational dates.
- *
- * Rendered ONLY in DEV builds or when ?christmasPreview=... is passed in the URL.
- */
 export function ChristmasDevBar() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
@@ -30,8 +23,6 @@ export function ChristmasDevBar() {
   const showcaseOpen = useChristmasStore((s) => s.showcaseOpen);
   const toggleShowcaseOpen = useChristmasStore((s) => s.toggleShowcaseOpen);
 
-  // Strictly never rendered in production builds or by default unless explicitly
-  // requested via ?christmasDev=1 in development.
   if (!import.meta.env.DEV || !showDevBar) return null;
 
   const isLoginRoute = location.pathname.startsWith("/login");
@@ -49,11 +40,18 @@ export function ChristmasDevBar() {
       data-christmas-dev-bar="true"
     >
       {open && (
-        <Panel $isDark={isDark} role="dialog" aria-label="Selector dev Navidad 2026">
+        <Panel
+          $isDark={isDark}
+          role="dialog"
+          aria-label="Selector dev Navidad 2026"
+        >
           <PanelHeader $isDark={isDark}>
             <div>
               <span className="eyebrow">DEV PREVIEW • AMERICA/BOGOTA</span>
-              <strong>Calendario Navidad {calendar.seasonYear || new Date().getFullYear()}</strong>
+              <strong>
+                Calendario Navidad{" "}
+                {calendar.seasonYear || new Date().getFullYear()}
+              </strong>
             </div>
             <CloseBtn
               type="button"
@@ -67,13 +65,15 @@ export function ChristmasDevBar() {
 
           <MetaStrip $isDark={isDark}>
             <span>
-              Fecha real: <strong>{calendar.realIsoDate}</strong> ({calendar.realBogotaTime})
+              Fecha real: <strong>{calendar.realIsoDate}</strong> (
+              {calendar.realBogotaTime})
             </span>
             <span>
               Simulada: <strong>{calendar.effectiveIsoDate}</strong>
             </span>
             <span>
-              Modo: <strong>{calendar.isPreviewMode ? "Preview" : "Real"}</strong> •{" "}
+              Modo:{" "}
+              <strong>{calendar.isPreviewMode ? "Preview" : "Real"}</strong> •{" "}
               Tier: <strong>{performanceTier}</strong>
               {reducedMotion ? " • ReducedMotion" : ""}
             </span>
@@ -229,7 +229,9 @@ const TriggerPill = styled.button`
           : "rgba(17, 17, 17, 0.14)"};
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
 
   &:hover {
     transform: translateY(-1px);

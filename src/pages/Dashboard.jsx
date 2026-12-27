@@ -1,7 +1,5 @@
 import { DashboardTemplate } from "../components/templates/DashboardTemplate";
 
 export const Dashboard = () => {
-  return (
-    <DashboardTemplate></DashboardTemplate>
-  );
+  return <DashboardTemplate></DashboardTemplate>;
 };

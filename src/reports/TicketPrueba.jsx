@@ -1,5 +1,6 @@
 import { urlToBase64 } from "../utils/Conversiones";
 import createPdf from "../utils/CreatePdf";
+
 const TicketPrueba = async (output) => {
   const content = [
     {
@@ -9,7 +10,6 @@ const TicketPrueba = async (output) => {
     },
   ];
 
-  //estilos
   const styles = {
     header: {
       fontSize: 9,

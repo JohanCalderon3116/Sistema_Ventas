@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const table = "moneda";
 export async function MostrarMoneda() {
   const { data, error } = await supabase.from(table).select();

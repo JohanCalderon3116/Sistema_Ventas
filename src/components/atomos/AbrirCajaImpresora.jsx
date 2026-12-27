@@ -1,7 +1,7 @@
 import qz from "qz-tray";
 import { configurarFirmaQZ } from "../../utils/qzSecurity";
 
-const PULSOS = "1B700019FA" + "1B700119FA"; // pin 2 + pin 5
+const PULSOS = "1B700019FA" + "1B700119FA";
 const REGEX_TERMICA = /pos|thermal|termic|receipt|80/i;
 const EXCLUIDAS = /pdf|onenote|xps|fax/i;
 
@@ -13,10 +13,9 @@ async function candidatas() {
   console.log("Impresoras que ve QZ:", lista);
 
   const termicas = lista.filter(
-    (n) => REGEX_TERMICA.test(n) && !EXCLUIDAS.test(n)
+    (n) => REGEX_TERMICA.test(n) && !EXCLUIDAS.test(n),
   );
 
-  // La última que funcionó va primero
   const ultima = localStorage.getItem(CLAVE_CACHE);
   if (ultima && termicas.includes(ultima)) {
     termicas.splice(termicas.indexOf(ultima), 1);

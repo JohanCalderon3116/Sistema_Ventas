@@ -1,16 +1,16 @@
 import styled from "styled-components";
 import { DatePicker } from "antd";
-import { useLayoutEffect, useState } from "react"; 
+import { useLayoutEffect, useState } from "react";
 import dayjs from "dayjs";
 import { useDashboardStore } from "../../../store/DashboardStore";
+
 const { RangePicker } = DatePicker;
 
 export const DateRangeFilter = () => {
   const [dates, setDates] = useState([]);
   const [singleDate, setSingleDate] = useState(dayjs().startOf("day"));
   const [activeRange, setActiveRang] = useState("Hoy");
-  const { setRangoFechas, limpiarFechas } =
-    useDashboardStore();
+  const { setRangoFechas, limpiarFechas } = useDashboardStore();
   const setSiempreRange = () => {
     const startDate = dayjs("1900-01-01");
     const endDate = dayjs("9999-12-31");
@@ -83,7 +83,10 @@ export const DateRangeFilter = () => {
         >
           Últimos 12 meses
         </TimeRangeButton>
-        <TimeRangeButton onClick={selectToday} $isActive={activeRange === "Hoy"}>
+        <TimeRangeButton
+          onClick={selectToday}
+          $isActive={activeRange === "Hoy"}
+        >
           Hoy
         </TimeRangeButton>
         <TimeRangeButton

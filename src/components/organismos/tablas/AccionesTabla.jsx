@@ -17,14 +17,23 @@ const Container = styled.span`
   border-radius: 8px;
   color: ${(props) => props.$color};
   font-size: ${(props) => props.$fontSize || "17px"};
-  background: color-mix(in srgb, ${(props) => props.$color || "#71717A"} 10%, transparent);
-  border: 1px solid color-mix(in srgb, ${(props) => props.$color || "#71717A"} 22%, transparent);
+  background: color-mix(
+    in srgb,
+    ${(props) => props.$color || "#71717A"} 10%,
+    transparent
+  );
+  border: 1px solid
+    color-mix(in srgb, ${(props) => props.$color || "#71717A"} 22%, transparent);
   cursor: pointer;
   transition: all 0.18s ease-out;
 
   &:hover {
     transform: translateY(-1px);
-    background: color-mix(in srgb, ${(props) => props.$color || "#71717A"} 18%, transparent);
+    background: color-mix(
+      in srgb,
+      ${(props) => props.$color || "#71717A"} 18%,
+      transparent
+    );
   }
 
   &:active {

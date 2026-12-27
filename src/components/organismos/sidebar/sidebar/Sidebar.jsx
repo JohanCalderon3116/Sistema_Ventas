@@ -105,10 +105,7 @@ export function Sidebar({ state, setState }) {
         <LinkContainer>
           <LogoutButton className="Links" onClick={cerrarSesionConfirmacion}>
             <LinkContent $isopen={state.toString()}>
-              <StyledIcon
-                className="Linkicon"
-                icon="lucide:log-out"
-              />
+              <StyledIcon className="Linkicon" icon="lucide:log-out" />
               <Label $isopen={state.toString()}>Cerrar sesión</Label>
             </LinkContent>
           </LogoutButton>
@@ -229,9 +226,13 @@ const StyledNavLink = styled(NavLink)`
   }
   &.active {
     background: ${({ theme }) =>
-      isDarkTheme(theme) ? "rgba(255, 255, 255, 0.09)" : "rgba(18, 18, 22, 0.07)"};
+      isDarkTheme(theme)
+        ? "rgba(255, 255, 255, 0.09)"
+        : "rgba(18, 18, 22, 0.07)"};
     border-color: ${({ theme }) =>
-      isDarkTheme(theme) ? "rgba(255, 255, 255, 0.16)" : "rgba(18, 18, 22, 0.14)"};
+      isDarkTheme(theme)
+        ? "rgba(255, 255, 255, 0.16)"
+        : "rgba(18, 18, 22, 0.14)"};
     color: ${({ theme }) => theme.text};
     font-weight: 600;
     box-shadow: inset 3px 0 0 ${({ theme }) => theme.text};

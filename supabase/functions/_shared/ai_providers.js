@@ -1,13 +1,3 @@
-// =============================================================================
-// Proveedores de IA para Verónica:
-// - Principal: Gemini Flash (gratis + visión + herramientas: gemini-3.5-flash /
-//   gemini-3.5-flash-lite / gemini-3-flash-preview)
-// - Respaldo automático: Groq (openai/gpt-oss-120b / openai/gpt-oss-20b / qwen)
-// - Detección de agotamiento de tokens/créditos -> failover a Groq + notificación
-//   a Johan Calderón preguntando si desea continuar así.
-// Todas las claves vienen ÚNICAMENTE de variables de entorno (.env / Secrets).
-// =============================================================================
-
 export class AiQuotaExhaustedError extends Error {
   constructor(provider, message, httpStatus = 429) {
     super(message);
@@ -68,7 +58,8 @@ function toGeminiContents(messages) {
           prev.parts.length > 0 &&
           typeof prev.parts[prev.parts.length - 1].text === "string"
         ) {
-          prev.parts[prev.parts.length - 1].text = `${prev.parts[prev.parts.length - 1].text}\n${parts[0].text}`;
+          prev.parts[prev.parts.length - 1].text =
+            `${prev.parts[prev.parts.length - 1].text}\n${parts[0].text}`;
         } else {
           prev.parts.push(...parts);
         }
@@ -89,7 +80,8 @@ function toGeminiContents(messages) {
               name: tc.name,
               args: tc.args || {},
             },
-            thoughtSignature: tc.thoughtSignature || "skip_thought_signature_validator",
+            thoughtSignature:
+              tc.thoughtSignature || "skip_thought_signature_validator",
           });
         }
       }
@@ -104,7 +96,11 @@ function toGeminiContents(messages) {
         },
       };
       const prev = contents[contents.length - 1];
-      if (prev && prev.role === "user" && prev.parts.every((p) => p.functionResponse)) {
+      if (
+        prev &&
+        prev.role === "user" &&
+        prev.parts.every((p) => p.functionResponse)
+      ) {
         prev.parts.push(part);
       } else {
         contents.push({ role: "user", parts: [part] });
@@ -112,7 +108,10 @@ function toGeminiContents(messages) {
     }
   }
   if (contents.length > 0 && contents[0].role === "model") {
-    contents.unshift({ role: "user", parts: [{ text: "(Inicio de conversación)" }] });
+    contents.unshift({
+      role: "user",
+      parts: [{ text: "(Inicio de conversación)" }],
+    });
   }
   return contents;
 }
@@ -129,7 +128,12 @@ export function createGeminiProvider({
     name: `gemini:${model}`,
     isConfigured: Boolean(apiKey),
 
-    async complete({ systemPrompt, messages, tools = [], responseMimeType = "" }) {
+    async complete({
+      systemPrompt,
+      messages,
+      tools = [],
+      responseMimeType = "",
+    }) {
       if (!apiKey) throw new Error("GEMINI_API_KEY not configured");
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -289,7 +293,9 @@ export function createGroqProvider({
               tool_choice: "auto",
             }
           : {}),
-        ...(isGptOss ? { reasoning_effort: "low", parallel_tool_calls: false } : {}),
+        ...(isGptOss
+          ? { reasoning_effort: "low", parallel_tool_calls: false }
+          : {}),
       };
 
       const res = await fetchWithTimeout(
@@ -323,7 +329,9 @@ export function createGroqProvider({
       const toolCalls = (msg.tool_calls || []).map((tc, i) => {
         let parsedArgs = {};
         try {
-          parsedArgs = tc?.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+          parsedArgs = tc?.function?.arguments
+            ? JSON.parse(tc.function.arguments)
+            : {};
         } catch {
           parsedArgs = {};
         }
@@ -344,15 +352,19 @@ export function createGroqProvider({
   };
 }
 
-/**
- * Orquestador de Failover Gemini -> Groq con soporte de visión y notificación
- * automática al ingeniero cuando Gemini o Groq se quedan sin créditos/tokens.
- */
 export function createVeronicaAiRouter({
   geminiApiKey = "",
   groqApiKey = "",
-  geminiModels = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.5-flash"],
-  groqModels = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
+  geminiModels = [
+    "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+  ],
+  groqModels = [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+  ],
   allowGroqFallback = true,
   fetchImpl = globalThis.fetch,
   onCreditExhausted = null,
@@ -395,16 +407,17 @@ export function createVeronicaAiRouter({
                   allExhausted: false,
                   reason: geminiQuotaReason,
                 });
-              } catch {
-                // no bloquear respuesta al cliente
-              }
+              } catch {}
             }
           }
           return result;
         } catch (err) {
           const msg = err?.message || String(err);
           errors.push(`${provider.name}: ${msg}`);
-          if (err instanceof AiQuotaExhaustedError || isQuotaOrCreditError(0, msg)) {
+          if (
+            err instanceof AiQuotaExhaustedError ||
+            isQuotaOrCreditError(0, msg)
+          ) {
             if (provider.providerType === "gemini") {
               geminiQuotaHit = true;
               geminiQuotaReason = msg;
@@ -415,7 +428,10 @@ export function createVeronicaAiRouter({
         }
       }
 
-      if ((geminiQuotaHit || groqQuotaHit) && typeof onCreditExhausted === "function") {
+      if (
+        (geminiQuotaHit || groqQuotaHit) &&
+        typeof onCreditExhausted === "function"
+      ) {
         try {
           await onCreditExhausted({
             exhaustedProvider: groqQuotaHit ? "gemini_y_groq" : "gemini",
@@ -423,9 +439,7 @@ export function createVeronicaAiRouter({
             allExhausted: true,
             reason: errors.join(" | ").slice(0, 400),
           });
-        } catch {
-          // silencioso
-        }
+        } catch {}
       }
 
       throw new AllAiProvidersFailedError(

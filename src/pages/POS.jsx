@@ -18,8 +18,8 @@ export function POS() {
   const { isLoading: isLoadingCierreCaja, error: errorCiereCaja } =
     useMostrarAperturaCajaPorUsuarioQueryStack();
   useEffect(() => {
-    setBuscador(""); 
-    return () => setBuscador(""); 
+    setBuscador("");
+    return () => setBuscador("");
   }, []);
   const isLoading = isLoadingCierreCaja || isLoadingmetodosPago;
   const error = errorCiereCaja || errorMetodosPago;

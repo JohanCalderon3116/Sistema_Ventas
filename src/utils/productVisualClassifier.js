@@ -1,10 +1,3 @@
-/**
- * Algoritmo semántico de clasificación visual para productos y categorías sin imagen.
- * Analiza el nombre del producto (y opcionalmente el de su categoría), normaliza tildes/plurales,
- * reconoce marcas/términos comunes de Latinoamérica y señales de empaque (botella, ml, litro, caja, etc.),
- * y selecciona el ícono vectorial ilustrado (Iconify) + paleta cromática más representativa.
- */
-
 const ACCENT_REGEX = /[\u0300-\u036f]/g;
 
 export function normalizarTextoProducto(texto = "") {
@@ -49,20 +42,7 @@ function tokenizar(textoNormalizado) {
   return { tokens: rawTokens, stems };
 }
 
-/**
- * Cada regla define:
- * - id: identificador único
- * - icon: ícono verificado en Iconify (fluent-emoji-flat, openmoji, icon-park)
- * - emoji: fallback instantáneo mientras carga o sin conexión
- * - color: color semántico principal para el badge visual
- * - label: etiqueta descriptiva breve
- * - phrases: frases exactas de 2+ palabras (máxima prioridad)
- * - exact: palabras clave exactas / singularizadas
- * - prefixes: raíces/prefijos (>= 4 caracteres)
- * - priority: ajuste fino para desempate (por defecto 0)
- */
 const REGLAS_VISUALES = [
-  // ==================== PAPAS Y SNACKS ====================
   {
     id: "papas_fritas",
     icon: "fluent-emoji-flat:french-fries",
@@ -163,7 +143,14 @@ const REGLAS_VISUALES = [
     color: "#EAB308",
     label: "Crispetas / Palomitas",
     phrases: ["maiz pira", "palomitas de maiz"],
-    exact: ["crispeta", "crispetas", "palomitas", "popcorn", "pochoclo", "canguil"],
+    exact: [
+      "crispeta",
+      "crispetas",
+      "palomitas",
+      "popcorn",
+      "pochoclo",
+      "canguil",
+    ],
     prefixes: ["crispet", "palomit"],
     priority: 10,
   },
@@ -173,7 +160,13 @@ const REGLAS_VISUALES = [
     emoji: "🥜",
     color: "#B45309",
     label: "Maní y frutos secos",
-    phrases: ["frutos secos", "mani salado", "mani dulce", "mani moto", "crema de mani"],
+    phrases: [
+      "frutos secos",
+      "mani salado",
+      "mani dulce",
+      "mani moto",
+      "crema de mani",
+    ],
     exact: [
       "mani",
       "cacahuate",
@@ -189,7 +182,6 @@ const REGLAS_VISUALES = [
     priority: 8,
   },
 
-  // ==================== BEBIDAS Y EMBOTELLADOS ====================
   {
     id: "gaseosa_cola",
     icon: "icon-park:cola",
@@ -298,7 +290,16 @@ const REGLAS_VISUALES = [
     color: "#9F1239",
     label: "Vino",
     phrases: ["vino tinto", "vino blanco", "vino rosado", "vino espumoso"],
-    exact: ["vino", "vinos", "sangria", "malbec", "cabernet", "merlot", "gato", "casillero"],
+    exact: [
+      "vino",
+      "vinos",
+      "sangria",
+      "malbec",
+      "cabernet",
+      "merlot",
+      "gato",
+      "casillero",
+    ],
     prefixes: ["sangri"],
     priority: 10,
   },
@@ -418,7 +419,17 @@ const REGLAS_VISUALES = [
       "nectar de",
       "fruta en caja",
     ],
-    exact: ["hit", "cajita", "nectar", "cifrut", "tampico", "frutino", "delvalle", "soka", "tutti"],
+    exact: [
+      "hit",
+      "cajita",
+      "nectar",
+      "cifrut",
+      "tampico",
+      "frutino",
+      "delvalle",
+      "soka",
+      "tutti",
+    ],
     prefixes: ["nectar", "cajit", "tampic"],
     priority: 10,
   },
@@ -511,7 +522,15 @@ const REGLAS_VISUALES = [
       "macchiato",
       "cafeteria",
     ],
-    prefixes: ["capuchin", "cappucc", "espress", "aromatic", "cafeter", "nescaf", "colcaf"],
+    prefixes: [
+      "capuchin",
+      "cappucc",
+      "espress",
+      "aromatic",
+      "cafeter",
+      "nescaf",
+      "colcaf",
+    ],
     priority: 11,
   },
   {
@@ -558,7 +577,6 @@ const REGLAS_VISUALES = [
     priority: 10,
   },
 
-  // ==================== PANADERÍA Y COMIDA RÁPIDA ====================
   {
     id: "panaderia",
     icon: "fluent-emoji-flat:bread",
@@ -597,7 +615,14 @@ const REGLAS_VISUALES = [
       "masa",
       "harina",
     ],
-    prefixes: ["panader", "pandebon", "almojaban", "bunuel", "mogoll", "tostad"],
+    prefixes: [
+      "panader",
+      "pandebon",
+      "almojaban",
+      "bunuel",
+      "mogoll",
+      "tostad",
+    ],
     priority: 9,
   },
   {
@@ -606,8 +631,22 @@ const REGLAS_VISUALES = [
     emoji: "🥐",
     color: "#F59E0B",
     label: "Croissant / Hojaldre",
-    phrases: ["pastel de pollo", "pastel de carne", "pastel de gloria", "palito de queso"],
-    exact: ["croissant", "cruasan", "hojaldre", "flauta", "dedito", "deditos", "churro", "churros"],
+    phrases: [
+      "pastel de pollo",
+      "pastel de carne",
+      "pastel de gloria",
+      "palito de queso",
+    ],
+    exact: [
+      "croissant",
+      "cruasan",
+      "hojaldre",
+      "flauta",
+      "dedito",
+      "deditos",
+      "churro",
+      "churros",
+    ],
     prefixes: ["croissan", "hojaldr"],
     priority: 10,
   },
@@ -618,7 +657,16 @@ const REGLAS_VISUALES = [
     color: "#EA580C",
     label: "Empanada / Pastel",
     phrases: ["empanada de", "papa rellena", "pastel de yuca", "carimanola"],
-    exact: ["empanada", "empanadas", "carimanola", "aborrajado", "patacon", "tamal", "envuelto", "hallaca"],
+    exact: [
+      "empanada",
+      "empanadas",
+      "carimanola",
+      "aborrajado",
+      "patacon",
+      "tamal",
+      "envuelto",
+      "hallaca",
+    ],
     prefixes: ["empanad", "carimanol", "aborraj"],
     priority: 11,
   },
@@ -628,8 +676,23 @@ const REGLAS_VISUALES = [
     emoji: "🫓",
     color: "#EAB308",
     label: "Arepa / Tortilla",
-    phrases: ["arepa de", "arepa rellena", "arepa con queso", "arepa de choclo", "tortilla de maiz", "tortilla de harina"],
-    exact: ["arepa", "arepas", "tortilla", "tortillas", "wrap", "pita", "cachapa"],
+    phrases: [
+      "arepa de",
+      "arepa rellena",
+      "arepa con queso",
+      "arepa de choclo",
+      "tortilla de maiz",
+      "tortilla de harina",
+    ],
+    exact: [
+      "arepa",
+      "arepas",
+      "tortilla",
+      "tortillas",
+      "wrap",
+      "pita",
+      "cachapa",
+    ],
     prefixes: ["arep", "tortill", "cachap"],
     priority: 10,
   },
@@ -639,7 +702,12 @@ const REGLAS_VISUALES = [
     emoji: "🍔",
     color: "#DC2626",
     label: "Hamburguesa",
-    phrases: ["hamburguesa doble", "hamburguesa sencilla", "hamburguesa especial", "combo hamburguesa"],
+    phrases: [
+      "hamburguesa doble",
+      "hamburguesa sencilla",
+      "hamburguesa especial",
+      "combo hamburguesa",
+    ],
     exact: ["hamburguesa", "hamburguesas", "burger", "cheeseburger", "burguer"],
     prefixes: ["hamburgues", "burger"],
     priority: 12,
@@ -650,8 +718,23 @@ const REGLAS_VISUALES = [
     emoji: "🌭",
     color: "#EF4444",
     label: "Perro caliente / Chorizo",
-    phrases: ["perro caliente", "hot dog", "chorizo santarosano", "perro sencillo", "perro especial"],
-    exact: ["hotdog", "chorizo", "salchicha", "salchichon", "butifarra", "longaniza", "morcilla", "choriperro"],
+    phrases: [
+      "perro caliente",
+      "hot dog",
+      "chorizo santarosano",
+      "perro sencillo",
+      "perro especial",
+    ],
+    exact: [
+      "hotdog",
+      "chorizo",
+      "salchicha",
+      "salchichon",
+      "butifarra",
+      "longaniza",
+      "morcilla",
+      "choriperro",
+    ],
     prefixes: ["salchich", "choriz", "hotdog", "choriperr"],
     priority: 11,
   },
@@ -661,8 +744,22 @@ const REGLAS_VISUALES = [
     emoji: "🍕",
     color: "#EF4444",
     label: "Pizza",
-    phrases: ["porcion de pizza", "pizza personal", "pizza familiar", "pizza hawaiana", "pizza pepperoni"],
-    exact: ["pizza", "pizzas", "calzone", "panzerotti", "pancerotti", "lasana", "lasagna"],
+    phrases: [
+      "porcion de pizza",
+      "pizza personal",
+      "pizza familiar",
+      "pizza hawaiana",
+      "pizza pepperoni",
+    ],
+    exact: [
+      "pizza",
+      "pizzas",
+      "calzone",
+      "panzerotti",
+      "pancerotti",
+      "lasana",
+      "lasagna",
+    ],
     prefixes: ["pizz", "panzerott"],
     priority: 12,
   },
@@ -673,7 +770,15 @@ const REGLAS_VISUALES = [
     color: "#22C55E",
     label: "Sándwich",
     phrases: ["sandwich de", "sanduche de", "club sandwich", "panini de"],
-    exact: ["sandwich", "sanduche", "sanguche", "panini", "sub", "bagel", "cubano"],
+    exact: [
+      "sandwich",
+      "sanduche",
+      "sanguche",
+      "panini",
+      "sub",
+      "bagel",
+      "cubano",
+    ],
     prefixes: ["sandwich", "sanduch", "panin"],
     priority: 11,
   },
@@ -684,12 +789,20 @@ const REGLAS_VISUALES = [
     color: "#F97316",
     label: "Comida mexicana",
     phrases: ["tacos al pastor", "burrito de", "quesadilla de"],
-    exact: ["taco", "tacos", "burrito", "burritos", "quesadilla", "fajita", "enchilada", "guacamole"],
+    exact: [
+      "taco",
+      "tacos",
+      "burrito",
+      "burritos",
+      "quesadilla",
+      "fajita",
+      "enchilada",
+      "guacamole",
+    ],
     prefixes: ["burrit", "quesadill", "enchilad", "guacamol"],
     priority: 11,
   },
 
-  // ==================== DULCES, POSTRES Y HELADOS ====================
   {
     id: "chocolate",
     icon: "fluent-emoji-flat:chocolate-bar",
@@ -774,7 +887,15 @@ const REGLAS_VISUALES = [
       "golosina",
       "golosinas",
     ],
-    prefixes: ["caramel", "gomit", "confiter", "golosin", "masmel", "bocadill", "arequip"],
+    prefixes: [
+      "caramel",
+      "gomit",
+      "confiter",
+      "golosin",
+      "masmel",
+      "bocadill",
+      "arequip",
+    ],
     priority: 9,
   },
   {
@@ -784,7 +905,15 @@ const REGLAS_VISUALES = [
     color: "#F43F5E",
     label: "Colombina / Chupeta",
     phrases: ["bon bon bum", "bom bom bum", "chupa chups"],
-    exact: ["colombina", "bonbonbum", "chupeta", "chupete", "paleta", "chupetin", "piruleta"],
+    exact: [
+      "colombina",
+      "bonbonbum",
+      "chupeta",
+      "chupete",
+      "paleta",
+      "chupetin",
+      "piruleta",
+    ],
     prefixes: ["colombin", "bonbon", "chupet"],
     priority: 11,
   },
@@ -794,7 +923,13 @@ const REGLAS_VISUALES = [
     emoji: "🍪",
     color: "#B45309",
     label: "Galletas",
-    phrases: ["galleta oreo", "galletas festival", "galletas saltin", "galletas ducales", "galletas club social"],
+    phrases: [
+      "galleta oreo",
+      "galletas festival",
+      "galletas saltin",
+      "galletas ducales",
+      "galletas club social",
+    ],
     exact: [
       "galleta",
       "galletas",
@@ -857,7 +992,16 @@ const REGLAS_VISUALES = [
       "brazo",
       "milhoja",
     ],
-    prefixes: ["ponqu", "pasteler", "reposter", "postr", "mantecad", "bizcoch", "cupcak", "milhoj"],
+    prefixes: [
+      "ponqu",
+      "pasteler",
+      "reposter",
+      "postr",
+      "mantecad",
+      "bizcoch",
+      "cupcak",
+      "milhoj",
+    ],
     priority: 9,
   },
   {
@@ -867,7 +1011,15 @@ const REGLAS_VISUALES = [
     color: "#EC4899",
     label: "Dona / Rosquilla",
     phrases: ["dona glaseada", "dona rellena"],
-    exact: ["dona", "donas", "donut", "donuts", "rosquilla", "rosquillas", "berlinesa"],
+    exact: [
+      "dona",
+      "donas",
+      "donut",
+      "donuts",
+      "rosquilla",
+      "rosquillas",
+      "berlinesa",
+    ],
     prefixes: ["donut", "rosquill"],
     priority: 10,
   },
@@ -877,7 +1029,14 @@ const REGLAS_VISUALES = [
     emoji: "🍦",
     color: "#06B6D4",
     label: "Helado / Paleta",
-    phrases: ["helado de", "cono de", "paleta crem", "crem helado", "paleta de agua", "vaso de helado"],
+    phrases: [
+      "helado de",
+      "cono de",
+      "paleta crem",
+      "crem helado",
+      "paleta de agua",
+      "vaso de helado",
+    ],
     exact: [
       "helado",
       "helados",
@@ -901,15 +1060,32 @@ const REGLAS_VISUALES = [
     priority: 10,
   },
 
-  // ==================== DESPENSA, ABARROTES Y GRANOS ====================
   {
     id: "arroz_granos",
     icon: "fluent-emoji-flat:cooked-rice",
     emoji: "🍚",
     color: "#64748B",
     label: "Arroz / Granos",
-    phrases: ["arroz roa", "arroz diana", "arroz florhuila", "arroz integral", "arroz blanco"],
-    exact: ["arroz", "roa", "diana", "florhuila", "castellano", "quinua", "quinoa", "cebada", "cereal", "zucaritas", "cornflakes"],
+    phrases: [
+      "arroz roa",
+      "arroz diana",
+      "arroz florhuila",
+      "arroz integral",
+      "arroz blanco",
+    ],
+    exact: [
+      "arroz",
+      "roa",
+      "diana",
+      "florhuila",
+      "castellano",
+      "quinua",
+      "quinoa",
+      "cebada",
+      "cereal",
+      "zucaritas",
+      "cornflakes",
+    ],
     prefixes: ["arroz", "cereal"],
     priority: 10,
   },
@@ -920,7 +1096,19 @@ const REGLAS_VISUALES = [
     color: "#9A3412",
     label: "Frijol / Legumbres",
     phrases: ["frijol bola roja", "frijol cargamanto", "frijol negro"],
-    exact: ["frijol", "frijoles", "lenteja", "lentejas", "garbanzo", "garbanzos", "arveja", "arvejas", "blanquillo", "soya", "granos"],
+    exact: [
+      "frijol",
+      "frijoles",
+      "lenteja",
+      "lentejas",
+      "garbanzo",
+      "garbanzos",
+      "arveja",
+      "arvejas",
+      "blanquillo",
+      "soya",
+      "granos",
+    ],
     prefixes: ["frijol", "lentej", "garbanz", "arvej"],
     priority: 10,
   },
@@ -930,7 +1118,12 @@ const REGLAS_VISUALES = [
     emoji: "🍝",
     color: "#EAB308",
     label: "Pasta / Fideos",
-    phrases: ["pasta doria", "pasta la muneca", "sopa instantanea", "sopa maggi"],
+    phrases: [
+      "pasta doria",
+      "pasta la muneca",
+      "sopa instantanea",
+      "sopa maggi",
+    ],
     exact: [
       "pasta",
       "pastas",
@@ -958,7 +1151,14 @@ const REGLAS_VISUALES = [
     emoji: "🥚",
     color: "#F59E0B",
     label: "Huevos",
-    phrases: ["cubeta de huevos", "huevo aa", "huevo aaa", "huevo rojo", "huevo criollo", "huevo codorniz"],
+    phrases: [
+      "cubeta de huevos",
+      "huevo aa",
+      "huevo aaa",
+      "huevo rojo",
+      "huevo criollo",
+      "huevo codorniz",
+    ],
     exact: ["huevo", "huevos", "cubeta", "docena"],
     prefixes: ["huev"],
     priority: 10,
@@ -969,8 +1169,25 @@ const REGLAS_VISUALES = [
     emoji: "🧀",
     color: "#EAB308",
     label: "Queso",
-    phrases: ["queso campesino", "queso doble crema", "queso mozzarella", "queso parmesano", "queso costeno", "queso tajado", "queso crema"],
-    exact: ["queso", "quesos", "quesillo", "cuajada", "mozzarella", "parmesano", "cheddar", "requeson"],
+    phrases: [
+      "queso campesino",
+      "queso doble crema",
+      "queso mozzarella",
+      "queso parmesano",
+      "queso costeno",
+      "queso tajado",
+      "queso crema",
+    ],
+    exact: [
+      "queso",
+      "quesos",
+      "quesillo",
+      "cuajada",
+      "mozzarella",
+      "parmesano",
+      "cheddar",
+      "requeson",
+    ],
     prefixes: ["ques", "cuajad", "mozzarell", "parmesan"],
     priority: 10,
   },
@@ -1102,7 +1319,14 @@ const REGLAS_VISUALES = [
       "maizena",
       "fecula",
     ],
-    prefixes: ["azucar", "condiment", "sazonad", "especi", "bicarbonat", "levadur"],
+    prefixes: [
+      "azucar",
+      "condiment",
+      "sazonad",
+      "especi",
+      "bicarbonat",
+      "levadur",
+    ],
     priority: 9,
   },
   {
@@ -1112,19 +1336,34 @@ const REGLAS_VISUALES = [
     color: "#F59E0B",
     label: "Miel / Mermelada",
     phrases: ["miel de abejas", "mermelada de"],
-    exact: ["miel", "mermelada", "compota", "jalea", "sirope", "jarabe", "maple"],
+    exact: [
+      "miel",
+      "mermelada",
+      "compota",
+      "jalea",
+      "sirope",
+      "jarabe",
+      "maple",
+    ],
     prefixes: ["mermelad", "compot"],
     priority: 10,
   },
 
-  // ==================== CARNES, POLLOS Y PESCADOS ====================
   {
     id: "carne_res_cerdo",
     icon: "fluent-emoji-flat:cut-of-meat",
     emoji: "🥩",
     color: "#DC2626",
     label: "Carne / Embutidos",
-    phrases: ["carne molida", "carne de res", "carne de cerdo", "lomo de", "costilla de", "churrasco", "punta de anca"],
+    phrases: [
+      "carne molida",
+      "carne de res",
+      "carne de cerdo",
+      "lomo de",
+      "costilla de",
+      "churrasco",
+      "punta de anca",
+    ],
     exact: [
       "carne",
       "carnes",
@@ -1154,8 +1393,25 @@ const REGLAS_VISUALES = [
     emoji: "🍗",
     color: "#EA580C",
     label: "Pollo / Aves",
-    phrases: ["pechuga de pollo", "pollo asado", "pollo broaster", "alas de pollo", "alitas bbq", "nuggets de pollo"],
-    exact: ["pollo", "pechuga", "muslo", "pernil", "alitas", "nuggets", "pavo", "gallina", "broaster"],
+    phrases: [
+      "pechuga de pollo",
+      "pollo asado",
+      "pollo broaster",
+      "alas de pollo",
+      "alitas bbq",
+      "nuggets de pollo",
+    ],
+    exact: [
+      "pollo",
+      "pechuga",
+      "muslo",
+      "pernil",
+      "alitas",
+      "nuggets",
+      "pavo",
+      "gallina",
+      "broaster",
+    ],
     prefixes: ["pechug", "nugget", "broaster"],
     priority: 10,
   },
@@ -1177,7 +1433,18 @@ const REGLAS_VISUALES = [
     color: "#0284C7",
     label: "Pescado / Mariscos",
     phrases: ["filete de pescado", "trucha arcoiris", "salmon fresco"],
-    exact: ["pescado", "mojarra", "tilapia", "salmon", "trucha", "bagre", "robalo", "merluza", "mariscos", "ceviche"],
+    exact: [
+      "pescado",
+      "mojarra",
+      "tilapia",
+      "salmon",
+      "trucha",
+      "bagre",
+      "robalo",
+      "merluza",
+      "mariscos",
+      "ceviche",
+    ],
     prefixes: ["pescad", "marisc", "tilapi", "mojarr"],
     priority: 10,
   },
@@ -1192,7 +1459,6 @@ const REGLAS_VISUALES = [
     priority: 11,
   },
 
-  // ==================== FRUTAS Y VERDURAS ====================
   {
     id: "manzana",
     icon: "fluent-emoji-flat:red-apple",
@@ -1243,7 +1509,17 @@ const REGLAS_VISUALES = [
     color: "#E11D48",
     label: "Fresa / Frutos rojos",
     phrases: ["frutos rojos", "fresas con crema"],
-    exact: ["fresa", "fresas", "frutilla", "frambuesa", "arandano", "arandanos", "cereza", "cerezas", "mora"],
+    exact: [
+      "fresa",
+      "fresas",
+      "frutilla",
+      "frambuesa",
+      "arandano",
+      "arandanos",
+      "cereza",
+      "cerezas",
+      "mora",
+    ],
     prefixes: ["frambues", "arandan", "cerez"],
     priority: 9,
   },
@@ -1276,7 +1552,18 @@ const REGLAS_VISUALES = [
     color: "#F59E0B",
     label: "Mango / Fruta tropical",
     phrases: ["mango tommy", "mango biche", "mango maduro"],
-    exact: ["mango", "mangos", "papaya", "melon", "guayaba", "maracuya", "curuba", "pitahaya", "zapote", "feijoa"],
+    exact: [
+      "mango",
+      "mangos",
+      "papaya",
+      "melon",
+      "guayaba",
+      "maracuya",
+      "curuba",
+      "pitahaya",
+      "zapote",
+      "feijoa",
+    ],
     prefixes: ["papay", "guayab", "pitahay"],
     priority: 9,
   },
@@ -1306,7 +1593,12 @@ const REGLAS_VISUALES = [
     emoji: "🍅",
     color: "#EF4444",
     label: "Tomate",
-    phrases: ["tomate chonto", "tomate milano", "tomate cherry", "tomate de arbol"],
+    phrases: [
+      "tomate chonto",
+      "tomate milano",
+      "tomate cherry",
+      "tomate de arbol",
+    ],
     exact: ["tomate", "tomates", "jitomate"],
     prefixes: ["tomat"],
     priority: 9,
@@ -1327,7 +1619,12 @@ const REGLAS_VISUALES = [
     emoji: "🧅",
     color: "#A855F7",
     label: "Cebolla / Ajo",
-    phrases: ["cebolla cabezona", "cebolla larga", "cebolla roja", "cebolla blanca"],
+    phrases: [
+      "cebolla cabezona",
+      "cebolla larga",
+      "cebolla roja",
+      "cebolla blanca",
+    ],
     exact: ["cebolla", "cebollas", "cebollin", "ajo", "ajos", "puerro"],
     prefixes: ["ceboll"],
     priority: 9,
@@ -1361,7 +1658,15 @@ const REGLAS_VISUALES = [
       "albahaca",
       "hortaliza",
     ],
-    prefixes: ["verdur", "vegetal", "lechug", "espinac", "cilantr", "ensalad", "brocol"],
+    prefixes: [
+      "verdur",
+      "vegetal",
+      "lechug",
+      "espinac",
+      "cilantr",
+      "ensalad",
+      "brocol",
+    ],
     priority: 8,
   },
   {
@@ -1376,7 +1681,6 @@ const REGLAS_VISUALES = [
     priority: 9,
   },
 
-  // ==================== ASEO, HOGAR E HIGIENE ====================
   {
     id: "jabon_detergente",
     icon: "fluent-emoji-flat:soap",
@@ -1455,7 +1759,15 @@ const REGLAS_VISUALES = [
       "spray",
       "aerosol",
     ],
-    prefixes: ["desinfect", "blanquead", "ambientad", "antibacter", "insecticid", "desengras", "limpiavidr"],
+    prefixes: [
+      "desinfect",
+      "blanquead",
+      "ambientad",
+      "antibacter",
+      "insecticid",
+      "desengras",
+      "limpiavidr",
+    ],
     priority: 10,
   },
   {
@@ -1504,7 +1816,18 @@ const REGLAS_VISUALES = [
     emoji: "🧹",
     color: "#D97706",
     label: "Escoba / Trapero",
-    exact: ["escoba", "trapero", "trapeador", "recogedor", "balde", "esponja", "brillo", "bombril", "fibra", "guantes"],
+    exact: [
+      "escoba",
+      "trapero",
+      "trapeador",
+      "recogedor",
+      "balde",
+      "esponja",
+      "brillo",
+      "bombril",
+      "fibra",
+      "guantes",
+    ],
     prefixes: ["escob", "traper", "trapead", "recoged", "esponj"],
     priority: 9,
   },
@@ -1514,8 +1837,24 @@ const REGLAS_VISUALES = [
     emoji: "🪥",
     color: "#0EA5E9",
     label: "Cuidado dental",
-    phrases: ["crema dental", "pasta dental", "cepillo dental", "cepillo de dientes", "enjuague bucal", "seda dental", "hilo dental"],
-    exact: ["colgate", "oralb", "fortident", "listerine", "enjuague", "bucal", "dentifrico"],
+    phrases: [
+      "crema dental",
+      "pasta dental",
+      "cepillo dental",
+      "cepillo de dientes",
+      "enjuague bucal",
+      "seda dental",
+      "hilo dental",
+    ],
+    exact: [
+      "colgate",
+      "oralb",
+      "fortident",
+      "listerine",
+      "enjuague",
+      "bucal",
+      "dentifrico",
+    ],
     prefixes: ["colgat", "listerin", "enjuagu", "dentifric"],
     priority: 11,
   },
@@ -1526,12 +1865,19 @@ const REGLAS_VISUALES = [
     color: "#3B82F6",
     label: "Afeitado / Cuchillas",
     phrases: ["maquina de afeitar", "espuma de afeitar", "cuchilla de afeitar"],
-    exact: ["prestobarba", "gillette", "schick", "rastrillo", "cuchilla", "afeitar", "barberia"],
+    exact: [
+      "prestobarba",
+      "gillette",
+      "schick",
+      "rastrillo",
+      "cuchilla",
+      "afeitar",
+      "barberia",
+    ],
     prefixes: ["prestobarb", "gillett", "rastrill", "afeit"],
     priority: 10,
   },
 
-  // ==================== BELLEZA, COSMÉTICOS, SALÓN Y PERFUMERÍA ====================
   {
     id: "maquillaje_labial",
     icon: "fluent-emoji-flat:lipstick",
@@ -1581,7 +1927,15 @@ const REGLAS_VISUALES = [
       "ani",
       "ruby",
     ],
-    prefixes: ["labial", "maquill", "cosmetic", "delinead", "pestan", "iluminad", "micelar"],
+    prefixes: [
+      "labial",
+      "maquill",
+      "cosmetic",
+      "delinead",
+      "pestan",
+      "iluminad",
+      "micelar",
+    ],
     priority: 11,
   },
   {
@@ -1701,7 +2055,16 @@ const REGLAS_VISUALES = [
       "skincare",
       "capilar",
     ],
-    prefixes: ["shamp", "champ", "acondicion", "bloquead", "keratin", "exfoliant", "hidratant", "mascarill"],
+    prefixes: [
+      "shamp",
+      "champ",
+      "acondicion",
+      "bloquead",
+      "keratin",
+      "exfoliant",
+      "hidratant",
+      "mascarill",
+    ],
     priority: 9,
   },
   {
@@ -1710,20 +2073,47 @@ const REGLAS_VISUALES = [
     emoji: "💇",
     color: "#F472B6",
     label: "Cabello / Peluquería",
-    phrases: ["corte de cabello", "plancha de cabello", "secador de cabello", "cepillado de cabello"],
-    exact: ["secador", "plancha", "pinza", "rizador", "cepillado", "peinado", "peluqueria", "salon", "cabello", "pelo", "tijera", "mono", "balaca", "diadema", "scrunchie"],
+    phrases: [
+      "corte de cabello",
+      "plancha de cabello",
+      "secador de cabello",
+      "cepillado de cabello",
+    ],
+    exact: [
+      "secador",
+      "plancha",
+      "pinza",
+      "rizador",
+      "cepillado",
+      "peinado",
+      "peluqueria",
+      "salon",
+      "cabello",
+      "pelo",
+      "tijera",
+      "mono",
+      "balaca",
+      "diadema",
+      "scrunchie",
+    ],
     prefixes: ["peluquer", "cepillad", "peinad"],
     priority: 8,
   },
 
-  // ==================== PAPELERÍA Y OFICINA ====================
   {
     id: "cuadernos_libros",
     icon: "fluent-emoji-flat:notebook",
     emoji: "📓",
     color: "#3B82F6",
     label: "Cuadernos / Papelería",
-    phrases: ["cuaderno cuadriculado", "cuaderno rayado", "hojas de block", "resma de papel", "papel bond", "papel fotografico"],
+    phrases: [
+      "cuaderno cuadriculado",
+      "cuaderno rayado",
+      "hojas de block",
+      "resma de papel",
+      "papel bond",
+      "papel fotografico",
+    ],
     exact: [
       "cuaderno",
       "cuadernos",
@@ -1747,7 +2137,15 @@ const REGLAS_VISUALES = [
       "impresion",
       "fotocopia",
     ],
-    prefixes: ["cuadern", "libret", "papeler", "cartulin", "carpet", "fotocopi", "impresion"],
+    prefixes: [
+      "cuadern",
+      "libret",
+      "papeler",
+      "cartulin",
+      "carpet",
+      "fotocopi",
+      "impresion",
+    ],
     priority: 9,
   },
   {
@@ -1756,7 +2154,13 @@ const REGLAS_VISUALES = [
     emoji: "✏️",
     color: "#F59E0B",
     label: "Lápices / Bolígrafos",
-    phrases: ["caja de colores", "lapiz rojo", "lapiz negro", "marcador permanente", "marcador borrable"],
+    phrases: [
+      "caja de colores",
+      "lapiz rojo",
+      "lapiz negro",
+      "marcador permanente",
+      "marcador borrable",
+    ],
     exact: [
       "lapiz",
       "lapices",
@@ -1782,7 +2186,15 @@ const REGLAS_VISUALES = [
       "faber",
       "pelikan",
     ],
-    prefixes: ["lapicer", "boligraf", "marcad", "resaltad", "sacapunt", "borrad", "crayol"],
+    prefixes: [
+      "lapicer",
+      "boligraf",
+      "marcad",
+      "resaltad",
+      "sacapunt",
+      "borrad",
+      "crayol",
+    ],
     priority: 10,
   },
   {
@@ -1791,20 +2203,47 @@ const REGLAS_VISUALES = [
     emoji: "✂️",
     color: "#6366F1",
     label: "Útiles / Manualidades",
-    phrases: ["cinta pegante", "cinta transparente", "cinta enmascarar", "barra de silicona", "pegante en barra"],
-    exact: ["tijera", "tijeras", "pegante", "colbon", "silicona", "cinta", "regla", "compas", "grapadora", "ganchos", "clips", "plastilina", "tempera", "vinilo", "pincel"],
+    phrases: [
+      "cinta pegante",
+      "cinta transparente",
+      "cinta enmascarar",
+      "barra de silicona",
+      "pegante en barra",
+    ],
+    exact: [
+      "tijera",
+      "tijeras",
+      "pegante",
+      "colbon",
+      "silicona",
+      "cinta",
+      "regla",
+      "compas",
+      "grapadora",
+      "ganchos",
+      "clips",
+      "plastilina",
+      "tempera",
+      "vinilo",
+      "pincel",
+    ],
     prefixes: ["tijer", "pegant", "silicon", "plastilin", "grapador"],
     priority: 9,
   },
 
-  // ==================== FARMACIA Y SALUD ====================
   {
     id: "farmacia_medicamentos",
     icon: "fluent-emoji-flat:pill",
     emoji: "💊",
     color: "#EF4444",
     label: "Farmacia / Salud",
-    phrases: ["dolor de cabeza", "vitamina c", "complejo b", "agua oxigenada", "curitas"],
+    phrases: [
+      "dolor de cabeza",
+      "vitamina c",
+      "complejo b",
+      "agua oxigenada",
+      "curitas",
+    ],
     exact: [
       "pastilla",
       "pastillas",
@@ -1843,18 +2282,34 @@ const REGLAS_VISUALES = [
       "colageno",
       "creatina",
     ],
-    prefixes: ["acetaminof", "ibuprofen", "vitamin", "medicament", "droguer", "farmac", "tapaboc", "preservat", "suplement"],
+    prefixes: [
+      "acetaminof",
+      "ibuprofen",
+      "vitamin",
+      "medicament",
+      "droguer",
+      "farmac",
+      "tapaboc",
+      "preservat",
+      "suplement",
+    ],
     priority: 10,
   },
 
-  // ==================== TECNOLOGÍA Y ELECTRÓNICA ====================
   {
     id: "celulares_accesorios",
     icon: "fluent-emoji-flat:mobile-phone",
     emoji: "📱",
     color: "#6366F1",
     label: "Celulares / Accesorios",
-    phrases: ["vidrio templado", "cable usb", "cable tipo c", "cable iphone", "forro celular", "sim card"],
+    phrases: [
+      "vidrio templado",
+      "cable usb",
+      "cable tipo c",
+      "cable iphone",
+      "forro celular",
+      "sim card",
+    ],
     exact: [
       "celular",
       "telefono",
@@ -1885,7 +2340,18 @@ const REGLAS_VISUALES = [
     emoji: "🎧",
     color: "#8B5CF6",
     label: "Audio / Audífonos",
-    exact: ["audifono", "audifonos", "auricular", "auriculares", "diadema", "airpods", "parlante", "bafle", "microfono", "bluetooth"],
+    exact: [
+      "audifono",
+      "audifonos",
+      "auricular",
+      "auriculares",
+      "diadema",
+      "airpods",
+      "parlante",
+      "bafle",
+      "microfono",
+      "bluetooth",
+    ],
     prefixes: ["audifon", "auricular", "parlant", "microfon"],
     priority: 10,
   },
@@ -1896,7 +2362,16 @@ const REGLAS_VISUALES = [
     color: "#10B981",
     label: "Pilas / Baterías",
     phrases: ["pila aa", "pila aaa", "pila 9v", "pila alcalina"],
-    exact: ["pila", "pilas", "bateria", "baterias", "duracell", "energizer", "varta", "eveready"],
+    exact: [
+      "pila",
+      "pilas",
+      "bateria",
+      "baterias",
+      "duracell",
+      "energizer",
+      "varta",
+      "eveready",
+    ],
     prefixes: ["bateri", "duracell", "energiz"],
     priority: 10,
   },
@@ -1906,13 +2381,28 @@ const REGLAS_VISUALES = [
     emoji: "💡",
     color: "#EAB308",
     label: "Iluminación / Bombillos",
-    phrases: ["bombillo led", "foco led", "extension electrica", "toma corriente"],
-    exact: ["bombillo", "bombillos", "foco", "led", "lampara", "linterna", "extension", "enchufe", "interruptor", "tomacorriente"],
+    phrases: [
+      "bombillo led",
+      "foco led",
+      "extension electrica",
+      "toma corriente",
+    ],
+    exact: [
+      "bombillo",
+      "bombillos",
+      "foco",
+      "led",
+      "lampara",
+      "linterna",
+      "extension",
+      "enchufe",
+      "interruptor",
+      "tomacorriente",
+    ],
     prefixes: ["bombill", "lampar", "lintern", "tomacorr"],
     priority: 10,
   },
 
-  // ==================== ROPA, CALZADO Y ACCESORIOS ====================
   {
     id: "ropa",
     icon: "fluent-emoji-flat:t-shirt",
@@ -1947,7 +2437,15 @@ const REGLAS_VISUALES = [
       "cinturon",
       "correa",
     ],
-    prefixes: ["camiset", "chaquet", "sudader", "pantalo", "vestid", "calcetin", "cinturon"],
+    prefixes: [
+      "camiset",
+      "chaquet",
+      "sudader",
+      "pantalo",
+      "vestid",
+      "calcetin",
+      "cinturon",
+    ],
     priority: 9,
   },
   {
@@ -1956,7 +2454,20 @@ const REGLAS_VISUALES = [
     emoji: "👟",
     color: "#F97316",
     label: "Calzado",
-    exact: ["zapato", "zapatos", "tenis", "zapatilla", "zapatillas", "sandalia", "chancla", "bota", "botas", "calzado", "tacon", "mocasin"],
+    exact: [
+      "zapato",
+      "zapatos",
+      "tenis",
+      "zapatilla",
+      "zapatillas",
+      "sandalia",
+      "chancla",
+      "bota",
+      "botas",
+      "calzado",
+      "tacon",
+      "mocasin",
+    ],
     prefixes: ["zapat", "sandali", "calzad", "chancl"],
     priority: 10,
   },
@@ -1966,12 +2477,30 @@ const REGLAS_VISUALES = [
     emoji: "👜",
     color: "#EC4899",
     label: "Bolsos / Accesorios",
-    exact: ["bolso", "cartera", "billetera", "morral", "maleta", "mochila", "lonchera", "gafas", "lentes", "reloj", "collar", "pulsera", "arete", "aretes", "anillo", "cadena", "joyeria", "bisuteria"],
+    exact: [
+      "bolso",
+      "cartera",
+      "billetera",
+      "morral",
+      "maleta",
+      "mochila",
+      "lonchera",
+      "gafas",
+      "lentes",
+      "reloj",
+      "collar",
+      "pulsera",
+      "arete",
+      "aretes",
+      "anillo",
+      "cadena",
+      "joyeria",
+      "bisuteria",
+    ],
     prefixes: ["billeter", "carter", "mochil", "pulser", "joyer", "bisuter"],
     priority: 9,
   },
 
-  // ==================== FERRETERÍA ====================
   {
     id: "ferreteria",
     icon: "fluent-emoji-flat:wrench",
@@ -2006,18 +2535,31 @@ const REGLAS_VISUALES = [
       "cemento",
       "estuco",
     ],
-    prefixes: ["ferreter", "herramient", "destornill", "martill", "tornill", "candad", "pintur"],
+    prefixes: [
+      "ferreter",
+      "herramient",
+      "destornill",
+      "martill",
+      "tornill",
+      "candad",
+      "pintur",
+    ],
     priority: 9,
   },
 
-  // ==================== MASCOTAS ====================
   {
     id: "mascotas",
     icon: "fluent-emoji-flat:paw-prints",
     emoji: "🐾",
     color: "#F59E0B",
     label: "Mascotas",
-    phrases: ["comida para perro", "comida para gato", "arena para gato", "cuido perro", "cuido gato"],
+    phrases: [
+      "comida para perro",
+      "comida para gato",
+      "arena para gato",
+      "cuido perro",
+      "cuido gato",
+    ],
     exact: [
       "mascota",
       "mascotas",
@@ -2037,18 +2579,41 @@ const REGLAS_VISUALES = [
       "correa",
       "arena",
     ],
-    prefixes: ["mascot", "concentrad", "croquet", "mirring", "pedigre", "whiska"],
+    prefixes: [
+      "mascot",
+      "concentrad",
+      "croquet",
+      "mirring",
+      "pedigre",
+      "whiska",
+    ],
     priority: 10,
   },
 
-  // ==================== CIGARRILLOS, FÓSFOROS, REGALOS Y FIESTA ====================
   {
     id: "cigarrillos_encendedor",
     icon: "fluent-emoji-flat:cigarette",
     emoji: "🚬",
     color: "#71717A",
     label: "Cigarrillos / Tabaco",
-    exact: ["cigarrillo", "cigarrillos", "cigarro", "marlboro", "mustang", "lucky", "rothmans", "chesterfield", "kent", "pielroja", "vaper", "vape", "tabaco", "encendedor", "candela", "fosforos"],
+    exact: [
+      "cigarrillo",
+      "cigarrillos",
+      "cigarro",
+      "marlboro",
+      "mustang",
+      "lucky",
+      "rothmans",
+      "chesterfield",
+      "kent",
+      "pielroja",
+      "vaper",
+      "vape",
+      "tabaco",
+      "encendedor",
+      "candela",
+      "fosforos",
+    ],
     prefixes: ["cigarr", "encended", "fosfor", "marlbor"],
     priority: 10,
   },
@@ -2059,7 +2624,26 @@ const REGLAS_VISUALES = [
     color: "#EC4899",
     label: "Regalos / Fiesta",
     phrases: ["bolsa de regalo", "papel regalo", "vela de cumpleanos"],
-    exact: ["regalo", "regalos", "detalle", "sorpresa", "globo", "globos", "bomba", "fiesta", "pinata", "velon", "vela", "velas", "tarjeta", "peluche", "juguete", "flores", "ramo", "rosa"],
+    exact: [
+      "regalo",
+      "regalos",
+      "detalle",
+      "sorpresa",
+      "globo",
+      "globos",
+      "bomba",
+      "fiesta",
+      "pinata",
+      "velon",
+      "vela",
+      "velas",
+      "tarjeta",
+      "peluche",
+      "juguete",
+      "flores",
+      "ramo",
+      "rosa",
+    ],
     prefixes: ["regal", "peluch", "juguet", "pinat", "cumplean"],
     priority: 8,
   },
@@ -2080,14 +2664,33 @@ const REGLAS_VISUALES = [
     emoji: "🛍️",
     color: "#10B981",
     label: "Bolsas / Desechables",
-    phrases: ["bolsa plastica", "bolsa ecologica", "bolsa basura", "vaso desechable", "plato desechable", "cuchara desechable"],
-    exact: ["bolsa", "bolsas", "desechable", "desechables", "icopor", "portacomida", "pitillo", "pitillos", "cubiertos", "vasos", "platos", "servilletero"],
+    phrases: [
+      "bolsa plastica",
+      "bolsa ecologica",
+      "bolsa basura",
+      "vaso desechable",
+      "plato desechable",
+      "cuchara desechable",
+    ],
+    exact: [
+      "bolsa",
+      "bolsas",
+      "desechable",
+      "desechables",
+      "icopor",
+      "portacomida",
+      "pitillo",
+      "pitillos",
+      "cubiertos",
+      "vasos",
+      "platos",
+      "servilletero",
+    ],
     prefixes: ["desechabl", "portacomid", "pitill"],
     priority: 7,
   },
 ];
 
-// Patrones de volumen/empaque líquido (ej: "350ml", "1.5l", "500 ml", "2 litros", "pet")
 const REGEX_VOLUMEN_LIQUIDO =
   /\b\d+(?:[.,]\d+)?\s*(?:ml|cc|lt|lts|litro|litros|oz)\b|\b(?:1\.5|2\.0|2\.5|3\.0|1|2|3)\s*l\b/i;
 
@@ -2151,10 +2754,6 @@ function puntuarTextoContraRegla(textoNorm, tokensObj, regla) {
 const cacheProductos = new Map();
 const cacheCategorias = new Map();
 
-/**
- * Clasifica un producto por su nombre y el nombre de su categoría para devolver
- * el ícono ilustrado, emoji de respaldo y color semántico más apropiado.
- */
 export function clasificarVisualProducto(nombre = "", categoriaNombre = "") {
   const cacheKey = `${nombre}__${categoriaNombre}`;
   if (cacheProductos.has(cacheKey)) {
@@ -2170,13 +2769,15 @@ export function clasificarVisualProducto(nombre = "", categoriaNombre = "") {
   let mejorScore = 0;
 
   for (const regla of REGLAS_VISUALES) {
-    const scoreNombre = puntuarTextoContraRegla(nombreNorm, tokensNombre, regla);
+    const scoreNombre = puntuarTextoContraRegla(
+      nombreNorm,
+      tokensNombre,
+      regla,
+    );
     const scoreCat = catNorm
       ? puntuarTextoContraRegla(catNorm, tokensCat, regla) * 0.38
       : 0;
 
-    // El nombre del producto siempre pesa mucho más que el de la categoría,
-    // pero la categoría ayuda a desambiguar marcas o códigos poco descriptivos.
     const total =
       scoreNombre > 0
         ? scoreNombre + scoreCat * 0.25 + (regla.priority || 0)
@@ -2190,8 +2791,6 @@ export function clasificarVisualProducto(nombre = "", categoriaNombre = "") {
     }
   }
 
-  // Si no hubo match fuerte por nombre, pero trae volumen líquido (ml, lt, L, cc, oz)
-  // o señales de embotellado, usar ícono de botella automáticamente.
   let resultado;
   if (mejorRegla && mejorScore >= 40) {
     resultado = {
@@ -2230,10 +2829,10 @@ export function clasificarVisualProducto(nombre = "", categoriaNombre = "") {
   return resultado;
 }
 
-/**
- * Clasifica una categoría cuando no tiene imagen personalizada subida.
- */
-export function clasificarVisualCategoria(nombreCategoria = "", colorPersonalizado = "") {
+export function clasificarVisualCategoria(
+  nombreCategoria = "",
+  colorPersonalizado = "",
+) {
   const cacheKey = `${nombreCategoria}__${colorPersonalizado}`;
   if (cacheCategorias.has(cacheKey)) {
     return cacheCategorias.get(cacheKey);

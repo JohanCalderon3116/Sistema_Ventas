@@ -175,7 +175,6 @@ const SucursalTitle = styled.h3`
   font-weight: bold;
   position: relative;
   top: 10px;
-  /* Evitar desbordes */
   word-wrap: break-word;
   word-break: break-word;
   overflow-wrap: break-word;

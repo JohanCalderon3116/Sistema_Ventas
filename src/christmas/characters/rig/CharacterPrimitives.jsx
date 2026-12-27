@@ -2,13 +2,6 @@ import { motion } from "framer-motion";
 import styled from "styled-components";
 import { RIG_PALETTE, SPRING_BOUNCY, SPRING_SNAPPY } from "./motionPhysics";
 
-/**
- * Duolingo-style oversized pill eyes with animated pupils, specular glints,
- * real blinking eyelids, and expression presets ("normal", "happy", "wide",
- * "sleepy", "dizzy", "wink").
- *
- * Rendered centered around (0, 0) so parent head bone transforms move them cleanly.
- */
 export function DuolingoEyes({
   spacing = 15,
   eyeWidth = 12,
@@ -25,7 +18,6 @@ export function DuolingoEyes({
   const ry = eyeHeight / 2;
 
   if (mood === "happy") {
-    // Cheerful curved smiling eyes (classic Duolingo joy)
     return (
       <g>
         <path
@@ -69,9 +61,18 @@ export function DuolingoEyes({
 
   if (mood === "dizzy") {
     return (
-      <g stroke={RIG_PALETTE.pupilDark} strokeWidth="2.5" strokeLinecap="round" fill="none">
-        <path d={`M${leftX - 4} -4 L${leftX + 4} 4 M${leftX + 4} -4 L${leftX - 4} 4`} />
-        <path d={`M${rightX - 4} -4 L${rightX + 4} 4 M${rightX + 4} -4 L${rightX - 4} 4`} />
+      <g
+        stroke={RIG_PALETTE.pupilDark}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        fill="none"
+      >
+        <path
+          d={`M${leftX - 4} -4 L${leftX + 4} 4 M${leftX + 4} -4 L${leftX - 4} 4`}
+        />
+        <path
+          d={`M${rightX - 4} -4 L${rightX + 4} 4 M${rightX + 4} -4 L${rightX - 4} 4`}
+        />
       </g>
     );
   }
@@ -99,7 +100,6 @@ export function DuolingoEyes({
           animate={{ scaleX: eyeScaleX, scaleY: eyeScaleY }}
           transition={{ duration: isBlinking ? 0.07 : 0.14, ease: "easeOut" }}
         >
-          {/* Crisp Pill Eye White */}
           <rect
             x={-rx}
             y={-ry}
@@ -110,12 +110,17 @@ export function DuolingoEyes({
             stroke={RIG_PALETTE.eyeStroke}
             strokeWidth="0.9"
           />
-          {/* Animated Pupil + Crisp Catchlight */}
+
           <motion.g
             animate={{ x: gaze.x, y: gaze.y, scale: pScale }}
             transition={SPRING_SNAPPY}
           >
-            <circle cx={0} cy={0.8} r={pupilRadius} fill={RIG_PALETTE.pupilDark} />
+            <circle
+              cx={0}
+              cy={0.8}
+              r={pupilRadius}
+              fill={RIG_PALETTE.pupilDark}
+            />
             <circle
               cx={pupilRadius * 0.36}
               cy={-pupilRadius * 0.35}
@@ -123,7 +128,7 @@ export function DuolingoEyes({
               fill="#FFFFFF"
             />
           </motion.g>
-          {/* Subtle upper eyelid accent when blinking */}
+
           {isBlinking && (
             <rect
               x={-rx - 0.5}
@@ -147,10 +152,6 @@ export function DuolingoEyes({
   );
 }
 
-/**
- * Floating expressive eyebrows with smooth spring poses:
- * "neutral", "raised", "happy", "focused", "worried", "talking"
- */
 export function ExpressiveBrows({
   spacing = 16,
   y = -11,
@@ -209,11 +210,6 @@ export function ExpressiveBrows({
   );
 }
 
-/**
- * Duolingo-style modular viseme mouth.
- * Supports lip-sync visemes ("rest", "ah", "oh", "ee", "mbp", "fv")
- * plus expressive emotion shapes ("smile", "bigSmile", "surprised", "sleepy", "determined").
- */
 export function VisemeMouth({
   viseme = "smile",
   y = 12,
@@ -229,20 +225,32 @@ export function VisemeMouth({
               d="M-8.5 -3.5 Q0 -5 8.5 -3.5 Q9 7 0 7.5 Q-9 7 -8.5 -3.5 Z"
               fill={inkColor}
             />
-            {/* Upper teeth highlight */}
+
             <path
               d="M-5.8 -3.2 Q0 -4.2 5.8 -3.2 L5.2 -0.8 Q0 -1.2 -5.2 -0.8 Z"
               fill="#FFFFFF"
             />
-            {/* Warm coral tongue */}
-            <ellipse cx="0" cy="4.4" rx="4.4" ry="2.2" fill={RIG_PALETTE.tongueCoral} />
+
+            <ellipse
+              cx="0"
+              cy="4.4"
+              rx="4.4"
+              ry="2.2"
+              fill={RIG_PALETTE.tongueCoral}
+            />
           </g>
         );
       case "oh":
         return (
           <g>
             <ellipse cx="0" cy="1.2" rx="4.8" ry="5.6" fill={inkColor} />
-            <ellipse cx="0" cy="4.2" rx="2.6" ry="1.6" fill={RIG_PALETTE.tongueCoral} />
+            <ellipse
+              cx="0"
+              cy="4.2"
+              rx="2.6"
+              ry="1.6"
+              fill={RIG_PALETTE.tongueCoral}
+            />
           </g>
         );
       case "ee":
@@ -275,14 +283,27 @@ export function VisemeMouth({
               d="M-7.2 -1.4 Q0 -2 7.2 -1.4 Q6.4 3.2 0 3.4 Q-6.4 3.2 -7.2 -1.4 Z"
               fill={inkColor}
             />
-            <rect x="-4.8" y="-1.5" width="9.6" height="2.2" rx="1" fill="#FFFFFF" />
+            <rect
+              x="-4.8"
+              y="-1.5"
+              width="9.6"
+              height="2.2"
+              rx="1"
+              fill="#FFFFFF"
+            />
           </g>
         );
       case "surprised":
         return (
           <g>
             <ellipse cx="0" cy="1.8" rx="5.5" ry="6.6" fill={inkColor} />
-            <ellipse cx="0" cy="5.0" rx="3.0" ry="1.8" fill={RIG_PALETTE.tongueCoral} />
+            <ellipse
+              cx="0"
+              cy="5.0"
+              rx="3.0"
+              ry="1.8"
+              fill={RIG_PALETTE.tongueCoral}
+            />
           </g>
         );
       case "bigSmile":
@@ -296,12 +317,25 @@ export function VisemeMouth({
               d="M-7 -1.9 Q0 -2.6 7 -1.9 L6.4 0.5 Q0 0.8 -6.4 0.5 Z"
               fill="#FFFFFF"
             />
-            <ellipse cx="0" cy="4.8" rx="4.4" ry="2.1" fill={RIG_PALETTE.tongueCoral} />
+            <ellipse
+              cx="0"
+              cy="4.8"
+              rx="4.4"
+              ry="2.1"
+              fill={RIG_PALETTE.tongueCoral}
+            />
           </g>
         );
       case "sleepy":
         return (
-          <ellipse cx="0" cy="1.5" rx="3.4" ry="2.6" fill={inkColor} opacity="0.88" />
+          <ellipse
+            cx="0"
+            cy="1.5"
+            rx="3.4"
+            ry="2.6"
+            fill={inkColor}
+            opacity="0.88"
+          />
         );
       case "determined":
         return (
@@ -342,10 +376,6 @@ export function VisemeMouth({
   );
 }
 
-/**
- * Dynamic grounded contact shadow that scales inversely with vertical hop height
- * so characters feel weighted and physically present.
- */
 export function GroundShadow({
   cx = 90,
   cy = 186,
@@ -369,9 +399,6 @@ export function GroundShadow({
   );
 }
 
-/**
- * Purely decorative animated speech bubble (zero sound, zero functional alerts).
- */
 export function DecorativeSpeechBubble({
   text,
   visible = true,
@@ -434,7 +461,11 @@ const BubbleMotion = styled(motion.div)`
     position: absolute;
     bottom: -6px;
     left: ${({ $align }) =>
-      $align === "left" ? "24px" : $align === "right" ? "calc(100% - 30px)" : "50%"};
+      $align === "left"
+        ? "24px"
+        : $align === "right"
+          ? "calc(100% - 30px)"
+          : "50%"};
     transform: translateX(-50%) rotate(45deg);
     width: 10px;
     height: 10px;

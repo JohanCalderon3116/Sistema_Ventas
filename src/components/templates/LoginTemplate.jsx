@@ -310,8 +310,7 @@ const Container = styled.div`
     margin: 20px;
     padding: 32px 28px;
     border-radius: 20px;
-    background: ${({ theme }) =>
-      isDarkTheme(theme) ? "#0D0D0D" : "#F7F7F8"};
+    background: ${({ theme }) => (isDarkTheme(theme) ? "#0D0D0D" : "#F7F7F8")};
     border: 1px solid
       ${({ theme }) =>
         isDarkTheme(theme)

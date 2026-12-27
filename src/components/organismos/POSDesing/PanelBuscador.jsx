@@ -8,9 +8,18 @@ export const PanelBuscador = ({
   displayField,
   data,
   selector,
+  renderBadge,
 }) => {
   return (
-    <Container>
+    <Container
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          e.nativeEvent?.stopPropagation?.();
+        }
+      }}
+    >
       <div className="subcontent">
         <Icon
           className="icono"
@@ -22,16 +31,20 @@ export const PanelBuscador = ({
         <Buscador setBuscador={setBuscador}></Buscador>
         <div className="lista-items">
           {data?.map((item, index) => {
+            const badge = renderBadge ? renderBadge(item) : null;
             return (
               <Item
                 onClick={() => {
                   selector(item);
                   setStateBuscador();
                 }}
-                key={index}
+                key={item?.id ?? index}
               >
-                <span>👨🏻‍💼</span>
-                <span className="nombre">{item[displayField]}</span>
+                <div className="item-left">
+                  <span>👨🏻‍💼</span>
+                  <span className="nombre">{item[displayField]}</span>
+                </div>
+                {badge && <AnticipoBadge>{badge}</AnticipoBadge>}
               </Item>
             );
           })}
@@ -84,6 +97,7 @@ const Item = styled.div`
   padding: 10px 12px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   background-color: ${({ theme }) =>
     theme.body === "#fff"
@@ -95,6 +109,13 @@ const Item = styled.div`
         ? "rgba(0, 0, 0, 0.05)"
         : "rgba(255, 255, 255, 0.08)"};
   transition: all 0.2s ease;
+
+  .item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
 
   .nombre {
     font-weight: 500;
@@ -109,4 +130,15 @@ const Item = styled.div`
     cursor: pointer;
     transform: translateY(-1px);
   }
+`;
+
+const AnticipoBadge = styled.span`
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: rgba(124, 58, 237, 0.14);
+  color: #7c3aed;
+  border: 1px solid rgba(124, 58, 237, 0.35);
 `;

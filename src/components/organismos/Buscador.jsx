@@ -1,7 +1,7 @@
 import styled from "styled-components";
 import { v } from "../../styles/variables";
 
-export const Buscador = ({ setBuscador }) => {
+export const Buscador = ({ setBuscador, value, placeholder = "Buscar..." }) => {
   function buscar(e) {
     setBuscador(e.target.value);
   }
@@ -9,7 +9,11 @@ export const Buscador = ({ setBuscador }) => {
     <Container>
       <section className="content">
         <v.iconoBuscar className="icono"></v.iconoBuscar>
-        <input placeholder="Buscar..." onChange={buscar}></input>
+        <input
+          placeholder={placeholder}
+          onChange={buscar}
+          {...(value !== undefined ? { value } : {})}
+        ></input>
       </section>
     </Container>
   );
@@ -24,7 +28,9 @@ const Container = styled.div`
   background: ${({ theme }) => theme.bgcards};
   color: ${({ theme }) => theme.colorSubtitle};
   border: 1px solid ${({ theme }) => theme.color2};
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 
   &:focus-within {
     border-color: ${({ theme }) => theme.text};

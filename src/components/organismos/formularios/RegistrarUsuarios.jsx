@@ -18,6 +18,7 @@ import {
   useMostrarCajaPorSucursalQueryStack,
   useMostrarSucursalesXEmpresaStack,
 } from "../../../tanstack/SucursalesStack";
+
 export function RegistrarUsuarios({ accion, dataSelect, onClose }) {
   const { cajaSelelctItem, setCajaSelelctItem } = useCajasStore();
   const { sucursalesItemSelect, selectSucursal } = useSucursalesStore();
@@ -68,141 +69,143 @@ export function RegistrarUsuarios({ accion, dataSelect, onClose }) {
           topClearance={48}
         >
           <Form onSubmit={handleSubmit(manejadorInsertar)}>
-          <Header>
-            <Title>
-              {accion == "Editar" ? "Editar Usuarios" : "Registrar Usuario"}
-            </Title>
-            <BtnClose funcion={onClose}></BtnClose>
-          </Header>
-          <section className="main">
-            <section className="area1">
-              <article>
-                <InputText
-                  icono={<Icon icon="lucide:user-plus" height="24"></Icon>}
-                >
-                  <input
-                    className="form__field"
-                    defaultValue={accion === "Editar" ? dataSelect?.email : ""}
-                    type="email"
-                    placeholder="Correo"
-                    disabled={accion === "Editar"}
-                    {...register("email", {
-                      required: true,
-                    })}
-                  />
-                  <label className="form__label">Correo</label>
-                  {errors.email?.type === "required" && <p>Campo requerido</p>}
-                </InputText>
-              </article>
-              <article>
-                <InputText
-                  icono={
-                    <Icon icon="lucide:key-round" height="24"></Icon>
-                  }
-                >
-                  <input
-                    className="form__field"
-                    defaultValue=""
-                    type="password"
-                    placeholder="Contraseña"
-                    disabled={accion === "Editar"}
-                    {...register("pass", {
-                      required: accion === "Editar" ? false : true,
-                    })}
-                  />
-                  <label className="form__label">Contraseña</label>
-                  {errors.pass?.type === "required" && <p>Campo requerido</p>}
-                </InputText>
-              </article>
-              <article>
-                <InputText
-                  icono={
-                    <Icon icon="lucide:user" height="24"></Icon>
-                  }
-                >
-                  <input
-                    className="form__field"
-                    defaultValue={
-                      accion === "Editar" ? dataSelect?.usuario : ""
-                    }
-                    type="text"
-                    placeholder="Nombres"
-                    {...register("nombres", {
-                      required: true,
-                    })}
-                  />
-                  <label className="form__label">Nombres</label>
-                  {errors.nombres?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<Icon icon="lucide:id-card" height="24"></Icon>}>
-                  <input
-                    className="form__field"
-                    defaultValue={
-                      accion === "Editar" ? dataSelect?.nro_doc : ""
-                    }
-                    type="number"
-                    placeholder="C.C"
-                    {...register("nro_doc", {
-                      required: true,
-                    })}
-                  />
-                  <label className="form__label">C.C</label>
-                  {errors.nombres?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <article>
-                <InputText
-                  icono={<Icon icon="lucide:phone" height="24"></Icon>}
-                >
-                  <input
-                    className="form__field"
-                    defaultValue={
-                      accion === "Editar" ? dataSelect?.telefono : ""
-                    }
-                    type="number"
-                    placeholder="telefono"
-                    {...register("telefono", {
-                      required: true,
-                    })}
-                  />
-                  <label className="form__label">Telefono</label>
-                  {errors.telefono?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <span>Asignación de caja</span>
-              <article className="contentasignacion">
-                <span>Sucursal: </span>
-                <SelectList
-                  onSelect={selectSucursal}
-                  itemSelect={sucursalesItemSelect}
-                  displayField="nombre"
-                  data={dataSucursales}
-                ></SelectList>
-              </article>
-              <article className="contentasignacion">
-                <span>Caja: </span>
-                <SelectList
-                  onSelect={setCajaSelelctItem}
-                  itemSelect={cajaSelelctItem}
-                  displayField="descripcion"
-                  data={dataCaja}
-                ></SelectList>
-              </article>
-              <Btn1 titulo="Guardar" color="#fff" bgcolor="#18181B"></Btn1>
+            <Header>
+              <Title>
+                {accion == "Editar" ? "Editar Usuarios" : "Registrar Usuario"}
+              </Title>
+              <BtnClose funcion={onClose}></BtnClose>
+            </Header>
+            <section className="main">
+              <section className="area1">
+                <article>
+                  <InputText
+                    icono={<Icon icon="lucide:user-plus" height="24"></Icon>}
+                  >
+                    <input
+                      className="form__field"
+                      defaultValue={
+                        accion === "Editar" ? dataSelect?.email : ""
+                      }
+                      type="email"
+                      placeholder="Correo"
+                      disabled={accion === "Editar"}
+                      {...register("email", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">Correo</label>
+                    {errors.email?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText
+                    icono={<Icon icon="lucide:key-round" height="24"></Icon>}
+                  >
+                    <input
+                      className="form__field"
+                      defaultValue=""
+                      type="password"
+                      placeholder="Contraseña"
+                      disabled={accion === "Editar"}
+                      {...register("pass", {
+                        required: accion === "Editar" ? false : true,
+                      })}
+                    />
+                    <label className="form__label">Contraseña</label>
+                    {errors.pass?.type === "required" && <p>Campo requerido</p>}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText
+                    icono={<Icon icon="lucide:user" height="24"></Icon>}
+                  >
+                    <input
+                      className="form__field"
+                      defaultValue={
+                        accion === "Editar" ? dataSelect?.usuario : ""
+                      }
+                      type="text"
+                      placeholder="Nombres"
+                      {...register("nombres", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">Nombres</label>
+                    {errors.nombres?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText
+                    icono={<Icon icon="lucide:id-card" height="24"></Icon>}
+                  >
+                    <input
+                      className="form__field"
+                      defaultValue={
+                        accion === "Editar" ? dataSelect?.nro_doc : ""
+                      }
+                      type="number"
+                      placeholder="C.C"
+                      {...register("nro_doc", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">C.C</label>
+                    {errors.nombres?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText
+                    icono={<Icon icon="lucide:phone" height="24"></Icon>}
+                  >
+                    <input
+                      className="form__field"
+                      defaultValue={
+                        accion === "Editar" ? dataSelect?.telefono : ""
+                      }
+                      type="number"
+                      placeholder="telefono"
+                      {...register("telefono", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">Telefono</label>
+                    {errors.telefono?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <span>Asignación de caja</span>
+                <article className="contentasignacion">
+                  <span>Sucursal: </span>
+                  <SelectList
+                    onSelect={selectSucursal}
+                    itemSelect={sucursalesItemSelect}
+                    displayField="nombre"
+                    data={dataSucursales}
+                  ></SelectList>
+                </article>
+                <article className="contentasignacion">
+                  <span>Caja: </span>
+                  <SelectList
+                    onSelect={setCajaSelelctItem}
+                    itemSelect={cajaSelelctItem}
+                    displayField="descripcion"
+                    data={dataCaja}
+                  ></SelectList>
+                </article>
+                <Btn1 titulo="Guardar" color="#fff" bgcolor="#18181B"></Btn1>
+              </section>
+              <section className="area2">
+                <PermisosUser></PermisosUser>
+              </section>
             </section>
-            <section className="area2">
-              <PermisosUser></PermisosUser>
-            </section>
-          </section>
-        </Form>
+          </Form>
         </ModalChristmasCardShell>
       )}
     </Container>

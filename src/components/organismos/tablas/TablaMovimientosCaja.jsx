@@ -19,7 +19,12 @@ export function TablaMovimientosCaja(props) {
   return <TablaMovimientosCajaContent {...props} />;
 }
 
-function TablaMovimientosCajaContent({ data, onVerVenta, dataempresa }) {
+function TablaMovimientosCajaContent({
+  data,
+  onVerVenta,
+  onVerMovimiento,
+  dataempresa,
+}) {
   const [pagina, setPagina] = useState(1);
   const [columnFilters, setColumnFilters] = useState([]);
 
@@ -36,11 +41,26 @@ function TablaMovimientosCajaContent({ data, onVerVenta, dataempresa }) {
     {
       accessorKey: "tipo_movimiento",
       header: "Tipo",
-      cell: (info) => (
-        <div data-title="Tipo" className="ContentCell">
-          <span className={`badge ${info.getValue()}`}>{info.getValue()}</span>
-        </div>
-      ),
+      cell: (info) => {
+        const raw = String(info.getValue() || "")
+          .trim()
+          .toLowerCase();
+        const etiquetas = {
+          venta: "Venta",
+          ingreso: "Ingreso",
+          salida: "Salida",
+          apertura: "Apertura",
+          anticipo: "Anticipo",
+          devolucion_anticipo: "Devolución anticipo",
+        };
+        return (
+          <div data-title="Tipo" className="ContentCell">
+            <span className={`badge ${raw}`}>
+              {etiquetas[raw] || info.getValue()}
+            </span>
+          </div>
+        );
+      },
     },
     {
       accessorKey: "monto",
@@ -102,21 +122,27 @@ function TablaMovimientosCajaContent({ data, onVerVenta, dataempresa }) {
     },
     {
       accessorKey: "acciones",
-      header: "",
+      header: "Ticket",
       enableSorting: false,
       cell: (info) => {
         const row = info.row.original;
+        const tipoNorm = String(row.tipo_movimiento || "")
+          .trim()
+          .toLowerCase();
+        const esVentaConId = tipoNorm === "venta" && Boolean(row.id_venta);
         return (
-          <div data-title="" className="ContentCell">
-            {row.tipo_movimiento === "venta" && row.id_venta ? (
-              <BtnVerVenta
-                type="button"
-                onClick={() => onVerVenta(row.id_venta)}
-                title="Ver venta"
-              >
-                <Icon icon="mdi:receipt-text-outline" width="20" height="20" />
-              </BtnVerVenta>
-            ) : null}
+          <div data-title="Ticket" className="ContentCell">
+            <BtnVerVenta
+              type="button"
+              onClick={() =>
+                esVentaConId
+                  ? onVerVenta?.(row.id_venta)
+                  : onVerMovimiento?.(row)
+              }
+              title={esVentaConId ? "Ver ticket de venta" : "Ver comprobante"}
+            >
+              <Icon icon="mdi:receipt-text-outline" width="20" height="20" />
+            </BtnVerVenta>
           </div>
         );
       },
@@ -225,6 +251,14 @@ const Container = styled.div`
       background-color: rgba(155, 89, 182, 0.15);
       color: #9b59b6;
     }
+    &.anticipo {
+      background-color: rgba(124, 58, 237, 0.15);
+      color: #7c3aed;
+    }
+    &.devolucion_anticipo {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #d97706;
+    }
   }
   .responsive-table {
     width: 100%;
@@ -282,6 +316,8 @@ const Container = styled.div`
       }
       @media (min-width: ${v.bpbart}) {
         display: table-cell;
+        text-align: center;
+        vertical-align: middle;
         padding: 0.5em;
       }
       @media (min-width: ${v.bpmarge}) {
@@ -306,7 +342,7 @@ const Container = styled.div`
         }
       }
       .ContentCell {
-        text-align: center; 
+        text-align: center;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -314,6 +350,7 @@ const Container = styled.div`
         border-bottom: 1px solid rgba(161, 161, 161, 0.32);
         @media (min-width: ${v.bpbart}) {
           justify-content: center;
+          text-align: center;
           border-bottom: none;
         }
       }

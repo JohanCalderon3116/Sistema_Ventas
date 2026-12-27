@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { LandingPagesWelcome } from "../organismos/LandingPages/LandingPagesWelcome";
+
 export const HomeTemplate = () => {
   return (
     <Container>

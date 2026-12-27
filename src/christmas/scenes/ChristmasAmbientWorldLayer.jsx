@@ -15,7 +15,6 @@ import { LivingGiftBox } from "../characters/objects/LivingHolidayObjects";
 import { ColombiaCelebrationScene } from "./ColombiaCelebrationScenes";
 
 const AMBIENT_WORLD_STORIES = [
-  // 1. Flagship SoftCreate Robot hovering across the entire screen!
   {
     id: "ambient_robot_patrol",
     theme: "both",
@@ -25,7 +24,7 @@ const AMBIENT_WORLD_STORIES = [
     actMs: 15000,
     exitMs: 550,
   },
-  // 2. Santa walking all the way across, pausing to drop a gift & greeting!
+
   {
     id: "ambient_santa_delivery",
     theme: "both",
@@ -35,7 +34,7 @@ const AMBIENT_WORLD_STORIES = [
     actMs: 18000,
     exitMs: 600,
   },
-  // 3. Santa's Sleigh & Reindeer gliding all the way across the top sky!
+
   {
     id: "ambient_sleigh_full",
     theme: "both",
@@ -45,7 +44,7 @@ const AMBIENT_WORLD_STORIES = [
     actMs: 18000,
     exitMs: 550,
   },
-  // 4. Workshop Elf trotting all the way across carrying a stacked holiday gift!
+
   {
     id: "ambient_elf_gift_run",
     theme: "both",
@@ -55,7 +54,7 @@ const AMBIENT_WORLD_STORIES = [
     actMs: 15000,
     exitMs: 550,
   },
-  // 5. Winter Penguin skating smoothly across the entire screen!
+
   {
     id: "ambient_penguin_skate",
     theme: "both",
@@ -64,7 +63,7 @@ const AMBIENT_WORLD_STORIES = [
     actMs: 14500,
     exitMs: 550,
   },
-  // 6. Snowman comical carrot-nose sneeze visit in safe lower-right corner!
+
   {
     id: "ambient_snowman_comedy",
     theme: "both",
@@ -74,7 +73,7 @@ const AMBIENT_WORLD_STORIES = [
     actMs: 12000,
     exitMs: 650,
   },
-  // 7. Winter Kids friendly snowball match in safe lower-right corner!
+
   {
     id: "ambient_kids_snowball",
     theme: "both",
@@ -84,7 +83,7 @@ const AMBIENT_WORLD_STORIES = [
     actMs: 12500,
     exitMs: 650,
   },
-  // 8. Active Colombia Holiday Calendar Vignette!
+
   {
     id: "ambient_colombia_cameo",
     theme: "both",
@@ -103,11 +102,6 @@ const AMBIENT_WORLD_STORIES = [
   },
 ];
 
-/**
- * Animated Santa walking ALL THE WAY across the full viewport width,
- * pausing mid-way to drop a sparkling wrapped gift box, waving with a cheerful greeting,
- * and continuing all the way off the right edge.
- */
 function SantaGiftDeliveryWalk({ animate, isDark }) {
   const [beat, setBeat] = useState("walkIn");
 
@@ -128,7 +122,6 @@ function SantaGiftDeliveryWalk({ animate, isDark }) {
 
   return (
     <WalkCorridor>
-      {/* Dropped Sparkling Gift Left Behind When Santa Pauses */}
       <AnimatePresence>
         {(beat === "drop" || beat === "wave" || beat === "walkOut") && (
           <DroppedGiftSlot
@@ -149,7 +142,6 @@ function SantaGiftDeliveryWalk({ animate, isDark }) {
         )}
       </AnimatePresence>
 
-      {/* Articulated Duolingo Santa Walking Across Full Viewport Width */}
       <WalkerTrack
         initial={{ x: "-14vw" }}
         animate={
@@ -189,14 +181,6 @@ function SantaGiftDeliveryWalk({ animate, isDark }) {
   );
 }
 
-/**
- * Full-cast ambient theatrical layer running cleanly across all authenticated
- * SoftCreate POS pages (Home, Dashboard, Configuración, Inventarios, Perfil, CRUDs).
- * - Full-width traversal for SoftCreate Robot, Santa, Sleigh, Elf & Penguin!
- * - Plus playful Snowman, Snowball Kids & Colombian Holiday cameos!
- * - Automatically disabled on /login (own stage) and /pos (strict checkout focus)
- * - Strictly pointer-events: none, hidden on mobile (< 960px), paused in reduced-motion
- */
 export function ChristmasAmbientWorldLayer() {
   const location = useLocation();
   const { isChristmasActive, calendar, shouldAnimate, isDark, phaseId } =
@@ -204,8 +188,7 @@ export function ChristmasAmbientWorldLayer() {
   const seasonYear = calendar?.seasonYear || new Date().getFullYear();
 
   const path = location.pathname.toLowerCase();
-  const isDisabledRoute =
-    path.startsWith("/login") || path.startsWith("/pos");
+  const isDisabledRoute = path.startsWith("/login") || path.startsWith("/pos");
 
   const enabled = isChristmasActive && !isDisabledRoute;
   const stories = useMemo(() => AMBIENT_WORLD_STORIES, []);
@@ -227,7 +210,6 @@ export function ChristmasAmbientWorldLayer() {
       aria-hidden="true"
       data-christmas-ambient-world={activeStoryId || "rest"}
     >
-      {/* 1) Flagship SoftCreate Robot Mascot hovering proudly across the entire screen */}
       <AnimatePresence>
         {activeStoryId === "ambient_robot_patrol" && (
           <LowerBand
@@ -257,7 +239,6 @@ export function ChristmasAmbientWorldLayer() {
         )}
       </AnimatePresence>
 
-      {/* 2) Full-Width Santa Delivering Gifts */}
       <AnimatePresence>
         {activeStoryId === "ambient_santa_delivery" && (
           <LowerBand
@@ -272,7 +253,6 @@ export function ChristmasAmbientWorldLayer() {
         )}
       </AnimatePresence>
 
-      {/* 3) Full-Width Santa's Sleigh & Reindeer Gliding Across Upper Safe Sky */}
       <AnimatePresence>
         {activeStoryId === "ambient_sleigh_full" && (
           <UpperSkyBand
@@ -304,7 +284,6 @@ export function ChristmasAmbientWorldLayer() {
         )}
       </AnimatePresence>
 
-      {/* 4) Full-Width Workshop Elf Carrying Stacked Gift */}
       <AnimatePresence>
         {activeStoryId === "ambient_elf_gift_run" && (
           <LowerBand
@@ -330,7 +309,6 @@ export function ChristmasAmbientWorldLayer() {
         )}
       </AnimatePresence>
 
-      {/* 5) Full-Width Skating Winter Penguin */}
       <AnimatePresence>
         {activeStoryId === "ambient_penguin_skate" && (
           <LowerBand
@@ -356,7 +334,6 @@ export function ChristmasAmbientWorldLayer() {
         )}
       </AnimatePresence>
 
-      {/* 6) Comedic Snowman Nose-Sneeze Visit */}
       <AnimatePresence>
         {activeStoryId === "ambient_snowman_comedy" && (
           <CornerCameo
@@ -380,7 +357,6 @@ export function ChristmasAmbientWorldLayer() {
         )}
       </AnimatePresence>
 
-      {/* 7) Winter Kids Snowball Match */}
       <AnimatePresence>
         {activeStoryId === "ambient_kids_snowball" && (
           <CornerCameoWide
@@ -398,7 +374,6 @@ export function ChristmasAmbientWorldLayer() {
         )}
       </AnimatePresence>
 
-      {/* 8) Special Colombia Calendar Cameo in Safe Lower-Right Corner */}
       <AnimatePresence>
         {activeStoryId === "ambient_colombia_cameo" && (
           <CornerCameo

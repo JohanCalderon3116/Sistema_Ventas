@@ -12,7 +12,6 @@ export const LiveIndicator = () => {
   );
 };
 
-// Animaciones
 const pulse = (theme) => keyframes`
   0% {
     transform: scale(1);
@@ -28,7 +27,6 @@ const pulse = (theme) => keyframes`
   }
 `;
 
-// Estilos
 const Container = styled.div`
   display: flex;
   align-items: center;
@@ -42,7 +40,7 @@ const PulseIconWrapper = styled.div`
   justify-content: center;
   align-items: center;
   font-size: 12px;
-  color: ${({theme} )=>theme.text};
+  color: ${({ theme }) => theme.text};
   animation: ${pulse} 1.5s infinite;
   border-radius: 50px;
 `;
@@ -51,5 +49,4 @@ const Text = styled.span`
   color: ${({ theme }) => theme.text};
   font-weight: bold;
   font-size: 12px;
-
 `;

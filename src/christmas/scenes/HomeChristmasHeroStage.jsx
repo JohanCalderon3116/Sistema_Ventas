@@ -94,15 +94,6 @@ const HOME_CAMEO_STORIES = [
   },
 ];
 
-/**
- * Renovated Home Hero Christmas Portada Stage!
- * Embedded visually beside the Home Hero copy inside MainPosBanner without altering
- * any buttons, routes, session metrics, or functional responsive layout.
- *
- * Protagonist: SoftCreate Robot opening its gift box & equipping its Santa hat,
- * co-starring an Elf decorating a glowing tree + alternating Day (Train/Penguin)
- * and Night (Mini Sleigh/Shooting Star/Velitas) cameos via ChristmasStoryDirector!
- */
 export function HomeChristmasHeroStage() {
   const { isChristmasActive, calendar, shouldAnimate, isDark, phase, phaseId } =
     useChristmas();
@@ -131,10 +122,13 @@ export function HomeChristmasHeroStage() {
       aria-hidden="true"
       data-christmas-home-stage={isDark ? "night" : "day"}
     >
-      {/* Subtle Night Sky Strip (Dark Mode) vs Soft Winter Horizon (Light Mode) */}
       {isDark && (
         <SkyLayer>
-          <svg viewBox="0 0 320 56" width="100%" style={{ height: "auto", display: "block" }}>
+          <svg
+            viewBox="0 0 320 56"
+            width="100%"
+            style={{ height: "auto", display: "block" }}
+          >
             <path
               d="M284 12 A11 11 0 1 0 295 27 A8.5 8.5 0 1 1 284 12 Z"
               fill="#FEF08A"
@@ -182,9 +176,7 @@ export function HomeChristmasHeroStage() {
         </SkyLayer>
       )}
 
-      {/* Main Illustrated Cast Row: SoftCreate Robot + Tree/Elf or Cameo */}
       <CastRow>
-        {/* Star Protagonist: SoftCreate Robot Mascot unboxing Santa Hat */}
         <RobotSlot>
           <SoftCreateRobotCharacter
             state="giftStory"
@@ -194,14 +186,18 @@ export function HomeChristmasHeroStage() {
           />
         </RobotSlot>
 
-        {/* Right Companion Slot driven cleanly by ChristmasStoryDirector & ColombiaCalendar */}
         <CompanionSlot>
           <AnimatePresence mode="wait">
-            {activeStoryId === "home_colombia_phase" || isSpecialColombiaPhase ? (
+            {activeStoryId === "home_colombia_phase" ||
+            isSpecialColombiaPhase ? (
               <CompanionPair
                 key={`home-colombia-${phaseId}`}
                 initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: stage === "exiting" && !isSpecialColombiaPhase ? 0 : 1, y: 0 }}
+                animate={{
+                  opacity:
+                    stage === "exiting" && !isSpecialColombiaPhase ? 0 : 1,
+                  y: 0,
+                }}
                 exit={{ opacity: 0, y: 8 }}
                 transition={{ duration: 0.45 }}
               >
@@ -272,10 +268,9 @@ export function HomeChristmasHeroStage() {
         </CompanionSlot>
       </CastRow>
 
-      {/* Subtle Ground Snow Strip + Animated Train Track in Light Mode */}
       <GroundTrack $isDark={isDark}>
         <AnimatePresence>
-          {(!isDark && activeStoryId === "home_day_train") && (
+          {!isDark && activeStoryId === "home_day_train" && (
             <TrainPass
               key="home-train"
               initial={{ x: -160, opacity: 0 }}
@@ -294,7 +289,10 @@ export function HomeChristmasHeroStage() {
       </GroundTrack>
 
       <StageCaption $isDark={isDark}>
-        <span className="cap-dot" style={{ background: phase?.accent || "#8B5CF6" }} />
+        <span
+          className="cap-dot"
+          style={{ background: phase?.accent || "#8B5CF6" }}
+        />
         <span>
           {phase?.label
             ? `Navidad ${seasonYear} • ${phase.label}`

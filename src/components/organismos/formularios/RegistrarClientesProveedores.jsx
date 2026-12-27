@@ -42,7 +42,7 @@ export function RegistrarClientesProveedores({
     onClose();
     setIsExploding(true);
   }
-  
+
   return (
     <Container>
       {isPending ? (
@@ -59,116 +59,120 @@ export function RegistrarClientesProveedores({
           topClearance={42}
         >
           <div className="sub-contenedor">
-          <div className="headers">
-            <section>
-              <h1>
-                {accion === "Editar"
-                  ? "Editar " + tipo
-                  : "Registrar nuevo " + tipo}
-              </h1>
-            </section>
-            <section>
-              <BtnClose funcion={onClose} />
-            </section>
+            <div className="headers">
+              <section>
+                <h1>
+                  {accion === "Editar"
+                    ? "Editar " + tipo
+                    : "Registrar nuevo " + tipo}
+                </h1>
+              </section>
+              <section>
+                <BtnClose funcion={onClose} />
+              </section>
+            </div>
+            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+              <section className="form-subcontainer">
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.nombres}
+                      type="text"
+                      placeholder="Nombre"
+                      {...register("nombres", { required: true })}
+                    />
+                    <label className="form__label">Nombre</label>
+                    {errors.nombres?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.direccion}
+                      type="text"
+                      placeholder="Dirección"
+                      {...register("direccion", { required: true })}
+                    />
+                    <label className="form__label">Dirección</label>
+                    {errors.direccion?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.telefono}
+                      type="number"
+                      placeholder="Telefono"
+                      {...register("telefono", { required: true })}
+                    />
+                    <label className="form__label">Telefono</label>
+                    {errors.telefono?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.email}
+                      type="email"
+                      placeholder="Email"
+                      {...register("email", { required: true })}
+                    />
+                    <label className="form__label">Email</label>
+                    {errors.email?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.identificador_nacional}
+                      type="number"
+                      placeholder="Identificador_nacional"
+                      {...register("identificador_nacional", {
+                        required: true,
+                      })}
+                    />
+                    <label className="form__label">C.C</label>
+                    {errors.identificador_nacional?.type === "required" && (
+                      <p>Campo requerido</p>
+                    )}
+                  </InputText>
+                </article>
+                <article>
+                  <InputText icono={<v.iconoflechaderecha />}>
+                    <input
+                      className="form__field"
+                      defaultValue={dataSelect.identificador_fiscal}
+                      type="number"
+                      placeholder="Identificador_fiscal"
+                      {...register("identificador_fiscal")}
+                    />
+                    <label className="form__label">
+                      Identificador Empresa (NIT) (Opcional)
+                    </label>
+                  </InputText>
+                </article>
+                <Btn1
+                  icono={<v.iconoguardar />}
+                  titulo="Guardar"
+                  bgcolor="#18181B"
+                  color="#FFFFFF"
+                />
+              </section>
+            </form>
           </div>
-          <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-            <section className="form-subcontainer">
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.nombres}
-                    type="text"
-                    placeholder="Nombre"
-                    {...register("nombres", { required: true })}
-                  />
-                  <label className="form__label">Nombre</label>
-                  {errors.nombres?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.direccion}
-                    type="text"
-                    placeholder="Dirección"
-                    {...register("direccion", { required: true })}
-                  />
-                  <label className="form__label">Dirección</label>
-                  {errors.direccion?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.telefono}
-                    type="number"
-                    placeholder="Telefono"
-                    {...register("telefono", { required: true })}
-                  />
-                  <label className="form__label">Telefono</label>
-                  {errors.telefono?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.email}
-                    type="email"
-                    placeholder="Email"
-                    {...register("email", { required: true })}
-                  />
-                  <label className="form__label">Email</label>
-                  {errors.email?.type === "required" && <p>Campo requerido</p>}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.identificador_nacional}
-                    type="number"
-                    placeholder="Identificador_nacional"
-                    {...register("identificador_nacional", { required: true })}
-                  />
-                  <label className="form__label">C.C</label>
-                  {errors.identificador_nacional?.type === "required" && (
-                    <p>Campo requerido</p>
-                  )}
-                </InputText>
-              </article>
-              <article>
-                <InputText icono={<v.iconoflechaderecha />}>
-                  <input
-                    className="form__field"
-                    defaultValue={dataSelect.identificador_fiscal}
-                    type="number"
-                    placeholder="Identificador_fiscal"
-                    {...register("identificador_fiscal")}
-                  />
-                  <label className="form__label">
-                    Identificador Empresa (NIT) (Opcional)
-                  </label>
-                </InputText>
-              </article>
-              <Btn1
-                icono={<v.iconoguardar />}
-                titulo="Guardar"
-                bgcolor="#18181B"
-                color="#FFFFFF"
-              />
-            </section>
-          </form>
-        </div>
         </ModalChristmasCardShell>
       )}
     </Container>

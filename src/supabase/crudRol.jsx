@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.config";
+
 const tabla = "roles";
 
 export async function MostrarRoles(p) {

@@ -4,12 +4,6 @@ import { ConfigModuleHolidayIcon } from "./ConfigModuleHolidayIcons";
 import { PenguinCharacter } from "../../characters/PenguinCharacter";
 import { ElfCharacter } from "../../characters/ElfCharacter";
 
-/**
- * Calibrated left-side header holiday micro-accent for CRUD / operational routes
- * (Productos, Categorías, Clientes, Proveedores, Métodos de Pago, Usuarios,
- * Créditos, Movimientos de Caja, Serialización).
- * Anchored in the empty left edge of `.area1` (hidden below 768px so mobile stays clean).
- */
 export function PageHeaderHolidayBadge({ moduleKey, label }) {
   const { isChristmasActive, isDark } = useChristmas();
   if (!isChristmasActive) return null;
@@ -22,10 +16,6 @@ export function PageHeaderHolidayBadge({ moduleKey, label }) {
   );
 }
 
-/**
- * Compact centered holiday micro-emblem for centered-header routes
- * (Almacenes, Sucursales/Cajas, Empresa, Impresoras, Ticket).
- */
 export function SectionHolidayEmblem({ moduleKey, size = 66 }) {
   const { isChristmasActive } = useChristmas();
   if (!isChristmasActive) return null;
@@ -37,10 +27,6 @@ export function SectionHolidayEmblem({ moduleKey, size = 66 }) {
   );
 }
 
-/**
- * Friendly holiday companion vignette for SinPermiso and 404 routes so no screen
- * in SoftCreate POS feels left out of the Christmas 2026 edition.
- */
 export function UtilityPageHolidayCompanion({ variant = "restricted" }) {
   const { isChristmasActive, shouldAnimate, isDark } = useChristmas();
   if (!isChristmasActive) return null;
@@ -48,9 +34,19 @@ export function UtilityPageHolidayCompanion({ variant = "restricted" }) {
   return (
     <CompanionWrap aria-hidden="true" data-christmas-utility={variant}>
       {variant === "restricted" ? (
-        <PenguinCharacter state="idle" animate={shouldAnimate} isDark={isDark} size={86} />
+        <PenguinCharacter
+          state="idle"
+          animate={shouldAnimate}
+          isDark={isDark}
+          size={86}
+        />
       ) : (
-        <ElfCharacter state="idle" animate={shouldAnimate} isDark={isDark} size={96} />
+        <ElfCharacter
+          state="idle"
+          animate={shouldAnimate}
+          isDark={isDark}
+          size={96}
+        />
       )}
     </CompanionWrap>
   );

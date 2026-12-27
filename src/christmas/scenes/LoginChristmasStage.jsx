@@ -35,7 +35,6 @@ const LOGIN_CELEBRATION_FLANK_PHASES = new Set([
 ]);
 
 const LOGIN_STORIES = [
-  // FULL-WIDTH SKY SLEIGH FLYBY (BOTH THEMES — flies visibly from -38vw to +112vw ABOVE .card!)
   {
     id: "sky_sleigh_full_pass",
     theme: "both",
@@ -45,7 +44,7 @@ const LOGIN_STORIES = [
     actMs: 18500,
     exitMs: 500,
   },
-  // FULL-WIDTH SOFTCREATE ROBOT HOVER PATROL (BOTH THEMES — flagship mascot crossing the entire screen!)
+
   {
     id: "parade_robot_hover",
     theme: "both",
@@ -55,7 +54,7 @@ const LOGIN_STORIES = [
     actMs: 15500,
     exitMs: 500,
   },
-  // FULL-WIDTH WORKSHOP ELF CARRYING GIFTS ACROSS SCREEN (BOTH THEMES — never distorts Tree or Cocoa!)
+
   {
     id: "parade_elf_walk",
     theme: "both",
@@ -65,7 +64,7 @@ const LOGIN_STORIES = [
     actMs: 15500,
     exitMs: 500,
   },
-  // FULL-WIDTH WINTER PENGUIN SKATING ACROSS SCREEN (BOTH THEMES)
+
   {
     id: "parade_penguin_skate",
     theme: "both",
@@ -74,7 +73,7 @@ const LOGIN_STORIES = [
     actMs: 14500,
     exitMs: 500,
   },
-  // COMEDIC SNOWMAN NOSE-SNEEZE STORY (BOTH THEMES)
+
   {
     id: "snowman_comedy",
     theme: "both",
@@ -84,7 +83,7 @@ const LOGIN_STORIES = [
     actMs: 12800,
     exitMs: 650,
   },
-  // DAYLIGHT SNOWBALL FIGHT DUO (LIGHT MODE)
+
   {
     id: "day_snowball_fight",
     theme: "light",
@@ -94,7 +93,7 @@ const LOGIN_STORIES = [
     actMs: 13200,
     exitMs: 700,
   },
-  // NIGHT SKY SHOOTING STAR & FIREWORKS (DARK MODE)
+
   {
     id: "night_sky_magic",
     theme: "dark",
@@ -106,13 +105,6 @@ const LOGIN_STORIES = [
   },
 ];
 
-/**
- * Sky, Full-Width Parade Lanes, and single ChristmasStoryDirector controller for Login.
- * - Luxury architectural fairy string lights along top edge
- * - UNOBSTRUCTED full-viewport Santa Sleigh flyby (-38vw -> +112vw) flying cleanly across the top sky!
- * - Full-viewport lower parade corridor for SoftCreate Robot, Workshop Elf & Skating Penguin!
- * - Zero interference with .card, buttons, or inputs (100% pointer-events: none)
- */
 export function LoginChristmasStage() {
   const { isChristmasActive, calendar, shouldAnimate, isDark, phaseId } =
     useChristmas();
@@ -145,10 +137,8 @@ export function LoginChristmasStage() {
 
   return (
     <>
-      {/* Luxury Architectural Fairy String Lights along top edge */}
       <ChristmasGarland />
 
-      {/* Background Night Sky Layer (Moon, Shooting Star, Fireworks — behind .card) */}
       <StageRoot
         aria-hidden="true"
         data-christmas-login-stage={isDark ? "night" : "day"}
@@ -168,7 +158,13 @@ export function LoginChristmasStage() {
                   opacity="0.9"
                 />
                 <circle cx="84" cy="24" r="2" fill="#FFFFFF" opacity="0.7" />
-                <circle cx="102" cy="48" r="1.6" fill="#A78BFA" opacity="0.85" />
+                <circle
+                  cx="102"
+                  cy="48"
+                  r="1.6"
+                  fill="#A78BFA"
+                  opacity="0.85"
+                />
                 <circle cx="22" cy="74" r="1.5" fill="#FDE047" opacity="0.65" />
                 <circle cx="76" cy="68" r="1.4" fill="#FFFFFF" opacity="0.55" />
               </svg>
@@ -196,9 +192,7 @@ export function LoginChristmasStage() {
         )}
       </StageRoot>
 
-      {/* UNOBSTRUCTED FULL-VIEWPORT SKY & PARADE CORRIDORS (z-index: 4, pointer-events: none) */}
       <FullScreenPassLayer aria-hidden="true">
-        {/* 1) Full-Width Santa's Sleigh & Reindeer flying ALL THE WAY across the top sky! */}
         <AnimatePresence>
           {activeStoryId === "sky_sleigh_full_pass" && (
             <SleighCorridor
@@ -230,7 +224,6 @@ export function LoginChristmasStage() {
           )}
         </AnimatePresence>
 
-        {/* 2) Full-Width SoftCreate Robot Mascot hovering proudly across the lower corridor */}
         <AnimatePresence>
           {activeStoryId === "parade_robot_hover" && (
             <BottomParadeCorridor
@@ -260,7 +253,6 @@ export function LoginChristmasStage() {
           )}
         </AnimatePresence>
 
-        {/* 3) Full-Width Workshop Elf trotting across carrying a stacked holiday gift */}
         <AnimatePresence>
           {activeStoryId === "parade_elf_walk" && (
             <BottomParadeCorridor
@@ -286,7 +278,6 @@ export function LoginChristmasStage() {
           )}
         </AnimatePresence>
 
-        {/* 4) Full-Width Skating Penguin gliding playfully across the entire width */}
         <AnimatePresence>
           {activeStoryId === "parade_penguin_skate" && (
             <BottomParadeCorridor
@@ -316,12 +307,6 @@ export function LoginChristmasStage() {
   );
 }
 
-/**
- * Lateral Login scenes anchored flush to the bottom baseline of `.card`,
- * resting symmetrically right above "Esta es una página segura de SoftCreate..."
- * in BOTH Light and Dark modes.
- * - Completely decoupled from full-width parades so Tree & Hot Cocoa are NEVER distorted!
- */
 export function LoginCardFlanks({ celebrationSlot = null }) {
   const { isChristmasActive, shouldAnimate, isDark, phaseId } = useChristmas();
   const activeStoryId = useLoginStoryStore((s) => s.activeStoryId);
@@ -335,7 +320,6 @@ export function LoginCardFlanks({ celebrationSlot = null }) {
 
   return (
     <>
-      {/* ==================== LEFT GROUNDED FLANK (flush above footer) ==================== */}
       <LeftFlank aria-hidden="true" data-christmas-login-flank="left">
         {isDark ? (
           <FixedAnchorCenter>
@@ -344,7 +328,11 @@ export function LoginCardFlanks({ celebrationSlot = null }) {
             </FixedItem>
             <FixedItem>
               {isVelitasOrNovenas ? (
-                <LivingVelitasLantern animate={shouldAnimate} isDark size={96} />
+                <LivingVelitasLantern
+                  animate={shouldAnimate}
+                  isDark
+                  size={96}
+                />
               ) : (
                 <LivingHotCocoa animate={shouldAnimate} isDark size={64} />
               )}
@@ -403,7 +391,6 @@ export function LoginCardFlanks({ celebrationSlot = null }) {
         )}
       </LeftFlank>
 
-      {/* ==================== RIGHT GROUNDED FLANK (flush above footer) ==================== */}
       <RightFlank aria-hidden="true" data-christmas-login-flank="right">
         {showPhaseCelebration ? (
           <CelebrationWrap>

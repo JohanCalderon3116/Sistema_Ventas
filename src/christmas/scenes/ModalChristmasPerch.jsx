@@ -98,16 +98,6 @@ function PerchedCharacterActor({
   }
 }
 
-/**
- * Wraps any card-based modal or form (Registrar*, IngresoCobro, SelectAlmacen,
- * TicketModal, HistorialCreditoModal) with:
- * - Melting snow icicles draped along the top border (ChristmasSnowMelt)
- * - A distinct full-rigged Duolingo character perched cleanly on top of the modal
- *   (just like Santa perched on Login!) with an optional festive speech pill!
- * - Renders OUTSIDE the card's overflow-y:auto / overflow:hidden box so the
- *   character & icicles are NEVER clipped!
- * - Returns raw children unchanged when Christmas season is inactive (post Jan 6).
- */
 export function ModalChristmasCardShell({
   children,
   character = "santa",
@@ -133,19 +123,19 @@ export function ModalChristmasCardShell({
       data-christmas-modal-shell={character}
     >
       <CardAnchor>
-        {/* Melting Snow Cap draped cleanly across the top border of the modal card */}
         <SnowTopOverlay aria-hidden="true">
           <ChristmasSnowMelt variant="card" />
         </SnowTopOverlay>
 
-        {/* Full-Rigged Character Perched on Top of the Modal Border */}
         <PerchSlot $side={side} aria-hidden="true">
           {speech && (
             <PerchBubble
               $isDark={isDark}
               $accent={accent}
               $side={side}
-              initial={shouldAnimate ? { opacity: 0, scale: 0.84, y: 6 } : false}
+              initial={
+                shouldAnimate ? { opacity: 0, scale: 0.84, y: 6 } : false
+              }
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={SPRING_BOUNCY}
             >
@@ -174,12 +164,6 @@ export function ModalChristmasCardShell({
   );
 }
 
-/**
- * Festive melting snow border + full-rigged character banner for full-screen
- * overlay screens (PantallaCierreCaja, PantallaConteoCaja,
- * PantallaIngresoSalidaDinero, PantallaAbonoCredito, PantallaAperturaCaja).
- * Strictly pointer-events: none and 0% footprint off-season.
- */
 export function ModalChristmasOverlayBanner({
   character = "santa",
   speech = "",
@@ -232,10 +216,6 @@ export function ModalChristmasOverlayBanner({
   );
 }
 
-/**
- * Lightweight dripping snow cap for individual inner cards (e.g. Cierre de Caja
- * summary tables). Mount inside any `position: relative` card container.
- */
 export function CardSnowMeltCap() {
   const { isChristmasActive } = useChristmas();
   if (!isChristmasActive) return null;
@@ -304,7 +284,8 @@ const PerchSlot = styled.div`
     top: -58px;
     ${({ $side }) => ($side === "left" ? "left: 10px;" : "right: 18px;")}
     transform: scale(0.84);
-    transform-origin: bottom ${({ $side }) => ($side === "left" ? "left" : "right")};
+    transform-origin: bottom
+      ${({ $side }) => ($side === "left" ? "left" : "right")};
   }
 
   @media print {

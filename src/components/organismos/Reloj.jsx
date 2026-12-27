@@ -2,6 +2,7 @@ import { Icon } from "@iconify/react";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { Device } from "../../styles/breakpoints";
+
 export function Reloj() {
   const [hora, setHora] = useState("");
   const [fecha, setFecha] = useState("");
@@ -49,7 +50,9 @@ export function Reloj() {
       const formattedSegundos =
         segundosActual < 10 ? "0" + segundosActual : segundosActual;
 
-      setHora(`${formattedHora}:${formattedMinutos}:${formattedSegundos} ${am}`);
+      setHora(
+        `${formattedHora}:${formattedMinutos}:${formattedSegundos} ${am}`,
+      );
       setFecha(
         `${dias[fechaActual.getDay()]} ${diaActual} de ${mes} del ${añoActual}`,
       );
@@ -58,9 +61,8 @@ export function Reloj() {
     mostrarReloj();
     const intervalId = setInterval(mostrarReloj, 1000);
 
-    // Limpieza del intervalo cuando el componente se desmonta
     return () => clearInterval(intervalId);
-  }, []); // El segundo argumento [] indica que este efecto se ejecuta solo al montar el componente
+  }, []);
 
   return (
     <Container>
@@ -85,7 +87,6 @@ const Container = styled.div`
     font-weight: bold;
     @media ${Device.laptop} {
       margin-top: 0;
-      
     }
   }
   .reloj {
