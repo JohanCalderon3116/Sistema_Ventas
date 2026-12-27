@@ -278,6 +278,73 @@ await runCase(
   },
 );
 
+const MOCK_RELEASE_8_CAMBIOS = {
+  id: 99002,
+  titulo:
+    "Anticipos, multimétodo en caja, comprobantes clicables y mejoras generales",
+  sistemas_afectados: ["SoftBook", "SoftCreate POS"],
+  estado: "pendiente_estudiar",
+  origen: "codigo_sync",
+  cambios: [
+    {
+      orden: 1,
+      sistema: "SoftBook",
+      titulo: "Anticipos en la agenda de SoftBook",
+      detalle:
+        "Al agendar una nueva cita (Paso 4) ahora puedes registrar el anticipo informativo con cálculo automático del saldo restante en tiempo real.",
+    },
+    {
+      orden: 2,
+      sistema: "SoftCreate POS",
+      titulo: "Módulo de Anticipos y Saldos a Favor en el POS",
+      detalle:
+        "Desde Vender ya tienes el botón Anticipos para registrar anticipos o devolver saldos a favor de clientes registrados.",
+    },
+    {
+      orden: 3,
+      sistema: "SoftCreate POS",
+      titulo: "Aplicación automática de anticipo al cobrar",
+      detalle:
+        "Al cobrar una venta y elegir al cliente con el lápiz azul aparece la tarjeta Anticipo disponible.",
+    },
+    {
+      orden: 4,
+      sistema: "SoftCreate POS",
+      titulo: "Entradas y salidas de caja multimétodo en 2 columnas",
+      detalle:
+        "Ingresar dinero y Retirar dinero ahora permiten elegir cualquier método de pago activo excepto Crédito y Mixto.",
+    },
+    {
+      orden: 5,
+      sistema: "SoftCreate POS",
+      titulo: "Cuadre exacto entre Dashboard, Cierre de Caja y Movimientos de Caja",
+      detalle:
+        "El Cierre de Caja separa el efectivo físico e incluye los anticipos aplicados en Ventas Totales.",
+    },
+    {
+      orden: 6,
+      sistema: "SoftCreate POS",
+      titulo: "Auditoría en Movimientos de anticipos",
+      detalle:
+        "Nuevo módulo en Configuración → Movimientos de anticipos con saldo anterior, saldo nuevo y Ver ticket.",
+    },
+    {
+      orden: 7,
+      sistema: "SoftCreate POS",
+      titulo: "Comprobantes clicables con fecha/hora exacta e impresión PDF",
+      detalle:
+        "Comprobantes clicables con fecha/hora exacta e impresión PDF desde PC en Movimientos de caja, Anticipos y Abonos.",
+    },
+    {
+      orden: 8,
+      sistema: "SoftCreate POS",
+      titulo: "Buscador mejorado en Productos y tablas alineadas",
+      detalle:
+        "Buscador inteligente por nombre, código de barras y código interno con tablas alineadas.",
+    },
+  ],
+};
+
 await runCase(
   "PRUEBA 3: Johan (3116025328) dice 'ya terminé con las actualizaciones' -> estudia BD, confirma conteos y 0 envíos a clientes",
   async () => {
@@ -289,6 +356,7 @@ await runCase(
       from_phone: "3116025328",
       contact_name: "Johan Calderón",
       message: "ya terminé con las actualizaciones",
+      mock_actualizacion_override: MOCK_RELEASE_8_CAMBIOS,
     });
     assert.equal(status, 200, JSON.stringify(data));
     assert.equal(data.isEngineer, true);
@@ -397,6 +465,7 @@ await runCase(
       contact_name: "Johan Calderón",
       message:
         "dile a los dueños de empresa que ya quedaron aplicados los cambios y diles qué cambios",
+      mock_actualizacion_override: MOCK_RELEASE_8_CAMBIOS,
     });
     assert.equal(status, 200, JSON.stringify(data));
     const tools = (data.toolsCalled || []).map((t) => t.name);
@@ -501,6 +570,7 @@ await runCase(
       from_phone: "3116025328",
       contact_name: "Johan Calderón",
       message: "avísales a los dueños los cambios aplicados",
+      mock_actualizacion_override: MOCK_RELEASE_8_CAMBIOS,
       mock_avisos_ya_enviados: ["3127769299", "3104352610"],
     });
     assert.equal(dupRes.status, 200);
@@ -517,6 +587,7 @@ await runCase(
     const prevRes = await simTurn({
       from_phone: "3116025328",
       contact_name: "Johan Calderón",
+      mock_actualizacion_override: MOCK_RELEASE_8_CAMBIOS,
       message:
         "muéstrame una vista previa de cómo quedaría el aviso de los cambios antes de enviarlo a los dueños",
     });

@@ -47,14 +47,21 @@ import {
 import {
   construirMensajeActualizacionDueno,
   construirReporteRealEnvioActualizacion,
+  construirReporteRealEnvioPersonalizado,
   construirVistaPreviaExactaActualizacion,
+  construirVistaPreviaMensajePersonalizado,
   filtrarCambiosPorSistemas,
+  hasContextualCustomBroadcastConfirmation,
   hasContextualUpdateNotifyConfirmation,
   hasContextualUpdatePreviewConfirmation,
+  hasExplicitCustomPreviewOrder,
   hasExplicitUpdateNotifyOrder,
   hasExplicitUpdatePreviewOrder,
+  inferirAudienciaDesdeTexto,
   normalizeSistemaCambio,
+  renderizarMensajePersonalizado,
   resolverDestinatariosActualizacion,
+  resolverDestinatariosMensajePersonalizado,
   runVeronicaTurn,
 } from "../_shared/veronica_agent.js";
 
@@ -4516,6 +4523,260 @@ serve(async (req) => {
           return {
             ...finalReport,
             direct_reply: construirReporteRealEnvioActualizacion(finalReport),
+          };
+        },
+
+        async enviarMensajePersonalizadoAdmin(args: any = {}) {
+          if (!isEngineer) {
+            return {
+              ok: false,
+              totalEnviados: 0,
+              error: "acceso_denegado",
+              direct_reply:
+                "Esta función está restringida únicamente a Johan Calderón.",
+            };
+          }
+
+          const mensajeRaw = String(args?.mensaje || "").trim();
+          if (!mensajeRaw) {
+            return {
+              ok: false,
+              totalEnviados: 0,
+              totalFallidos: 0,
+              error: "mensaje_vacio",
+              direct_reply:
+                "⚠️ Johan, falta el texto del mensaje que deseas enviar (*0 enviados*). Indícame qué mensaje quieres mandar 💜",
+            };
+          }
+
+          const explicitPreview = hasExplicitCustomPreviewOrder(
+            inbound.textBody,
+          );
+          const contextualConfirm = hasContextualCustomBroadcastConfirmation(
+            inbound.textBody,
+            recentMessages,
+          );
+          const confirmedSend =
+            args?.confirmacion_envio === true ||
+            String(args?.confirmacion_envio || "")
+              .trim()
+              .toLowerCase() === "true" ||
+            contextualConfirm;
+          const isQuestionOnly =
+            String(inbound.textBody || "")
+              .trim()
+              .endsWith("?") && !contextualConfirm;
+          const soloVistaPrevia =
+            explicitPreview ||
+            (Boolean(args?.solo_vista_previa) && !contextualConfirm) ||
+            isQuestionOnly;
+
+          let audienciaFinal = String(args?.audiencia || "solo_duenos").trim();
+          let subAlcanceFinal = String(
+            args?.sub_alcance || "solo_duenos",
+          ).trim();
+          const audienciaInferidaDelTurno = inferirAudienciaDesdeTexto(
+            inbound.textBody,
+            [],
+          );
+          if (audienciaInferidaDelTurno === "numeros_empresa") {
+            const hasSpecificTarget = Boolean(
+              String(args?.nombre_empresa_o_persona || "").trim() ||
+                String(args?.telefono_directo || "").trim(),
+            );
+            if (audienciaFinal === "empresa_especifica" && hasSpecificTarget) {
+              subAlcanceFinal = "numero_empresa";
+            } else if (
+              audienciaFinal !== "persona_o_telefono" ||
+              !hasSpecificTarget
+            ) {
+              audienciaFinal = "numeros_empresa";
+            }
+          }
+
+          const [
+            { data: empresasRows },
+            { data: suscRows },
+            { data: sucsRows },
+            { data: directUsersRows },
+            { data: empSistemasRows },
+          ] = await Promise.all([
+            supabase
+              .from("empresa")
+              .select("id, nombre, telefono_celular, id_usuario")
+              .order("id"),
+            supabase
+              .from("empresa_suscripciones")
+              .select("id_empresa, estado, plan_actual"),
+            supabase
+              .from("sucursales")
+              .select(
+                "id, id_empresa, asignacion_sucursal(usuarios(id, nombres, telefono, estado, id_rol, roles(nombre)))",
+              ),
+            supabase
+              .from("usuarios")
+              .select("id, nombres, telefono, estado, id_rol, roles(nombre)"),
+            supabase
+              .from("veronica_empresa_sistemas")
+              .select("id_empresa, sistemas"),
+          ]);
+
+          const telInlineFallback =
+            audienciaFinal === "persona_o_telefono" && !args?.telefono_directo
+              ? (String(inbound.textBody || "").match(/\b(3\d{9})\b/) || [])[1] ||
+                ""
+              : "";
+
+          const resolved = resolverDestinatariosMensajePersonalizado({
+            audiencia: audienciaFinal,
+            subAlcance: subAlcanceFinal,
+            filtroSistema: String(args?.filtro_sistema || "todos"),
+            nombreEmpresaOPersona: String(
+              args?.nombre_empresa_o_persona || "",
+            ).trim(),
+            telefonoDirecto: String(
+              args?.telefono_directo || telInlineFallback,
+            ).trim(),
+            empresas: empresasRows || [],
+            suscripciones: suscRows || [],
+            sucursalesConUsuarios: sucsRows || [],
+            usuariosDirectos: directUsersRows || [],
+            empresaSistemasRows: empSistemasRows || [],
+            telefonosExcluidos: [
+              greenCfg.agentPhone,
+              greenCfg.engineerPhone,
+              "3163511784",
+              "3146401606",
+            ],
+            johanPhone: greenCfg.engineerPhone,
+          });
+
+          if (soloVistaPrevia) {
+            const directPreview = construirVistaPreviaMensajePersonalizado({
+              audiencia: resolved.audienciaNormalizada,
+              filtroSistema: resolved.filtroSistemaNormalizado,
+              mensajePlantilla: mensajeRaw,
+              destinatarios: resolved.destinatarios,
+              omitidosBloqueados: resolved.omitidosBloqueados,
+            });
+            return {
+              ok: true,
+              soloVistaPrevia: true,
+              audiencia: resolved.audienciaNormalizada,
+              filtroSistema: resolved.filtroSistemaNormalizado,
+              totalEnviadosAClientes: 0,
+              destinatariosElegibles: resolved.destinatarios.length,
+              destinatarios: resolved.destinatarios.map((d: any) => ({
+                idEmpresa: d.idEmpresa,
+                empresa: d.empresaNombre,
+                destinatario: d.nombreCompleto,
+                telefono: `+${d.telefono}`,
+                rol: d.rol,
+              })),
+              omitidosBloqueados: resolved.omitidosBloqueados,
+              direct_reply: directPreview,
+            };
+          }
+
+          if (resolved.destinatarios.length === 0) {
+            const emptyReport = {
+              ok: false,
+              audiencia: resolved.audienciaNormalizada,
+              filtroSistema: resolved.filtroSistemaNormalizado,
+              totalEnviados: 0,
+              totalFallidos: 0,
+              omitidosBloqueados: resolved.omitidosBloqueados,
+              detalles: [],
+              mensaje:
+                "No se encontraron destinatarios activos elegibles para la audiencia y filtro solicitados.",
+            };
+            return {
+              ...emptyReport,
+              direct_reply: construirReporteRealEnvioPersonalizado(emptyReport),
+            };
+          }
+
+          const detalles: any[] = [];
+          let totalEnviados = 0;
+          let totalFallidos = 0;
+
+          for (let i = 0; i < resolved.destinatarios.length; i++) {
+            const dest = resolved.destinatarios[i];
+            const textoPersonalizado = renderizarMensajePersonalizado({
+              mensaje: mensajeRaw,
+              destinatario: dest,
+            });
+            const sendRes = await greenClient.sendTextMessage({
+              toPhone: dest.telefono,
+              message: textoPersonalizado,
+            });
+            const okEnvio = Boolean(sendRes?.ok);
+            if (okEnvio) totalEnviados++;
+            else totalFallidos++;
+
+            if (!dryRunNoDb) {
+              try {
+                await supabase.from("veronica_mensajes_enviados_admin").insert({
+                  audiencia: resolved.audienciaNormalizada,
+                  filtro_sistema: resolved.filtroSistemaNormalizado,
+                  id_empresa: dest.idEmpresa || null,
+                  nombre_destinatario: dest.nombreCompleto,
+                  telefono: dest.telefono,
+                  mensaje_enviado: textoPersonalizado,
+                  estado_envio: okEnvio ? "enviado" : "error",
+                  greenapi_message_id: sendRes?.idMessage || null,
+                });
+              } catch {}
+
+              if (okEnvio) {
+                await logOutboundToClientChat({
+                  empresaId: dest.idEmpresa || null,
+                  toPhone: dest.telefono,
+                  contactName: dest.nombreCompleto,
+                  content: textoPersonalizado,
+                  idMessage: sendRes?.idMessage || null,
+                  metadata: {
+                    tipo: "mensaje_personalizado_admin",
+                    audiencia: resolved.audienciaNormalizada,
+                    filtro_sistema: resolved.filtroSistemaNormalizado,
+                  },
+                });
+              }
+            }
+
+            detalles.push({
+              idEmpresa: dest.idEmpresa || null,
+              empresa: dest.empresaNombre,
+              destinatario: dest.nombreCompleto,
+              telefono: `+${dest.telefono}`,
+              rol: dest.rol,
+              ok: okEnvio,
+              simulated: Boolean(sendRes?.simulated),
+              idMessage: sendRes?.idMessage || null,
+              error: sendRes?.error || null,
+            });
+
+            if (
+              !skipRealExternalSideEffects &&
+              i < resolved.destinatarios.length - 1
+            ) {
+              await sleepMs(2500);
+            }
+          }
+
+          const finalCustomReport = {
+            ok: totalEnviados > 0,
+            audiencia: resolved.audienciaNormalizada,
+            filtroSistema: resolved.filtroSistemaNormalizado,
+            totalEnviados,
+            totalFallidos,
+            omitidosBloqueados: resolved.omitidosBloqueados,
+            detalles,
+          };
+          return {
+            ...finalCustomReport,
+            direct_reply:
+              construirReporteRealEnvioPersonalizado(finalCustomReport),
           };
         },
 

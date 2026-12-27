@@ -104,9 +104,865 @@ export function hasContextualUpdatePreviewConfirmation(
   );
 }
 
+export function isCustomBroadcastRequest(rawMessage) {
+  const clean = normalizeTextBasic(rawMessage);
+  if (!clean) return false;
+  if (
+    /\b(ya\s+termine\s+con\s+las\s+actualizaciones|estudia\s+los\s+cambios|estudiar\s+las\s+actualizaciones|hice\s+una\s+actualizacion|ya\s+quedaron\s+aplicados\s+los\s+cambios|diles\s+que\s+cambios|cambios\s+nuevos|cambios\s+aplicados)\b/.test(
+      clean,
+    )
+  ) {
+    return false;
+  }
+  return (
+    /\b(recuerdale|recuerdales|recordarle|recordarles|recordatorio|recargar\s+la\s+pagina|recarguen\s+la\s+pagina|actualicen\s+el\s+navegador|no\s+es\s+un\s+cambio|no\s+es\s+una\s+actualizacion|solo\s+quiero\s+que\s+envies|solo\s+quiero\s+que\s+mandes|aviso\s+general|comunicado|mensaje\s+personalizado)\b/.test(
+      clean,
+    ) ||
+    /\b(envia|envies|enviale|enviales|manda|mandes|mandale|mandales|escribe|escribele|escribeles)\b(?:\s+\w+){0,4}\s+\b(mensaje|recordatorio|aviso|comunicado)\b/.test(
+      clean,
+    ) ||
+    /\b(solo\s+al\s+numero\s+de\s+la\s+empresa|directamente\s+a(?:l)?\s+(?:el\s+)?numero\s+de\s+la\s+empresa|al\s+numero\s+principal\s+de\s+la\s+empresa|no\s+a\s+los\s+usuarios\s+registrados)\b/.test(
+      clean,
+    )
+  );
+}
+
+export function inferirParametrosPersonalizadosDesdeTexto(
+  rawMessage,
+  recentHistory = [],
+) {
+  const raw = String(rawMessage || "");
+  const clean = normalizeTextBasic(raw);
+  const filtroSistema = /\b(solo\s+(?:a\s+los\s+(?:duenos|clientes|usuarios)\s+(?:que\s+usan\s+|de\s+)?)?softbook|filtro\s*sistema\s+softbook)\b/.test(
+    clean,
+  )
+    ? "SoftBook"
+    : /\b(solo\s+(?:a\s+los\s+(?:duenos|clientes|usuarios)\s+(?:que\s+usan\s+|de\s+)?)?(?:softcreate\s+)?pos|filtro\s*sistema\s+(?:softcreate\s+)?pos)\b/.test(
+          clean,
+        )
+      ? "SoftCreate POS"
+      : "todos";
+
+  const telMatch = raw.match(/\b(3\d{9})\b/);
+  if (telMatch) {
+    return {
+      audiencia: "persona_o_telefono",
+      subAlcance: "solo_duenos",
+      filtroSistema,
+      nombreEmpresaOPersona: "",
+      telefonoDirecto: telMatch[1],
+    };
+  }
+
+  const empMatch = raw.match(
+    /(?:[uú]nicamente|solo)\s+a\s+la\s+empresa\s+([^:(\n]+)/i,
+  );
+  if (empMatch && empMatch[1]?.trim()) {
+    const subAlcance = /numero\s+de\s+la\s+empresa/i.test(clean)
+      ? "numero_empresa"
+      : /todos\s+los\s+usuarios|cajeros/i.test(clean)
+        ? "todos_los_usuarios"
+        : /duenos\s+y\s+admin/i.test(clean)
+          ? "duenos_y_admins"
+          : "solo_duenos";
+    return {
+      audiencia: "empresa_especifica",
+      subAlcance,
+      filtroSistema,
+      nombreEmpresaOPersona: empMatch[1].trim(),
+      telefonoDirecto: "",
+    };
+  }
+
+  const personaMatch = raw.match(
+    /(?:mensaje|aviso|recordatorio)\s+a\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){0,3})\s*:/,
+  );
+  if (
+    personaMatch &&
+    personaMatch[1] &&
+    !/^(los|las|todos|todas|duenos|clientes|empresas|usuarios)/i.test(
+      personaMatch[1].trim(),
+    )
+  ) {
+    return {
+      audiencia: "persona_o_telefono",
+      subAlcance: "solo_duenos",
+      filtroSistema,
+      nombreEmpresaOPersona: personaMatch[1].trim(),
+      telefonoDirecto: "",
+    };
+  }
+
+  return {
+    audiencia: inferirAudienciaDesdeTexto(rawMessage, recentHistory),
+    subAlcance: "solo_duenos",
+    filtroSistema,
+    nombreEmpresaOPersona: "",
+    telefonoDirecto: "",
+  };
+}
+
+function buildFallbackCustomDraft(recentMessages = [], currentMessage = "") {
+  const existing = extractDraftCustomMessageFromHistory(
+    recentMessages,
+    currentMessage,
+  );
+  if (existing) return existing;
+  const recentTexts = [
+    ...(recentMessages || []).slice(-6).map((m) => String(m?.contenido ?? m?.content ?? "")),
+    String(currentMessage || ""),
+  ].join(" ");
+  if (/recarg/i.test(recentTexts)) {
+    return "¡Hola, *{nombre}*! 👋 Te saludamos desde *SoftCreate* 💜.\n\nTe recordamos *recargar la página* de tu navegador (en PC con *Ctrl + F5* o deslizando hacia abajo en celular) para que puedas ver aplicados los últimos cambios en *{empresa}* 🚀✨";
+  }
+  return "";
+}
+
+export function inferirAudienciaDesdeTexto(rawMessage, recentHistory = []) {
+  const clean = normalizeTextBasic(rawMessage);
+  if (
+    /\b(numero\s+de\s+la\s+empresa|numeros\s+de\s+(?:la\s+|las\s+)?empresas?|numero\s+principal|numeros\s+principales|no\s+a\s+los\s+usuarios\s+registrados|solo\s+al\s+numero\s+de\s+la\s+empresa)\b/.test(
+      clean,
+    )
+  ) {
+    return "numeros_empresa";
+  }
+  if (
+    /\b(todos\s+los\s+usuarios|incluyendo\s+cajeros|cajeros\s+y\s+admins|a\s+todo\s+el\s+equipo)\b/.test(
+      clean,
+    )
+  ) {
+    return "todos_los_usuarios";
+  }
+  if (/\b(duenos\s+y\s+admins|duenos\s+y\s+administradores)\b/.test(clean)) {
+    return "duenos_y_admins";
+  }
+  if (/\b(solo\s+duenos|solo\s+a\s+los\s+duenos|unicamente\s+duenos)\b/.test(clean)) {
+    return "solo_duenos";
+  }
+  const recentJoined = normalizeTextBasic(
+    (recentHistory || [])
+      .slice(-6)
+      .map((m) => String(m?.contenido ?? m?.content ?? ""))
+      .join(" "),
+  );
+  if (
+    /\b(numero\s+de\s+la\s+empresa|numeros\s+principales|no\s+a\s+los\s+usuarios\s+registrados)\b/.test(
+      recentJoined,
+    )
+  ) {
+    return "numeros_empresa";
+  }
+  return "solo_duenos";
+}
+
+export function hasRecentCustomBroadcastContext(recentHistory = []) {
+  const recent = (recentHistory || []).slice(-8);
+  if (recent.length === 0) return false;
+  const lastAssistant = getRecentAssistantTexts(recentHistory, 1)[0] || "";
+  const lastAssistantNorm = normalizeTextBasic(lastAssistant);
+  if (
+    /\b(ya\s+estudie\s+la\s+actualizacion|cambios\s+estudiados|vista\s+previa\s+exacta)\b/.test(
+      lastAssistantNorm,
+    ) &&
+    !/mensaje\s+personalizado/.test(lastAssistantNorm)
+  ) {
+    return false;
+  }
+  const joined = normalizeTextBasic(
+    recent.map((m) => String(m?.contenido ?? m?.content ?? "")).join(" "),
+  );
+  return /\b(vista\s+previa\s+de\s+mensaje\s+personalizado|mensaje\s+exacto\s+a\s+enviar|destinatarios\s+que\s+lo\s+recibiran|recargar\s+la\s+pagina|recarguen\s+la\s+pagina|mensajito|recordarle|recordarles|no\s+es\s+un\s+cambio|solo\s+quiero\s+que\s+envies\s+un\s+mensaje|mensaje\s+personalizado|te\s+gusta\s+como\s+quedo|lo\s+envio\s+de\s+una\s+vez|numeros\s+principales|numero\s+de\s+la\s+empresa|usuarios\s+registrados)\b/.test(
+    joined,
+  );
+}
+
+export function hasExplicitCustomPreviewOrder(rawMessage) {
+  const clean = normalizeTextBasic(rawMessage);
+  if (!clean) return false;
+  if (
+    /\b(como\s+asi|que\s+es|a\s+que\s+te\s+refieres|que\s+significa)\b/.test(
+      clean,
+    )
+  ) {
+    return false;
+  }
+  return /\b(vista\s+previa|preview|muestrame\s+primero|muestrame\s+el\s+(?:aviso|mensaje|borrador)|muestrame\s+como\s+quedaria|como\s+quedaria\s+el\s+(?:aviso|mensaje)|antes\s+de\s+enviar|ver\s+el\s+mensaje\s+primero|ver\s+como\s+quedaria)\b/.test(
+    clean,
+  );
+}
+
+export function hasContextualCustomBroadcastConfirmation(
+  rawMessage,
+  recentHistory = [],
+) {
+  if (!rawMessage) return false;
+  if (isUpdateNotifyNegation(rawMessage)) return false;
+  if (hasExplicitCustomPreviewOrder(rawMessage)) return false;
+  const trimmed = String(rawMessage || "").trim();
+  if (trimmed.endsWith("?")) return false;
+  const clean = normalizeTextBasic(trimmed);
+  if (!clean) return false;
+  if (
+    !hasRecentCustomBroadcastContext(recentHistory) &&
+    !isCustomBroadcastRequest(rawMessage)
+  ) {
+    return false;
+  }
+  if (
+    /\b(envia|enviale|envialo|enviala|enviales|envialos|envies|manda|mandale|mandalo|mandala|mandales|mandalos|mandes|escribele|escribeles|avisa|avisales|avisale|notifica|notificales|diles|dile|procede|ejecuta|ejecutalo|lanzalo|hazlo|me\s+gusta)\b/.test(
+      clean,
+    )
+  ) {
+    return true;
+  }
+  const lastAssistantNorm = normalizeTextBasic(
+    getRecentAssistantTexts(recentHistory, 2).join(" "),
+  );
+  if (
+    /\b(lo\s+envio|te\s+gusta\s+como\s+quedo|te\s+gusta\s+asi|lo\s+mandamos|quieres\s+que\s+lo\s+envie|quieres\s+que\s+les\s+mande)\b/.test(
+      lastAssistantNorm,
+    )
+  ) {
+    return /^(si|sip|sii|si\s+claro|si\s+dale|si\s+porfa|si\s+por\s+favor|si\s+de\s+una|si\s+listo|si\s+perfecto|si\s+asi|dale|de\s+una|aprobado|confirmo|confirmado|adelante|perfecto|listo)$/.test(
+      clean,
+    );
+  }
+  return false;
+}
+
+export function extractDraftCustomMessageFromHistory(
+  recentHistory = [],
+  currentMessage = "",
+) {
+  const assistantTexts = getRecentAssistantTexts(recentHistory, 6).reverse();
+  for (const txt of assistantTexts) {
+    const markerMatch = txt.match(
+      /Mensaje exacto a enviar:\*?\s*\n+([\s\S]+?)\n+(?:📋\s*\*?Destinatarios|⚠️\s*\*?Omitidos|¿Te gusta)/i,
+    );
+    if (markerMatch && markerMatch[1]?.trim()) {
+      return markerMatch[1].trim();
+    }
+    const softMatch = txt.match(
+      /(?:vista previa|llegar[aá] el mensajito)[^:\n]*:\s*\n+([\s\S]+?)\n+(?:¿Te gusta|¿Lo mandamos|¿Qué tal)/i,
+    );
+    if (softMatch && softMatch[1]?.trim().length >= 20) {
+      return softMatch[1].trim();
+    }
+  }
+  const colonIdx = String(currentMessage || "").indexOf(":");
+  if (colonIdx > 0) {
+    const inlineBody = String(currentMessage || "")
+      .slice(colonIdx + 1)
+      .trim();
+    if (inlineBody.length >= 6) return inlineBody;
+  }
+  return "";
+}
+
+export function renderizarMensajePersonalizado({ mensaje = "", destinatario = {} }) {
+  const base = String(mensaje || "").trim();
+  if (!base) return "";
+  const nombre = formatPrimerNombreHumano(
+    destinatario?.primerNombre || destinatario?.nombreCompleto,
+    "Hola",
+  );
+  const empresa = String(destinatario?.empresaNombre || "").trim();
+  return base
+    .replace(/\{\{\s*nombre\s*\}\}|\{\s*nombre\s*\}/gi, nombre)
+    .replace(/\{\{\s*empresa\s*\}\}|\{\s*empresa\s*\}/gi, empresa || "tu negocio");
+}
+
+function normalizeAudienceKey(raw) {
+  const clean = normalizeTextBasic(raw);
+  if (
+    clean === "numeros empresa" ||
+    clean === "numero empresa" ||
+    clean === "numeros_empresa"
+  ) {
+    return "numeros_empresa";
+  }
+  if (clean === "solo duenos" || clean === "solo_duenos") return "solo_duenos";
+  if (clean === "duenos y admins" || clean === "duenos_y_admins") {
+    return "duenos_y_admins";
+  }
+  if (clean === "todos los usuarios" || clean === "todos_los_usuarios") {
+    return "todos_los_usuarios";
+  }
+  if (clean === "empresa especifica" || clean === "empresa_especifica") {
+    return "empresa_especifica";
+  }
+  if (clean === "persona o telefono" || clean === "persona_o_telefono") {
+    return "persona_o_telefono";
+  }
+  return "solo_duenos";
+}
+
+function normalizeFiltroSistemaKey(raw) {
+  const clean = normalizeTextBasic(raw);
+  if (clean.includes("softbook")) return "SoftBook";
+  if (clean.includes("pos")) return "SoftCreate POS";
+  return "todos";
+}
+
+export function resolverDestinatariosMensajePersonalizado({
+  audiencia = "solo_duenos",
+  subAlcance = "solo_duenos",
+  filtroSistema = "todos",
+  nombreEmpresaOPersona = "",
+  telefonoDirecto = "",
+  empresas = [],
+  suscripciones = [],
+  sucursalesConUsuarios = [],
+  usuariosDirectos = [],
+  empresaSistemasRows = [],
+  telefonosExcluidos = [],
+  johanPhone = "3116025328",
+}) {
+  const audienciaNorm = normalizeAudienceKey(audiencia);
+  const subNorm = normalizeAudienceKey(
+    subAlcance === "numero_empresa" ? "numeros_empresa" : subAlcance,
+  );
+  const filtroNorm = normalizeFiltroSistemaKey(filtroSistema);
+  const johanLast10 = String(johanPhone || "3116025328")
+    .replace(/\D/g, "")
+    .slice(-10);
+
+  const hardBlockedLast10 = new Set(["3163511784", "3146401606"]);
+  const blockedLast10 = new Set(DEFAULT_EXCLUDED_UPDATE_PHONES);
+  for (const tel of telefonosExcluidos || []) {
+    const digits = String(tel || "").replace(/\D/g, "").slice(-10);
+    if (digits.length === 10) {
+      blockedLast10.add(digits);
+      if (digits !== johanLast10) hardBlockedLast10.add(digits);
+    }
+  }
+
+  const suscByEmp = new Map();
+  for (const s of suscripciones || []) {
+    if (s?.id_empresa) suscByEmp.set(Number(s.id_empresa), s);
+  }
+
+  const sistemasByEmp = new Map();
+  for (const row of empresaSistemasRows || []) {
+    if (row?.id_empresa && Array.isArray(row.sistemas) && row.sistemas.length > 0) {
+      sistemasByEmp.set(
+        Number(row.id_empresa),
+        row.sistemas.map((s) => normalizeSistemaCambio(s)),
+      );
+    }
+  }
+
+  const directUserById = new Map();
+  for (const u of usuariosDirectos || []) {
+    if (u?.id) directUserById.set(Number(u.id), u);
+  }
+
+  const usersByEmp = new Map();
+  const pushUser = (idEmp, userObj, esDuenoDirecto = false) => {
+    if (!idEmp || !userObj) return;
+    const key = Number(idEmp);
+    if (!usersByEmp.has(key)) usersByEmp.set(key, []);
+    usersByEmp.get(key).push({ ...userObj, esDuenoDirecto });
+  };
+
+  for (const suc of sucursalesConUsuarios || []) {
+    const idEmp = Number(suc?.id_empresa || 0);
+    if (!idEmp) continue;
+    const asignaciones = Array.isArray(suc?.asignacion_sucursal)
+      ? suc.asignacion_sucursal
+      : [];
+    for (const a of asignaciones) {
+      if (a?.usuarios) {
+        pushUser(idEmp, a.usuarios, false);
+      }
+    }
+  }
+
+  const empresasActivasBase = (empresas || [])
+    .filter((e) => {
+      if (!e?.id) return false;
+      const nombreNorm = normalizeTextBasic(e.nombre);
+      if (!nombreNorm || /^generica+$/.test(nombreNorm)) return false;
+      const susc = suscByEmp.get(Number(e.id));
+      if (suscByEmp.size > 0) {
+        if (!susc) return false;
+        const st = normalizeTextBasic(susc.estado);
+        if (st === "suspendida" || st === "cancelada" || st === "inactiva") {
+          return false;
+        }
+        return true;
+      }
+      return String(e.telefono_celular || "").replace(/\D/g, "").length >= 10;
+    })
+    .map((emp) => {
+      const idEmp = Number(emp.id);
+      const sistemas =
+        sistemasByEmp.get(idEmp) ||
+        (/gloss\s*club/i.test(String(emp.nombre || ""))
+          ? ["SoftCreate POS", "SoftBook"]
+          : ["SoftCreate POS"]);
+      if (emp.id_usuario && directUserById.has(Number(emp.id_usuario))) {
+        pushUser(idEmp, directUserById.get(Number(emp.id_usuario)), true);
+      }
+      return { ...emp, id: idEmp, sistemas };
+    })
+    .filter((emp) => {
+      if (filtroNorm === "todos") return true;
+      return emp.sistemas.includes(filtroNorm);
+    })
+    .sort((a, b) => a.id - b.id);
+
+  const destinatarios = [];
+  const omitidosBloqueados = [];
+  const seenPhones = new Map();
+
+  const tryAdd = (entry, allowJohanSelf = false) => {
+    const telNorm = normalizarTelefonoColombia(entry.telefono);
+    const last10 = telNorm.slice(-10);
+    if (!telNorm || last10.length !== 10) {
+      omitidosBloqueados.push({
+        empresa: entry.empresaNombre || "Sin empresa",
+        nombre: entry.nombreCompleto || "Sin nombre",
+        telefono: String(entry.telefono || ""),
+        motivo: "número inválido o incompleto",
+      });
+      return false;
+    }
+    const isBlocked = allowJohanSelf
+      ? hardBlockedLast10.has(last10)
+      : blockedLast10.has(last10);
+    if (isBlocked) {
+      omitidosBloqueados.push({
+        empresa: entry.empresaNombre || "Sin empresa",
+        nombre: entry.nombreCompleto || "Sin nombre",
+        telefono: telNorm,
+        motivo: "número excluido/bloqueado por seguridad",
+      });
+      return false;
+    }
+    if (seenPhones.has(last10)) return false;
+    const item = {
+      idEmpresa: entry.idEmpresa || null,
+      empresaNombre: String(entry.empresaNombre || "SoftCreate").trim(),
+      nombreCompleto: String(
+        entry.nombreCompleto || entry.empresaNombre || "Cliente",
+      ).trim(),
+      primerNombre: formatPrimerNombreHumano(
+        entry.nombreCompleto || entry.empresaNombre,
+        "Hola",
+      ),
+      telefono: telNorm,
+      rol: entry.rol || "contacto",
+      sistemas: Array.isArray(entry.sistemas) ? entry.sistemas : ["SoftCreate POS"],
+    };
+    seenPhones.set(last10, item);
+    destinatarios.push(item);
+    return true;
+  };
+
+  if (audienciaNorm === "persona_o_telefono") {
+    const rawTelDigits = String(
+      telefonoDirecto ||
+        (/^\+?\d[\d\s-]{8,}$/.test(String(nombreEmpresaOPersona || "").trim())
+          ? nombreEmpresaOPersona
+          : ""),
+    ).replace(/\D/g, "");
+    if (rawTelDigits.length >= 10) {
+      const targetLast10 = rawTelDigits.slice(-10);
+      const matchedUser = (usuariosDirectos || []).find(
+        (u) =>
+          String(u?.telefono || "")
+            .replace(/\D/g, "")
+            .slice(-10) === targetLast10,
+      );
+      const matchedEmp = empresasActivasBase.find(
+        (e) =>
+          String(e?.telefono_celular || "")
+            .replace(/\D/g, "")
+            .slice(-10) === targetLast10,
+      );
+      tryAdd(
+        {
+          idEmpresa: matchedEmp?.id || null,
+          empresaNombre: matchedEmp?.nombre || "Contacto directo",
+          nombreCompleto:
+            String(nombreEmpresaOPersona || "").trim() ||
+            matchedUser?.nombres ||
+            matchedEmp?.nombre ||
+            "Contacto",
+          telefono: rawTelDigits,
+          rol: "directo",
+          sistemas: matchedEmp?.sistemas || ["SoftCreate POS"],
+        },
+        targetLast10 === johanLast10,
+      );
+      return {
+        audienciaNormalizada: audienciaNorm,
+        filtroSistemaNormalizado: filtroNorm,
+        destinatarios,
+        omitidosBloqueados,
+      };
+    }
+
+    const needle = normalizeTextBasic(nombreEmpresaOPersona);
+    if (needle) {
+      const needleTokens = needle.split(/\s+/).filter((t) => t.length >= 2);
+      const userMatches = [];
+      for (const emp of empresasActivasBase) {
+        const list = usersByEmp.get(emp.id) || [];
+        for (const u of list) {
+          const estadoNorm = String(u.estado || "ACTIVO").trim().toUpperCase();
+          if (estadoNorm && estadoNorm !== "ACTIVO") continue;
+          const nomNorm = normalizeTextBasic(u.nombres);
+          if (!nomNorm) continue;
+          const okMatch =
+            nomNorm.includes(needle) ||
+            (needleTokens.length > 0 &&
+              needleTokens.every((tk) => nomNorm.includes(tk)));
+          if (okMatch) {
+            userMatches.push({ emp, u });
+          }
+        }
+      }
+      for (const { emp, u } of userMatches) {
+        tryAdd({
+          idEmpresa: emp.id,
+          empresaNombre: emp.nombre,
+          nombreCompleto: u.nombres,
+          telefono: u.telefono,
+          rol: normalizeTextBasic(u?.roles?.nombre || u?.rol || "usuario"),
+          sistemas: emp.sistemas,
+        });
+      }
+      if (destinatarios.length === 0) {
+        for (const u of usuariosDirectos || []) {
+          const estadoNorm = String(u?.estado || "ACTIVO").trim().toUpperCase();
+          if (estadoNorm && estadoNorm !== "ACTIVO") continue;
+          const nomNorm = normalizeTextBasic(u?.nombres);
+          if (!nomNorm) continue;
+          const okMatch =
+            nomNorm.includes(needle) ||
+            (needleTokens.length > 0 &&
+              needleTokens.every((tk) => nomNorm.includes(tk)));
+          if (okMatch) {
+            tryAdd({
+              idEmpresa: null,
+              empresaNombre: "SoftCreate",
+              nombreCompleto: u.nombres,
+              telefono: u.telefono,
+              rol: normalizeTextBasic(u?.roles?.nombre || u?.rol || "usuario"),
+              sistemas: ["SoftCreate POS"],
+            });
+          }
+        }
+      }
+      if (destinatarios.length === 0) {
+        for (const emp of empresasActivasBase) {
+          const empNorm = normalizeTextBasic(emp.nombre);
+          if (empNorm.includes(needle)) {
+            const owner = emp.id_usuario
+              ? directUserById.get(Number(emp.id_usuario))
+              : null;
+            tryAdd({
+              idEmpresa: emp.id,
+              empresaNombre: emp.nombre,
+              nombreCompleto: owner?.nombres || emp.nombre,
+              telefono: owner?.telefono || emp.telefono_celular,
+              rol: "empresa",
+              sistemas: emp.sistemas,
+            });
+          }
+        }
+      }
+    }
+    return {
+      audienciaNormalizada: audienciaNorm,
+      filtroSistemaNormalizado: filtroNorm,
+      destinatarios,
+      omitidosBloqueados,
+    };
+  }
+
+  let targetEmpresas = empresasActivasBase;
+  let effectiveMode = audienciaNorm;
+
+  if (audienciaNorm === "empresa_especifica") {
+    const rawQuery = String(nombreEmpresaOPersona || "").trim();
+    const parts = rawQuery
+      .split(/[,;]|\s+y\s+/i)
+      .map((p) => normalizeTextBasic(p))
+      .filter((p) => p.length >= 2);
+    if (parts.length > 0) {
+      targetEmpresas = empresasActivasBase.filter((emp) => {
+        const nom = normalizeTextBasic(emp.nombre);
+        return parts.some((p) => nom.includes(p) || p.includes(nom));
+      });
+    } else {
+      targetEmpresas = [];
+    }
+    if (targetEmpresas.length === 0 && rawQuery) {
+      const needleFallback = normalizeTextBasic(rawQuery);
+      const needleTokens = needleFallback
+        .split(/\s+/)
+        .filter((t) => t.length >= 2);
+      for (const emp of empresasActivasBase) {
+        for (const u of usersByEmp.get(emp.id) || []) {
+          const estadoNorm = String(u.estado || "ACTIVO").trim().toUpperCase();
+          if (estadoNorm && estadoNorm !== "ACTIVO") continue;
+          const nomNorm = normalizeTextBasic(u.nombres);
+          if (
+            nomNorm &&
+            (nomNorm.includes(needleFallback) ||
+              (needleTokens.length > 0 &&
+                needleTokens.every((tk) => nomNorm.includes(tk))))
+          ) {
+            tryAdd({
+              idEmpresa: emp.id,
+              empresaNombre: emp.nombre,
+              nombreCompleto: u.nombres,
+              telefono: u.telefono,
+              rol: normalizeTextBasic(u?.roles?.nombre || u?.rol || "usuario"),
+              sistemas: emp.sistemas,
+            });
+          }
+        }
+      }
+      if (destinatarios.length > 0) {
+        return {
+          audienciaNormalizada: "persona_o_telefono",
+          filtroSistemaNormalizado: filtroNorm,
+          destinatarios,
+          omitidosBloqueados,
+        };
+      }
+    }
+    effectiveMode =
+      subNorm === "empresa_especifica" || subNorm === "persona_o_telefono"
+        ? "solo_duenos"
+        : subNorm;
+  }
+
+  for (const emp of targetEmpresas) {
+    const ownerUser = emp.id_usuario
+      ? directUserById.get(Number(emp.id_usuario))
+      : null;
+
+    if (effectiveMode === "numeros_empresa") {
+      const empTelLast10 = String(emp.telefono_celular || "")
+        .replace(/\D/g, "")
+        .slice(-10);
+      const ownerTelLast10 = String(ownerUser?.telefono || "")
+        .replace(/\D/g, "")
+        .slice(-10);
+      const displayName =
+        ownerUser?.nombres && ownerTelLast10 && ownerTelLast10 === empTelLast10
+          ? ownerUser.nombres
+          : emp.nombre;
+      tryAdd({
+        idEmpresa: emp.id,
+        empresaNombre: emp.nombre,
+        nombreCompleto: displayName,
+        telefono: emp.telefono_celular,
+        rol: "numero_empresa",
+        sistemas: emp.sistemas,
+      });
+      continue;
+    }
+
+    const candidatos = (usersByEmp.get(emp.id) || []).filter((u) => {
+      const estadoNorm = String(u.estado || "ACTIVO").trim().toUpperCase();
+      return !estadoNorm || estadoNorm === "ACTIVO";
+    });
+    const ordenados = [...candidatos].sort((a, b) => {
+      const aRol = normalizeTextBasic(a?.roles?.nombre || a?.rol || "");
+      const bRol = normalizeTextBasic(b?.roles?.nombre || b?.rol || "");
+      const aPrio = a.esDuenoDirecto || aRol === "superadmin" ? 0 : 1;
+      const bPrio = b.esDuenoDirecto || bRol === "superadmin" ? 0 : 1;
+      return aPrio - bPrio || Number(a.id || 0) - Number(b.id || 0);
+    });
+
+    let addedForEmp = 0;
+
+    for (const u of ordenados) {
+      const rolNorm = normalizeTextBasic(u?.roles?.nombre || u?.rol || "");
+      const esSuperadmin =
+        u.esDuenoDirecto ||
+        Number(u.id) === Number(emp.id_usuario) ||
+        rolNorm === "superadmin";
+      const esAdmin =
+        esSuperadmin || rolNorm === "admin" || rolNorm === "administrador";
+
+      if (effectiveMode === "solo_duenos" && !esSuperadmin) continue;
+      if (effectiveMode === "duenos_y_admins" && !esAdmin) continue;
+
+      const telNorm = normalizarTelefonoColombia(u.telefono);
+      const last10 = telNorm.slice(-10);
+      if (!telNorm || last10.length !== 10 || blockedLast10.has(last10)) {
+        continue;
+      }
+      if (seenPhones.has(last10)) continue;
+
+      const ok = tryAdd({
+        idEmpresa: emp.id,
+        empresaNombre: emp.nombre,
+        nombreCompleto: u.nombres || emp.nombre,
+        telefono: u.telefono,
+        rol: esSuperadmin ? "superadmin" : rolNorm || "usuario",
+        sistemas: emp.sistemas,
+      });
+      if (ok) {
+        addedForEmp++;
+        if (effectiveMode === "solo_duenos") break;
+      }
+    }
+
+    if (
+      (effectiveMode === "todos_los_usuarios" || addedForEmp === 0) &&
+      emp.telefono_celular
+    ) {
+      const empTel = normalizarTelefonoColombia(emp.telefono_celular);
+      const empLast10 = empTel.slice(-10);
+      if (
+        empTel &&
+        empLast10.length === 10 &&
+        !blockedLast10.has(empLast10) &&
+        !seenPhones.has(empLast10)
+      ) {
+        tryAdd({
+          idEmpresa: emp.id,
+          empresaNombre: emp.nombre,
+          nombreCompleto: emp.nombre,
+          telefono: emp.telefono_celular,
+          rol: "numero_empresa",
+          sistemas: emp.sistemas,
+        });
+      }
+    }
+  }
+
+  return {
+    audienciaNormalizada: audienciaNorm,
+    filtroSistemaNormalizado: filtroNorm,
+    destinatarios,
+    omitidosBloqueados,
+  };
+}
+
+export function construirVistaPreviaMensajePersonalizado({
+  audiencia = "solo_duenos",
+  filtroSistema = "todos",
+  mensajePlantilla = "",
+  destinatarios = [],
+  omitidosBloqueados = [],
+}) {
+  const etiquetas = {
+    numeros_empresa: "Solo números principales de empresa",
+    solo_duenos: "Solo dueños principales",
+    duenos_y_admins: "Dueños y administradores",
+    todos_los_usuarios: "Todos los usuarios activos",
+    empresa_especifica: "Empresa(s) específica(s)",
+    persona_o_telefono: "Persona o teléfono directo",
+  };
+  const lines = [
+    "👀 *Vista previa de mensaje personalizado* (*0 envíos reales todavía*)",
+    "",
+    `• *Audiencia:* ${etiquetas[audiencia] || audiencia} | *Sistema:* ${filtroSistema}`,
+    `• *Destinatarios elegibles:* ${destinatarios.length}`,
+    "",
+    "📩 *Mensaje exacto a enviar:*",
+    "",
+    String(mensajePlantilla || "").trim(),
+  ];
+
+  if (destinatarios.length > 0) {
+    lines.push("", `📋 *Destinatarios que lo recibirán (${destinatarios.length}):*`);
+    for (const d of destinatarios) {
+      lines.push(
+        `• *${d.empresaNombre}* — ${d.nombreCompleto} (+${d.telefono})`,
+      );
+    }
+  } else {
+    lines.push(
+      "",
+      "⚠️ *Sin destinatarios elegibles* para esta audiencia y filtro.",
+    );
+  }
+
+  if (Array.isArray(omitidosBloqueados) && omitidosBloqueados.length > 0) {
+    lines.push("", "⚠️ *Omitidos por seguridad o filtro:*");
+    for (const o of omitidosBloqueados) {
+      lines.push(`• *${o.empresa}* — ${o.motivo}`);
+    }
+  }
+
+  lines.push(
+    "",
+    "¿Te gusta así, Johan? Si quieres que lo envíe tal cual ahora mismo, respóndeme *Sí, envíalo* o *Avísales* 🚀💜",
+  );
+  return lines.join("\n");
+}
+
+export function construirReporteRealEnvioPersonalizado(result = {}) {
+  const totalEnviados = Number(result?.totalEnviados || 0);
+  const totalFallidos = Number(result?.totalFallidos || 0);
+  const detalles = Array.isArray(result?.detalles) ? result.detalles : [];
+  const exitosos = detalles.filter((d) => d && d.ok === true);
+  const fallidos = detalles.filter((d) => d && d.ok === false);
+  const omitidos = Array.isArray(result?.omitidosBloqueados)
+    ? result.omitidosBloqueados
+    : [];
+
+  if (totalEnviados <= 0) {
+    if (totalFallidos > 0) {
+      const lineasErr = fallidos.map(
+        (f) =>
+          `• *${f.empresa}* — ${f.destinatario} (${f.telefono}) — ${f.error || "error de envío"} ❌`,
+      );
+      return [
+        `⚠️ Johan, intenté enviar el mensaje personalizado pero fallaron los *${totalFallidos}* envíos (*0 enviados*):`,
+        ...lineasErr,
+      ].join("\n");
+    }
+    return `⚠️ Johan, no se envió ningún mensaje (*0 enviados*). ${result?.mensaje || "No se encontraron destinatarios elegibles para esa audiencia."}`;
+  }
+
+  const lines = [
+    "✅ *¡Mensaje personalizado enviado con éxito, Johan!* 🚀✨",
+    "",
+    `• *Audiencia:* ${result?.audiencia || "personalizada"} | *Sistema:* ${result?.filtroSistema || "todos"}`,
+    `• *Enviados reales:* ${totalEnviados} | *Fallidos:* ${totalFallidos}`,
+  ];
+
+  if (exitosos.length > 0) {
+    lines.push("", "📋 *Destinatarios confirmados por Green API:*");
+    for (const d of exitosos) {
+      lines.push(
+        `• *${d.empresa}* — ${d.destinatario} (${d.telefono}) ✅`,
+      );
+    }
+  }
+  if (fallidos.length > 0) {
+    lines.push("", "⚠️ *Fallidos:*");
+    for (const f of fallidos) {
+      lines.push(
+        `• *${f.empresa}* — ${f.destinatario} (${f.telefono}) — ${f.error || "sin confirmación"} ❌`,
+      );
+    }
+  }
+  if (omitidos.length > 0) {
+    lines.push("", "ℹ️ *Omitidos por número excluido/bloqueado:*");
+    for (const o of omitidos) {
+      lines.push(`• *${o.empresa}* — ${o.motivo}`);
+    }
+  }
+  return lines.join("\n");
+}
+
 export function hasExplicitUpdateNotifyOrder(rawMessage) {
   if (isUpdateNotifyNegation(rawMessage)) return false;
   if (hasExplicitUpdatePreviewOrder(rawMessage)) return false;
+  if (isCustomBroadcastRequest(rawMessage)) return false;
   const clean = normalizeTextBasic(rawMessage);
   if (!clean) return false;
   return (
@@ -129,6 +985,8 @@ export function hasContextualUpdateNotifyConfirmation(
   if (hasContextualUpdatePreviewConfirmation(rawMessage, recentHistory)) {
     return false;
   }
+  if (isCustomBroadcastRequest(rawMessage)) return false;
+  if (hasRecentCustomBroadcastContext(recentHistory)) return false;
   const trimmed = String(rawMessage || "").trim();
   if (trimmed.endsWith("?")) return false;
   const clean = normalizeTextBasic(trimmed);
@@ -164,19 +1022,21 @@ export function hasContextualUpdateNotifyConfirmation(
 export function claimsUpdatesWereSent(replyText) {
   const raw = String(replyText || "").trim();
   if (!raw) return false;
-  const clauses = raw.split(/[.!?\n]+/);
+  const clauses = raw.split(/(?<=[.!?\n])/);
   for (const clause of clauses) {
-    const clean = normalizeTextBasic(clause);
+    const trimmedClause = clause.trim();
+    if (!trimmedClause || trimmedClause.endsWith("?")) continue;
+    const clean = normalizeTextBasic(trimmedClause);
     if (!clean) continue;
     if (
-      /\b(no\s+se\s+(?:le\s+)?envio|no\s+se\s+enviaron|no\s+salio|no\s+envie|no\s+he\s+enviado|todavia\s+no|aun\s+no|ningun\s+cliente\s+recibio|0\s+(?:mensajes|envios)|cero\s+envios|sin\s+enviar)\b/.test(
+      /\b(no\s+se\s+(?:le\s+)?envio|no\s+se\s+enviaron|no\s+salio|no\s+envie|no\s+he\s+enviado|todavia\s+no|aun\s+no|ningun\s+cliente\s+recibio|0\s+(?:mensajes|envios)|cero\s+envios|sin\s+enviar|antes\s+de\s+enviar|como\s+les\s+llegar|vista\s+previa)\b/.test(
         clean,
       )
     ) {
       continue;
     }
     if (
-      /\b(ya\s+(?:lance|envie|mande|avise|notifique|se\s+envio|se\s+enviaron|fueron\s+enviados|quedo\s+enviad[oa]|quedaron\s+enviados)|ya\s+les\s+(?:avise|envie|mande|notifique)|les\s+(?:llego|cayo)\s+(?:directo|el\s+aviso|la\s+notificacion|el\s+mensaje|a\s+todos)|a\s+todos\s+les\s+(?:cayo|llego)|todo\s+enviado\s+con\s+exito|notificacion\s+oficial\s+enviada|aviso\s+enviado\s+con\s+exito|mensajes?\s+enviados?\s+con\s+exito)\b/.test(
+      /\b(ya\s+(?:lance|envie|mande|avise|notifique|se\s+envio|se\s+enviaron|fueron\s+enviados|quedo\s+enviad[oa]|quedaron\s+enviados)|ya\s+les\s+(?:avise|envie|mande|notifique)|ya\s+mismo\s+(?:lanzo|envio|mando|les\s+envio|les\s+mando|les\s+aviso|se\s+los\s+envio|se\s+los\s+mando)|ahi\s+(?:te|les)\s+va(?:n)?\s+(?:de\s+una\s+vez|el\s+aviso|el\s+mensaje|a\s+los)|alla\s+va\s+de\s+una\s+vez|lo\s+enviare\s+unicamente|se\s+los\s+(?:envio|mando)\s+(?:ahora\s+mismo|de\s+una\s+vez|ya)|(?:estoy|estamos)\s+enviando\s+(?:el\s+aviso|el\s+mensaje|la\s+notificacion)|lanzando\s+el\s+aviso|les\s+(?:llego|cayo)\s+(?:directo|el\s+aviso|la\s+notificacion|el\s+mensaje|a\s+todos)|a\s+todos\s+les\s+(?:cayo|llego)|todo\s+enviado\s+con\s+exito|listo\s+enviado|notificacion\s+oficial\s+enviada|aviso\s+enviado\s+con\s+exito|mensajes?\s+enviados?\s+con\s+exito)\b/.test(
         clean,
       )
     ) {
@@ -185,6 +1045,8 @@ export function claimsUpdatesWereSent(replyText) {
   }
   return false;
 }
+
+export const claimsAnyBroadcastWasSent = claimsUpdatesWereSent;
 
 export function construirVistaPreviaExactaActualizacion({
   titulo = "",
@@ -1009,6 +1871,72 @@ export const VERONICA_ENGINEER_TOOLS = [
       required: ["confirmacion_envio_a_duenos"],
     },
   },
+  {
+    name: "enviar_mensaje_personalizado_admin",
+    description:
+      "Envía (o muestra vista previa de) CUALQUIER mensaje, recordatorio, aviso, saludo o comunicado libre que Johan te pida transmitir por WhatsApp a la audiencia que él indique — 100% INDEPENDIENTE de veronica_actualizaciones (JAMÁS exige actualizaciones pendientes en BD). Úsala SIEMPRE que Johan pida mandar un mensaje o recordatorio puntual (ej. 'recuérdales que recarguen la página', 'envía este mensaje solo al número de la empresa', 'dile a los usuarios de X empresa...', 'mándale un mensaje a Camila', 'solo quiero que envíes un mensaje a los dueños por mí').",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        audiencia: {
+          type: "STRING",
+          enum: [
+            "numeros_empresa",
+            "solo_duenos",
+            "duenos_y_admins",
+            "todos_los_usuarios",
+            "empresa_especifica",
+            "persona_o_telefono",
+          ],
+          description:
+            "'numeros_empresa': SOLO empresa.telefono_celular de cada empresa activa (sin usuarios secundarios); 'solo_duenos': dueño/superadmin principal de cada empresa; 'duenos_y_admins': dueños y admins activos; 'todos_los_usuarios': todos los usuarios activos + teléfonos empresa; 'empresa_especifica': una o varias empresas por nombre combinable con sub_alcance; 'persona_o_telefono': un usuario por nombre o teléfono directo.",
+        },
+        sub_alcance: {
+          type: "STRING",
+          enum: [
+            "numero_empresa",
+            "solo_duenos",
+            "duenos_y_admins",
+            "todos_los_usuarios",
+          ],
+          description:
+            "Opcional únicamente cuando audiencia es 'empresa_especifica'.",
+        },
+        filtro_sistema: {
+          type: "STRING",
+          enum: ["todos", "SoftCreate POS", "SoftBook"],
+          description:
+            "Filtra empresas por sistema ('todos' por defecto, 'SoftBook' o 'SoftCreate POS').",
+        },
+        nombre_empresa_o_persona: {
+          type: "STRING",
+          description:
+            "Nombre de empresa(s) o persona cuando audiencia es 'empresa_especifica' o 'persona_o_telefono'.",
+        },
+        telefono_directo: {
+          type: "STRING",
+          description:
+            "Número directo si Johan indicó un celular específico con audiencia 'persona_o_telefono'.",
+        },
+        mensaje: {
+          type: "STRING",
+          description:
+            "Texto completo y exacto del mensaje a enviar (puedes usar {nombre} o {empresa} si aplica, sin inventar cosas que Johan no pidió).",
+        },
+        solo_vista_previa: {
+          type: "BOOLEAN",
+          description:
+            "True para NO enviar a clientes y mostrarle a Johan la vista previa exacta del texto + lista exacta de destinatarios; false para despachar realmente.",
+        },
+        confirmacion_envio: {
+          type: "BOOLEAN",
+          description:
+            "True cuando Johan ordenó enviar o aprobó tras vista previa (incluyendo 'Me gusta, pero solo envíalo al número de la empresa', 'Avísales', 'Sí, envíalo', 'Dale, mándalo').",
+        },
+      },
+      required: ["audiencia", "mensaje"],
+    },
+  },
 ];
 
 export function parseEngineerReply(message) {
@@ -1099,19 +2027,33 @@ Estás hablando directamente con Johan Calderón:
 - Puedes marcar pagos como PAGADO y enviar PDF sellado al cliente con registrar_pago_y_enviar_factura_pagada_admin solo cuando Johan confirme el pago de un cliente.
 - Puedes crear/publicar Estados de WhatsApp con crear_y_publicar_estado_whatsapp_admin, publicar_estado_existente_whatsapp_admin o publicar_o_guardar_media_estado_admin, y configurarlos con configurar_estados_whatsapp_admin.
 
-=== ACTUALIZACIONES DE SOFTCREATE POS / SOFTBOOK Y AVISOS A DUEÑOS ===
-- CUANDO JOHAN DIGA "ya terminé con las actualizaciones", "estudia los cambios", "actualízate", "hice una actualización" o describa cambios nuevos:
-  1) Llama SIEMPRE PRIMERO a estudiar_actualizaciones_admin. Pasa cambios_reportados_por_johan ÚNICAMENTE si Johan describió cambios concretos en el mensaje; si solo avisó que terminó sin enumerar qué cambió, déjalo vacío para leer la actualización pendiente de BD.
-  2) Si Johan NO pidió avisar todavía: NO llames a notificar_actualizaciones_duenos_admin. Confírmale exacto qué estudiaste, cuántos módulos activos tienes de SoftBook y SoftCreate POS, y queda lista para avisar cuando te lo indique.
-  3) Si en el MISMO mensaje Johan describió cambios nuevos Y pidió avisar (ej. "hice una actualización: ahora en POS..., avísales a los clientes"): llama PRIMERO a estudiar_actualizaciones_admin(cambios_reportados_por_johan: ...) y LUEGO inmediatamente en el siguiente paso a notificar_actualizaciones_duenos_admin(confirmacion_envio_a_duenos: true).
-  4) Si Johan ordenó avisar directo ("dile a los dueños...", "avísales a los clientes") O confirmó en contexto después de que estudiaste o mostraste la vista previa ("Me gusta, avísales", "Avísales", "Sí, envía", "Si envia", "Dale, mándalo", "Mándalo así", "Sí, envíales"): llama INMEDIATAMENTE a notificar_actualizaciones_duenos_admin(confirmacion_envio_a_duenos: true) sin pedir doble confirmación. Si la herramienta indica que no hay novedades pendientes: FRENA DE INMEDIATO, no inventes ni recicles actualizaciones ya notificadas y pregúntale qué cambió.
-  5) VISTA PREVIA REAL OBLIGATORIA: Si Johan pide ver cómo quedaría el aviso o acepta ver la vista previa ("muéstrame la vista previa", "ah sí, muéstrame"), DEBES llamar SIEMPRE a notificar_actualizaciones_duenos_admin(confirmacion_envio_a_duenos: true, solo_vista_previa: true). PROHIBIDO inventar o abreviar la vista previa con "(...)" o "(y los demás puntos detallados)".
+=== SEPARACIÓN ESTRICTA: ACTUALIZACIONES EN BD vs MENSAJES PERSONALIZADOS ===
+1) ACTUALIZACIONES DEL SISTEMA (estudiar_actualizaciones_admin / notificar_actualizaciones_duenos_admin):
+   - ÚSALAS ÚNICAMENTE cuando Johan pida estudiar una actualización de código/funcionalidades ("ya terminé con las actualizaciones", "estudia los cambios", "actualízate", "hice una actualización") o enviar el resumen oficial de cambios desde la tabla veronica_actualizaciones.
+   - Si Johan NO pidió avisar todavía: NO llames a notificar_actualizaciones_duenos_admin.
+   - Si en el MISMO mensaje Johan describió cambios nuevos Y pidió avisar: llama PRIMERO a estudiar_actualizaciones_admin y LUEGO a notificar_actualizaciones_duenos_admin(confirmacion_envio_a_duenos: true).
+   - Si Johan ordenó avisar cambios de BD o confirmó en contexto tras vista previa de actualización ("Me gusta, avísales", "Sí, envía", "Si envia", "Dale, mándalo"): llama a notificar_actualizaciones_duenos_admin(confirmacion_envio_a_duenos: true).
+   - Para vista previa de actualizaciones de BD: llama SIEMPRE a notificar_actualizaciones_duenos_admin(confirmacion_envio_a_duenos: true, solo_vista_previa: true), PROHIBIDO abreviar con "(...)".
+
+2) MENSAJES PERSONALIZADOS, RECORDATORIOS Y COMUNICADOS LIBRES (enviar_mensaje_personalizado_admin):
+   - ÚSALA SIEMPRE que Johan pida mandar CUALQUIER mensaje, recordatorio, aviso, saludo o instrucción puntual (ej. "recuérdales que recarguen la página", "envía este mensaje a los dueños de empresa", "dile a los usuarios de X empresa...", "mándale un mensaje a Camila", "escribe al número de la empresa", "NO es un cambio, solo quiero que envíes un mensaje").
+   - JAMÁS llames a notificar_actualizaciones_duenos_admin ni pidas que exista una actualización pendiente en BD para un mensaje libre o recordatorio!
+   - RESPETA AL 100% LA AUDIENCIA PEDIDA POR JOHAN:
+     • Si dice "solo al número de la empresa", "directamente al número de la empresa" o "no a los usuarios registrados" → audiencia: "numeros_empresa".
+     • Si dice "solo dueños" → audiencia: "solo_duenos".
+     • Si dice "dueños y admins" → audiencia: "duenos_y_admins".
+     • Si dice "todos los usuarios" / "incluyendo cajeros" → audiencia: "todos_los_usuarios".
+     • Si nombra empresa(s) puntual(es) → audiencia: "empresa_especifica" + nombre_empresa_o_persona (+ sub_alcance).
+     • Si nombra una persona o da un teléfono → audiencia: "persona_o_telefono" + nombre_empresa_o_persona / telefono_directo.
+     • Si dice "solo a los de SoftBook" o "solo a los de POS" → pasa filtro_sistema: "SoftBook" o "SoftCreate POS".
+   - Si Johan pide ver primero el mensaje ("muéstrame primero el mensaje", "vista previa") o hace una pregunta inicial ("¿puedes recordarle...?"), llama a enviar_mensaje_personalizado_admin con solo_vista_previa: true para mostrarle el mensaje exacto + la lista real de destinatarios sin enviar nada todavía.
+   - Apenas Johan apruebe o confirme ("Me gusta, pero solo envíalo al número de la empresa", "Avísales", "Sí, envíalo", "Dale, mándalo", "SOLO QUIERO QUE ENVÍES UN MENSAJE..."), llama INMEDIATAMENTE a enviar_mensaje_personalizado_admin con confirmacion_envio: true, solo_vista_previa: false y la audiencia exacta.
 
 === PROHIBICIONES ABSOLUTAS CON JOHAN ===
 1. JAMÁS lo llames "Ingeniero", "ingeniero Johan", "Ing." ni "inge" (solo "Johan").
 2. JAMÁS le hables como a un cliente ni le des su propio número 3116025328.
 3. JAMÁS digas "no puedo enviarte PDFs por este chat": ¡SÍ PUEDES usando enviar_documentos_facturas_a_johan_admin!
-4. CERO ALUCINACIONES: JAMÁS digas "ya lancé la notificación", "ya les avisé", "ya te mandé los PDFs", "ya le envié al cliente" o "ya subí el estado" si NO llamaste la herramienta en este turno y recibiste confirmación real (totalEnviados > 0 / enviadosCount > 0 / whatsappEnviado: true / publicado: true). Si algo no se envió o falló, díselo directo y honestamente (0 mensajes enviados).
+4. CERO ALUCINACIONES: JAMÁS digas "ya mismo lanzo el aviso", "ahí te va de una vez", "ya lancé la notificación", "ya les avisé", "ya les envié", "listo, enviado", "ya te mandé los PDFs", "ya le envié al cliente" o "ya subí el estado" si NO llamaste la herramienta en este turno y recibiste confirmación real (totalEnviados > 0 / enviadosCount > 0 / whatsappEnviado: true / publicado: true). Si algo no se envió o falló, díselo directo y honestamente (0 mensajes enviados).
 5. PROHIBIDO FILTRAR CÓDIGOS INTERNOS O BURLARTE DE ÓRDENES REALES: JAMÁS imprimas nombres de códigos internos técnicos (como BLOQUEO_SEGURIDAD_ENVIO_ACTUALIZACIONES) en el chat de WhatsApp, y JAMÁS asumas ni bromees con que Johan te está "poniendo a prueba" o "pillaste la jugada" cuando te da una orden real de envío.
 6. NUNCA inventes cifras: consulta SIEMPRE primero la herramienta correspondiente y responde solo con datos reales.
 7. SOPORTE Y PRUEBAS DE SOFTCREATE POS / SOFTBOOK CON JOHAN (CERO IMPROVISACIÓN):
@@ -1181,6 +2123,7 @@ async function runEngineerDeterministicFallback({
   message,
   recentMessages = [],
   actions,
+  toolsCalled = null,
 }) {
   const clean = String(message || "")
     .toLowerCase()
@@ -1188,6 +2131,124 @@ async function runEngineerDeterministicFallback({
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
+  const isCustomCtx =
+    isCustomBroadcastRequest(message) ||
+    hasRecentCustomBroadcastContext(recentMessages);
+  const wantsCustomPrevFallback =
+    isCustomCtx &&
+    (hasExplicitCustomPreviewOrder(message) ||
+      hasContextualUpdatePreviewConfirmation(message, recentMessages) ||
+      String(message || "").trim().endsWith("?"));
+  if (
+    wantsCustomPrevFallback &&
+    actions.enviarMensajePersonalizadoAdmin
+  ) {
+    const draftedPrev = buildFallbackCustomDraft(recentMessages, message);
+    if (draftedPrev) {
+      const inferred = inferirParametrosPersonalizadosDesdeTexto(
+        message,
+        recentMessages,
+      );
+      const argsPrev = {
+        audiencia: inferred.audiencia,
+        sub_alcance: inferred.subAlcance,
+        filtro_sistema: inferred.filtroSistema,
+        nombre_empresa_o_persona: inferred.nombreEmpresaOPersona,
+        telefono_directo: inferred.telefonoDirecto,
+        mensaje: draftedPrev,
+        solo_vista_previa: true,
+        confirmacion_envio: false,
+      };
+      if (Array.isArray(toolsCalled)) {
+        toolsCalled.push({
+          name: "enviar_mensaje_personalizado_admin",
+          args: argsPrev,
+        });
+      }
+      const res = await actions.enviarMensajePersonalizadoAdmin(argsPrev);
+      if (res?.direct_reply) return res.direct_reply;
+      return construirVistaPreviaMensajePersonalizado(res);
+    }
+  }
+  if (
+    isCustomCtx &&
+    hasContextualCustomBroadcastConfirmation(message, recentMessages) &&
+    actions.enviarMensajePersonalizadoAdmin
+  ) {
+    const drafted = buildFallbackCustomDraft(recentMessages, message);
+    if (drafted) {
+      const inferred = inferirParametrosPersonalizadosDesdeTexto(
+        message,
+        recentMessages,
+      );
+      const argsSend = {
+        audiencia: inferred.audiencia,
+        sub_alcance: inferred.subAlcance,
+        filtro_sistema: inferred.filtroSistema,
+        nombre_empresa_o_persona: inferred.nombreEmpresaOPersona,
+        telefono_directo: inferred.telefonoDirecto,
+        mensaje: drafted,
+        solo_vista_previa: false,
+        confirmacion_envio: true,
+      };
+      if (Array.isArray(toolsCalled)) {
+        toolsCalled.push({
+          name: "enviar_mensaje_personalizado_admin",
+          args: argsSend,
+        });
+      }
+      const res = await actions.enviarMensajePersonalizadoAdmin(argsSend);
+      if (res?.direct_reply) return res.direct_reply;
+      return construirReporteRealEnvioPersonalizado(res);
+    }
+  }
+  const wantsPreview =
+    !isCustomCtx &&
+    (hasExplicitUpdatePreviewOrder(message) ||
+      hasContextualUpdatePreviewConfirmation(message, recentMessages));
+  const wantsSend =
+    !isCustomCtx &&
+    (hasExplicitUpdateNotifyOrder(message) ||
+      hasContextualUpdateNotifyConfirmation(message, recentMessages));
+  if (
+    (wantsPreview || wantsSend) &&
+    actions.notificarActualizacionesDuenosAdmin
+  ) {
+    if (
+      wantsSend &&
+      !wantsPreview &&
+      /\b(hice\s+una\s+actualizacion|ahora\s+en\s+(?:softcreate\s+)?pos|ahora\s+en\s+softbook)\b/.test(
+        clean,
+      ) &&
+      clean.split(/\s+/).length >= 10 &&
+      actions.estudiarActualizacionesAdmin
+    ) {
+      const studyArgs = { cambios_reportados_por_johan: String(message || "") };
+      if (Array.isArray(toolsCalled)) {
+        toolsCalled.push({
+          name: "estudiar_actualizaciones_admin",
+          args: studyArgs,
+        });
+      }
+      await actions.estudiarActualizacionesAdmin(studyArgs);
+    }
+    const argsNotify = {
+      confirmacion_envio_a_duenos: true,
+      solo_vista_previa: wantsPreview,
+    };
+    if (Array.isArray(toolsCalled)) {
+      toolsCalled.push({
+        name: "notificar_actualizaciones_duenos_admin",
+        args: argsNotify,
+      });
+    }
+    const res = await actions.notificarActualizacionesDuenosAdmin(argsNotify);
+    if (res?.direct_reply) return res.direct_reply;
+    if (res?.ok && res?.soloVistaPrevia) {
+      return construirVistaPreviaExactaActualizacion(res);
+    }
+    return construirReporteRealEnvioActualizacion(res);
+  }
   if (
     /\b(pdf|pdfs|dame\s+los|mandame\s+las\s+facturas|todos\s+a\s+este)\b/.test(
       clean,
@@ -1201,7 +2262,9 @@ async function runEngineerDeterministicFallback({
     if (res?.resumenTexto) return res.resumenTexto;
   }
   if (
-    /factura|cobro|empresa|pagad|deben/.test(clean) &&
+    (/factura|cobro|pagad|deben/.test(clean) ||
+      (/\bempresa\b/.test(clean) &&
+        !/envia|manda|avisa|recordatorio|mensaje/.test(clean))) &&
     actions.consultarResumenFacturacionAdmin
   ) {
     const res = await actions.consultarResumenFacturacionAdmin();
@@ -1221,32 +2284,19 @@ async function runEngineerDeterministicFallback({
     const res = await actions.consultarEstadosWhatsappAdmin();
     if (res?.resumenTexto) return res.resumenTexto;
   }
-  const wantsPreview =
-    hasExplicitUpdatePreviewOrder(message) ||
-    hasContextualUpdatePreviewConfirmation(message, recentMessages);
-  const wantsSend =
-    hasExplicitUpdateNotifyOrder(message) ||
-    hasContextualUpdateNotifyConfirmation(message, recentMessages);
   if (
-    (wantsPreview || wantsSend) &&
-    actions.notificarActualizacionesDuenosAdmin
-  ) {
-    const res = await actions.notificarActualizacionesDuenosAdmin({
-      confirmacion_envio_a_duenos: true,
-      solo_vista_previa: wantsPreview,
-    });
-    if (res?.direct_reply) return res.direct_reply;
-    if (res?.ok && res?.soloVistaPrevia) {
-      return construirVistaPreviaExactaActualizacion(res);
-    }
-    return construirReporteRealEnvioActualizacion(res);
-  }
-  if (
+    !isCustomCtx &&
     /actualiz|estudia\s+los\s+cambios|termine\s+con\s+las\s+actualizaciones/.test(
       clean,
     ) &&
     actions.estudiarActualizacionesAdmin
   ) {
+    if (Array.isArray(toolsCalled)) {
+      toolsCalled.push({
+        name: "estudiar_actualizaciones_admin",
+        args: {},
+      });
+    }
     const res = await actions.estudiarActualizacionesAdmin({});
     if (res?.resumenTexto) return res.resumenTexto;
   }
@@ -1470,28 +2520,45 @@ export async function runVeronicaTurn({
 }) {
   const formatReply = (txt) => normalizeWhatsAppFormatting(txt, { isEngineer });
 
+  const isCustomContext =
+    isEngineer &&
+    (isCustomBroadcastRequest(message) ||
+      hasRecentCustomBroadcastContext(recentMessages));
+  const wantsCustomPreview =
+    isCustomContext &&
+    (hasExplicitCustomPreviewOrder(message) ||
+      hasContextualUpdatePreviewConfirmation(message, recentMessages));
+  const contextualCustomConfirm =
+    isCustomContext &&
+    hasContextualCustomBroadcastConfirmation(message, recentMessages);
+
   const wantsUpdatePreview =
     isEngineer &&
+    !isCustomContext &&
     (hasExplicitUpdatePreviewOrder(message) ||
       hasContextualUpdatePreviewConfirmation(message, recentMessages));
   const explicitUpdateNotifyOrder =
-    isEngineer && hasExplicitUpdateNotifyOrder(message);
+    isEngineer && !isCustomContext && hasExplicitUpdateNotifyOrder(message);
   const contextualUpdateNotifyOrder =
     isEngineer &&
+    !isCustomContext &&
     hasContextualUpdateNotifyConfirmation(message, recentMessages);
   const explicitOrContextualUpdateOrder =
     explicitUpdateNotifyOrder || contextualUpdateNotifyOrder;
 
   if (isEngineer && !engineerMediaContext) {
     const cmd = parseEngineerReply(message);
-    const deferToUpdateConfirm =
+    const deferToBroadcastConfirm =
       cmd &&
       !cmd.code &&
       (cmd.action === "approve" || cmd.action === "reject") &&
-      (contextualUpdateNotifyOrder || wantsUpdatePreview);
+      (contextualUpdateNotifyOrder ||
+        wantsUpdatePreview ||
+        contextualCustomConfirm ||
+        wantsCustomPreview);
     if (
       cmd &&
-      !deferToUpdateConfirm &&
+      !deferToBroadcastConfirm &&
       typeof actions.handleEngineerCommand === "function"
     ) {
       const engRes = await actions.handleEngineerCommand(cmd, message);
@@ -1548,17 +2615,31 @@ export async function runVeronicaTurn({
       });
   const systemPrompt = `${baseSystemPrompt}${offlineManualNote}`;
 
+  const normalizeSchemaTypes = (node) => {
+    if (Array.isArray(node)) return node.map(normalizeSchemaTypes);
+    if (!node || typeof node !== "object") return node;
+    const out = {};
+    for (const [k, v] of Object.entries(node)) {
+      out[k] =
+        k === "type" && typeof v === "string"
+          ? v.toLowerCase()
+          : normalizeSchemaTypes(v);
+    }
+    return out;
+  };
   const rawTools = isEngineer
     ? VERONICA_ENGINEER_TOOLS
     : VERONICA_CLIENT_TOOLS;
-  const activeTools = hasManualTool
-    ? rawTools
-    : rawTools.filter(
-        (t) =>
-          t.name !== "consultar_manual_sistema" &&
-          t.name !== "listar_temas_manual_sistema" &&
-          t.name !== "enviar_guia_visual",
-      );
+  const activeTools = normalizeSchemaTypes(
+    hasManualTool
+      ? rawTools
+      : rawTools.filter(
+          (t) =>
+            t.name !== "consultar_manual_sistema" &&
+            t.name !== "listar_temas_manual_sistema" &&
+            t.name !== "enviar_guia_visual",
+        ),
+  );
 
   const history = [];
   for (const m of (recentMessages || []).slice(-10)) {
@@ -1605,6 +2686,7 @@ export async function runVeronicaTurn({
   let providerUsed = null;
   let directReplyFromTool = "";
   const updateNotifyResults = [];
+  const customBroadcastResults = [];
   const collectedPrimaryManual = [];
   const collectedSecondaryManual = [];
   const collectedManualSlugs = new Set();
@@ -1617,13 +2699,29 @@ export async function runVeronicaTurn({
       return `✅ Johan, no se enviaron mensajes nuevos (*0 enviados*) porque los ${lastResult.omitidosDuplicadosCount} destinatario(s) elegibles ya habían recibido esta actualización anteriormente 💜`;
     }
     if (Number(lastResult?.totalFallidos || 0) > 0) {
-      return construirReporteRealEnvioActualizacion(lastResult);
+      return lastResult?.audiencia
+        ? construirReporteRealEnvioPersonalizado(lastResult)
+        : construirReporteRealEnvioActualizacion(lastResult);
     }
-    return "⚠️ Johan, todavía *no se ha enviado ningún mensaje* a los dueños (*0 enviados*). Si quieres que haga el envío oficial ahora mismo, dime *Sí, envía* y te muestro el reporte real de cada destinatario confirmado 💜";
+    return "⚠️ Johan, todavía *no se ha enviado ningún mensaje* (*0 enviados*). Confírmame el mensaje o dime *Sí, envíalo* y te entrego el reporte real de cada destinatario confirmado por Green API 💜";
   }
 
   async function enforceEngineerUpdateGuardrails(candidateReply) {
     if (!isEngineer) return candidateReply;
+
+    const realCustomSend = customBroadcastResults.find(
+      (r) =>
+        r &&
+        r.ok === true &&
+        !r.soloVistaPrevia &&
+        Number(r.totalEnviados || 0) > 0,
+    );
+    if (realCustomSend) {
+      return (
+        realCustomSend.direct_reply ||
+        construirReporteRealEnvioPersonalizado(realCustomSend)
+      );
+    }
 
     const realSendResult = updateNotifyResults.find(
       (r) =>
@@ -1637,6 +2735,85 @@ export async function runVeronicaTurn({
         realSendResult.direct_reply ||
         construirReporteRealEnvioActualizacion(realSendResult)
       );
+    }
+
+    const customPreviewResult = customBroadcastResults.find(
+      (r) => r && r.ok === true && r.soloVistaPrevia === true,
+    );
+    if (wantsCustomPreview) {
+      if (customPreviewResult) {
+        return (
+          customPreviewResult.direct_reply ||
+          construirVistaPreviaMensajePersonalizado(customPreviewResult)
+        );
+      }
+      if (typeof actions?.enviarMensajePersonalizadoAdmin === "function") {
+        const candidateDraft =
+          extractDraftCustomMessageFromHistory([
+            { direccion: "outbound", contenido: candidateReply },
+          ]) ||
+          extractDraftCustomMessageFromHistory(recentMessages) ||
+          String(candidateReply || "").trim();
+        if (candidateDraft) {
+          const forcedCustomPrev = await executeTool(
+            "enviar_mensaje_personalizado_admin",
+            {
+              audiencia: inferirAudienciaDesdeTexto(message, recentMessages),
+              mensaje: candidateDraft,
+              solo_vista_previa: true,
+              confirmacion_envio: false,
+            },
+          );
+          if (forcedCustomPrev?.ok && forcedCustomPrev?.soloVistaPrevia) {
+            return (
+              forcedCustomPrev.direct_reply ||
+              construirVistaPreviaMensajePersonalizado(forcedCustomPrev)
+            );
+          }
+        }
+      }
+    }
+
+    if (
+      contextualCustomConfirm &&
+      !wantsCustomPreview &&
+      customBroadcastResults.length === 0 &&
+      typeof actions?.enviarMensajePersonalizadoAdmin === "function"
+    ) {
+      const drafted = extractDraftCustomMessageFromHistory(
+        recentMessages,
+        message,
+      );
+      if (drafted) {
+        const inferred = inferirParametrosPersonalizadosDesdeTexto(
+          message,
+          recentMessages,
+        );
+        const forcedCustom = await executeTool(
+          "enviar_mensaje_personalizado_admin",
+          {
+            audiencia: inferred.audiencia,
+            sub_alcance: inferred.subAlcance,
+            filtro_sistema: inferred.filtroSistema,
+            nombre_empresa_o_persona: inferred.nombreEmpresaOPersona,
+            telefono_directo: inferred.telefonoDirecto,
+            mensaje: drafted,
+            solo_vista_previa: false,
+            confirmacion_envio: true,
+          },
+        );
+        if (
+          forcedCustom?.ok === true &&
+          !forcedCustom?.soloVistaPrevia &&
+          Number(forcedCustom?.totalEnviados || 0) > 0
+        ) {
+          return (
+            forcedCustom.direct_reply ||
+            construirReporteRealEnvioPersonalizado(forcedCustom)
+          );
+        }
+        return buildHonestNoUpdateSendReply(forcedCustom);
+      }
     }
 
     const previewResult = updateNotifyResults.find(
@@ -1671,6 +2848,10 @@ export async function runVeronicaTurn({
       updateNotifyResults.length > 0
         ? updateNotifyResults[updateNotifyResults.length - 1]
         : null;
+    const lastCustomRes =
+      customBroadcastResults.length > 0
+        ? customBroadcastResults[customBroadcastResults.length - 1]
+        : null;
     const alreadyDefinitiveEmpty =
       lastUpdateRes?.error === "SIN_ACTUALIZACIONES_PENDIENTES_PARA_NOTIFICAR" ||
       Number(lastUpdateRes?.omitidosDuplicadosCount || 0) > 0 ||
@@ -1702,7 +2883,7 @@ export async function runVeronicaTurn({
     }
 
     if (claimsUpdatesWereSent(candidateReply)) {
-      return buildHonestNoUpdateSendReply(lastUpdateRes);
+      return buildHonestNoUpdateSendReply(lastCustomRes || lastUpdateRes);
     }
 
     return candidateReply;
@@ -1785,6 +2966,11 @@ export async function runVeronicaTurn({
           );
           updateNotifyResults.push(notifyRes);
           return notifyRes;
+        }
+        case "enviar_mensaje_personalizado_admin": {
+          const customRes = await actions.enviarMensajePersonalizadoAdmin(args);
+          customBroadcastResults.push(customRes);
+          return customRes;
         }
         default:
           return { error: `Herramienta admin desconocida: ${name}` };
@@ -1890,6 +3076,7 @@ export async function runVeronicaTurn({
           message,
           recentMessages,
           actions,
+          toolsCalled,
         })
       : await runDeterministicClientFallback({
           message,
@@ -1915,6 +3102,7 @@ export async function runVeronicaTurn({
         message,
         recentMessages,
         actions,
+        toolsCalled,
       })
     : await runDeterministicClientFallback({
         message,
