@@ -2208,13 +2208,59 @@ serve(async (req) => {
               p_consulta: consulta,
               p_sistema: sistema,
               p_slug: slugExacto,
-              p_limite: 3,
+              p_limite: 2,
             },
           );
           if (error) {
             return { ok: false, error: error.message, resultados: [] };
           }
-          const list = Array.isArray(data) ? data : [];
+          const rawList = Array.isArray(data) ? data : [];
+          const capText = (val: unknown, maxLen: number) => {
+            if (val === null || val === undefined) return "";
+            const s =
+              typeof val === "string" ? val.trim() : JSON.stringify(val);
+            if (!s || s === "[]" || s === "{}") return "";
+            return s.length > maxLen
+              ? `${s.slice(0, Math.max(0, maxLen - 3)).trim()}...`
+              : s;
+          };
+          const list = rawList.map((row: any, idx: number) => {
+            const isPrimary = idx === 0;
+            const compact: Record<string, unknown> = {
+              slug: row.slug,
+              sistema: row.sistema,
+              titulo: row.titulo,
+              ...(row.ruta_app ? { ruta_app: row.ruta_app } : {}),
+            };
+            const pre = capText(row.prerrequisitos, isPrimary ? 500 : 220);
+            if (pre) compact.prerrequisitos = pre;
+            const diag = capText(
+              row.preguntas_diagnosticas,
+              isPrimary ? 450 : 180,
+            );
+            if (diag) compact.preguntas_diagnosticas = diag;
+            const pasos = capText(
+              row.pasos_detallados,
+              isPrimary ? 2600 : 1000,
+            );
+            if (pasos) compact.pasos_detallados = pasos;
+            if (isPrimary) {
+              const campos = capText(row.campos_formulario, 1400);
+              if (campos) compact.campos_formulario = campos;
+            } else {
+              const resText = capText(row.resumen, 260);
+              if (resText) compact.resumen = resText;
+            }
+            const trampas = capText(
+              row.trampas_y_errores,
+              isPrimary ? 1600 : 500,
+            );
+            if (trampas) compact.trampas_y_errores = trampas;
+            if (row.captura_guia_url) {
+              compact.captura_guia_url = row.captura_guia_url;
+            }
+            return compact;
+          });
           return {
             ok: true,
             total: list.length,
@@ -2222,7 +2268,7 @@ serve(async (req) => {
             ...(list.length === 0
               ? {
                   sugerencia:
-                    "No hubo coincidencia directa con esas palabras; llama a listar_temas_manual_sistema para ver el índice completo de módulos y consultar por slug_exacto.",
+                    "Sin coincidencia directa; llama a listar_temas_manual_sistema y luego consulta por slug_exacto.",
                 }
               : {}),
           };
