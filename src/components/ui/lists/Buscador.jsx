@@ -8,7 +8,7 @@ export function BuscadorList({
   onSelect,
   displayField = "nombre",
   itemSelect,
-  placeholder = "...buscar",
+  placeholder = "Buscar...",
   openOnFocus = false,
   syncSelectedToInput = false,
   emptyMessage = "",
@@ -136,6 +136,7 @@ const Container = styled.div`
     input {
       font-size: 15px;
       width: 100%;
+      font-family: inherit;
       outline: none;
       background: none;
       border: 0;

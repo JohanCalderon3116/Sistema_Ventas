@@ -82,6 +82,14 @@ const Container = styled.div`
   height: calc(100vh - 30px);
   padding: 15px;
   display: grid;
+  .area2 > div {
+    max-width: 260px;
+    height: 45px;
+    box-sizing: border-box;
+    border: 1px solid rgba(128, 128, 128, 0.18);
+    border-radius: 12px;
+    background-color: ${({ theme }) => theme.body};
+  }
   grid-template:
     "area1" 60px
     "area2" 60px

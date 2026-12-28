@@ -51,6 +51,9 @@ export const Inventario = () => {
 const Container = styled.div`
   position: relative;
   min-height: 100vh;
+  .contenido section:has(> .area1) {
+    grid-template-rows: 110px 60px auto;
+  }
   overflow-x: hidden;
   background: ${({ theme }) => theme.bgtotal};
   color: ${({ theme }) => theme.text};
