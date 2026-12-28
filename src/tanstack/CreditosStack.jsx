@@ -12,6 +12,12 @@ import { useMovCajaStore } from "../store/MovCajaStore";
 import { useMetodosPagoStore } from "../store/MetodosPagoStore";
 import { MostrarVentaCompletaPorId } from "../supabase/crudVenta";
 import { abrirCaja } from "../components/atomos/AbrirCajaImpresora";
+import {
+  construirDescripcionAbonoCreditoCaja,
+  esMetodoEfectivo,
+  obtenerFechaHoraLocalActual,
+  validarDatosAbonoCredito,
+} from "../utils/abonoCreditoLogic";
 
 export const useMostrarCreditosQueryStack = () => {
   const { dataempresa } = useEmpresaStore();
@@ -134,37 +140,82 @@ export const useInsertarAbonoCreditoMuatationStack = (onImprimir) => {
   const queryClient = useQueryClient();
   const fechaActual = useFormattedDate();
   const { creditosItemSelect } = useCreditosStore();
-  const { insertarMovimientosCreditos } = useMovimientosCreditosStore();
-  const { tipoRegistro, dataCierreCaja } = useCierreCajaStore();
+  const { insertarMovimientosCreditos, setStateIngresoCredito } =
+    useMovimientosCreditosStore();
+  const { dataCierreCaja } = useCierreCajaStore();
   const { datausuarios } = useUsuariosStore();
   const { insertarMovcaja } = useMovCajaStore();
   const { selectMetodo } = useMetodosPagoStore();
-  const { setStateIngresoCredito } = useMovimientosCreditosStore();
 
   async function insertar(data) {
+    const validacion = validarDatosAbonoCredito({
+      credito: creditosItemSelect,
+      monto: data?.monto,
+      metodoPago: selectMetodo,
+    });
+    if (!validacion.valido) {
+      throw new Error(validacion.error);
+    }
+    if (!dataCierreCaja?.id) {
+      throw new Error("No hay un turno de caja abierto para registrar el abono.");
+    }
+    if (!datausuarios?.id) {
+      throw new Error("No se encontró el usuario activo.");
+    }
+
+    const fechaRegistro = obtenerFechaHoraLocalActual() || fechaActual;
+    const nombreCliente =
+      creditosItemSelect?.nombres ||
+      creditosItemSelect?.clientes_proveedores?.nombres ||
+      "Cliente";
+    const nombreMetodo = String(selectMetodo?.nombre || "").trim();
+    const motivoLimpio = String(data?.motivo || "").trim();
+
     const p = {
-      id_credito: creditosItemSelect?.id,
+      id_credito: creditosItemSelect.id,
+      id_metodo_pago: selectMetodo.id,
       tipo_movimiento: "abono",
-      valor: data.monto,
-      observacion: data.motivo,
-      fecha_movimiento: fechaActual,
+      valor: validacion.monto,
+      observacion: motivoLimpio || "-",
+      fecha_movimiento: fechaRegistro,
     };
     await insertarMovimientosCreditos(p);
+
     const pmovcaja = {
-      fecha_movimiento: fechaActual,
-      tipo_movimiento: tipoRegistro,
-      monto: parseFloat(data.monto),
-      id_metodo_pago: selectMetodo?.id,
-      descripcion: ` ${tipoRegistro} de abono a credito `,
-      id_usuario: datausuarios?.id,
-      id_cierre_caja: dataCierreCaja?.id,
+      fecha_movimiento: fechaRegistro,
+      tipo_movimiento: "ingreso",
+      monto: validacion.monto,
+      id_metodo_pago: selectMetodo.id,
+      descripcion: construirDescripcionAbonoCreditoCaja({
+        nombreCliente,
+        nombreMetodo,
+        motivo: motivoLimpio,
+      }),
+      id_usuario: datausuarios.id,
+      id_cierre_caja: dataCierreCaja.id,
+      vuelto: 0,
     };
     await insertarMovcaja(pmovcaja);
-    try {
-      await abrirCaja();
-    } catch (e) {
-      console.error(e);
+
+    if (esMetodoEfectivo(nombreMetodo)) {
+      try {
+        await abrirCaja();
+      } catch (e) {
+        console.error(e);
+      }
     }
+
+    return {
+      cliente: nombreCliente,
+      metodo_pago: nombreMetodo,
+      fecha_movimiento: fechaRegistro,
+      monto: validacion.monto,
+      motivo: motivoLimpio,
+      cupo_maximo: validacion.cupoMaximo,
+      saldo_anterior: validacion.saldoAnterior,
+      saldo_nuevo: validacion.saldoRestante,
+      credito_disponible: validacion.creditoDisponibleNuevo,
+    };
   }
 
   return useMutation({
@@ -172,10 +223,10 @@ export const useInsertarAbonoCreditoMuatationStack = (onImprimir) => {
     mutationFn: insertar,
     onError: (error) => {
       toast.error(
-        `No pudimos registrar el abono al crédito, algo falló en el proceso ${error.message} 😯`,
+        `No pudimos registrar el abono al crédito: ${error.message}`,
       );
     },
-    onSuccess: async (_result, data) => {
+    onSuccess: async (result, data) => {
       toast.success("El abono al crédito quedó registrado correctamente 🫶");
       queryClient.invalidateQueries({ queryKey: ["mostrar creditos"] });
       queryClient.invalidateQueries({ queryKey: ["buscar creditos"] });
@@ -187,15 +238,21 @@ export const useInsertarAbonoCreditoMuatationStack = (onImprimir) => {
         queryKey: ["mostrar detalle efectivo sin ventas movCaja"],
       });
       queryClient.invalidateQueries({
+        queryKey: ["mostrar movimientos no venta otros metodos cierre"],
+      });
+      queryClient.invalidateQueries({
         queryKey: ["mostrar ventas metodoPago movCaja"],
       });
       queryClient.invalidateQueries({
         queryKey: ["mostrar movimientos caja por fecha"],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["mostrar movimientos caja live"],
+      });
 
       if (onImprimir) {
         try {
-          await onImprimir(data);
+          await onImprimir(data, result);
         } catch (error) {
           console.error("❌ Error generando el ticket:", error);
         }

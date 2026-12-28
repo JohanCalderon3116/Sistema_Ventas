@@ -185,7 +185,10 @@ export const construirDatosComprobanteMovimiento = ({
       "-",
     );
     const monto = Number(movimiento.valor ?? movimiento.monto) || 0;
-    const metodoPago = limpiarTexto(movimiento.metodo_pago, "Efectivo");
+    const metodoPago = limpiarTexto(
+      movimiento.metodo_pago || movimiento.metodos_pago?.nombre,
+      "Efectivo",
+    );
     const observacion = limpiarTexto(movimiento.observacion, "-");
     const creditoMaximo =
       credito?.cupo_maximo !== undefined && credito?.cupo_maximo !== null

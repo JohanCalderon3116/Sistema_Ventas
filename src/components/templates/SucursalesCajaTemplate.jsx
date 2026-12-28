@@ -1,4 +1,4 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 import { ButtonDashed } from "../ui/buttons/ButtonDashed";
 import { ListSucursales } from "../organismos/SucursalesDesign/ListSucursales";
 import {
@@ -10,11 +10,6 @@ import { Toaster } from "sonner";
 import { RegistrarCaja } from "../organismos/formularios/RegistrarCaja";
 import { AnimatedGrid } from "../ui/animated/AnimatedGrid";
 import { SectionHolidayEmblem } from "../../christmas";
-
-const aparecer = keyframes`
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-`;
 
 export const SucursalesCajaTemplate = () => {
   const { stateSucursal, setStateSucursal, selectSucursal, setAccion } =
@@ -49,14 +44,13 @@ export const SucursalesCajaTemplate = () => {
 };
 
 const Container = styled.div`
-  height: 100vh;
+  min-height: 100vh;
   display: grid;
   position: relative;
+  isolation: isolate;
   grid-template:
     "area1" 300px
     "area2" auto;
-  overflow: auto;
-  animation: ${aparecer} 0.3s ease both;
 
   .area1 {
     grid-area: area1;

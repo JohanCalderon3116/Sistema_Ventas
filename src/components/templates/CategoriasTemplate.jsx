@@ -1,4 +1,4 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 import {
   Btn1,
   Buscador,
@@ -12,11 +12,6 @@ import Confetti from "react-confetti-boom";
 import { Toaster } from "sonner";
 import { Icon } from "@iconify/react";
 import { PageHeaderHolidayBadge } from "../../christmas";
-
-const aparecer = keyframes`
-  from { opacity: 0; margin-top: 8px; }
-  to { opacity: 1; margin-top: 0; }
-`;
 
 export const CategoriasTemplate = () => {
   const { datacategorias, setBuscador } = useCategoriasStore();
@@ -73,7 +68,6 @@ export const CategoriasTemplate = () => {
 };
 
 const Container = styled.div`
-  position: relative;
   height: calc(100vh - 30px);
   padding: 15px;
   display: grid;
@@ -81,12 +75,9 @@ const Container = styled.div`
     "area1" 60px
     "area2" 60px
     "main" auto;
-  overflow: auto;
-  animation: ${aparecer} 0.3s ease both;
   .area1 {
     grid-area: area1;
     position: relative;
-    z-index: 2;
     display: flex;
     justify-content: end;
     align-items: center;
@@ -94,15 +85,11 @@ const Container = styled.div`
   }
   .area2 {
     grid-area: area2;
-    position: relative;
-    z-index: 2;
     display: flex;
     justify-content: end;
     align-items: center;
   }
   .main {
     grid-area: main;
-    position: relative;
-    z-index: 2;
   }
 `;

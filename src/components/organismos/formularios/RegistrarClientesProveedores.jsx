@@ -1,6 +1,8 @@
+import { createPortal } from "react-dom";
 import styled, { keyframes, useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
 import { ModalChristmasCardShell } from "../../../christmas";
+import { useBloquearScrollFondo } from "../../../hooks/useBloquearScrollFondo";
 import {
   InputText,
   Btn1,
@@ -43,7 +45,9 @@ export function RegistrarClientesProveedores({
     setIsExploding(true);
   }
 
-  return (
+  useBloquearScrollFondo(true);
+
+  const contenidoModal = (
     <Container>
       {isPending ? (
         <ConteinerLoader>
@@ -177,28 +181,38 @@ export function RegistrarClientesProveedores({
       )}
     </Container>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(contenidoModal, document.body)
+    : contenidoModal;
 }
 
 const Container = styled.div`
+  transition: 0.5s;
   position: fixed;
   inset: 0;
-  display: flex;
   width: 100%;
-  min-height: 100vh;
+  height: 100dvh;
+  background-color: rgba(9, 9, 11, 0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
   align-items: center;
   justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
   z-index: 1000;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 20px;
-  box-sizing: border-box;
-  background-color: rgba(9, 9, 11, 0.55);
-  backdrop-filter: blur(5px);
+  overscroll-behavior: contain;
+  & > * {
+    margin: auto;
+  }
   .sub-contenedor {
     position: relative;
     width: 500px;
     max-width: 90vw;
-    max-height: calc(100vh - 40px);
+    max-height: 90vh;
     overflow-y: auto;
     overflow-x: hidden;
     border-radius: 16px;
@@ -207,7 +221,7 @@ const Container = styled.div`
     border: 1px solid ${({ theme }) => theme.color2};
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
     padding: 18px 36px 24px;
-    z-index: 5;
+    z-index: 100;
     animation: ${aparecer} 0.3s ease forwards;
     scrollbar-width: thin;
     scrollbar-color: ${({ theme }) => theme.colorScroll || "#3F3F46"}
@@ -275,11 +289,11 @@ const Container = styled.div`
     }
   }
   @media (max-width: 700px) {
-    padding: 12px;
+    padding: 16px 12px;
     .sub-contenedor {
       width: 100%;
       max-width: 96vw;
-      max-height: calc(100vh - 24px);
+      max-height: 90vh;
       padding: 16px 20px 22px;
     }
   }

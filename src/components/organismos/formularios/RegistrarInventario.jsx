@@ -1,6 +1,8 @@
+import { createPortal } from "react-dom";
 import styled, { keyframes, useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
 import { ModalChristmasCardShell } from "../../../christmas";
+import { useBloquearScrollFondo } from "../../../hooks/useBloquearScrollFondo";
 import {
   InputText,
   Btn1,
@@ -56,19 +58,25 @@ export function RegistrarInventario({ onClose }) {
     reset();
     setTipo("ingreso");
   }
+  useBloquearScrollFondo(true);
   const isLoading = isLoadingSucursales || isLoadingAlmacenes;
   if (isLoading) {
-    return (
-      <ConteinerLoader>
-        <span>
-          <strong>Cargando</strong>
-        </span>
-        <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
-      </ConteinerLoader>
+    const loaderModal = (
+      <Container>
+        <ConteinerLoader>
+          <span>
+            <strong>Cargando</strong>
+          </span>
+          <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
+        </ConteinerLoader>
+      </Container>
     );
+    return typeof document !== "undefined"
+      ? createPortal(loaderModal, document.body)
+      : loaderModal;
   }
 
-  return (
+  const contenidoModal = (
     <Container>
       <Toaster richColors />
       {isPending ? (
@@ -84,7 +92,7 @@ export function RegistrarInventario({ onClose }) {
           speech="¡Stock navideño al día!"
           topClearance={42}
         >
-          <SubContenedor>
+          <SubContenedor className="sub-contenedor">
             <RadioChecks />
             <div className="headers">
               <section>
@@ -176,23 +184,40 @@ export function RegistrarInventario({ onClose }) {
       )}
     </Container>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(contenidoModal, document.body)
+    : contenidoModal;
 }
 
 const Container = styled.div`
+  transition: 0.5s;
   position: fixed;
   inset: 0;
   width: 100%;
-  min-height: 100vh;
+  height: 100dvh;
+  background-color: rgba(9, 9, 11, 0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: 20px;
+  padding: 24px 16px;
   box-sizing: border-box;
-  background-color: rgba(9, 9, 11, 0.55);
-  backdrop-filter: blur(6px);
+  z-index: 1000;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  & > * {
+    margin: auto;
+  }
+  .sub-contenedor {
+    max-height: 90vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
   @media (max-width: 600px) {
-    padding: 12px;
+    padding: 16px 12px;
   }
 `;
 
@@ -200,8 +225,9 @@ const SubContenedor = styled.div`
   position: relative;
   width: 500px;
   max-width: 94vw;
-  max-height: 88vh;
+  max-height: 90vh;
   overflow-y: auto;
+  overflow-x: hidden;
   box-sizing: border-box;
   border-radius: 16px;
   padding: 18px 28px 24px;
@@ -210,8 +236,10 @@ const SubContenedor = styled.div`
   border: 1px solid ${({ theme }) => theme.color2};
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
   animation: ${aparecer} 0.3s ease forwards;
+  scrollbar-width: thin;
+  scrollbar-color: ${({ theme }) => theme.colorScroll || "#3F3F46"} transparent;
   &::-webkit-scrollbar {
-    width: 5px;
+    width: 6px;
   }
   &::-webkit-scrollbar-track {
     background: transparent;

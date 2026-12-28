@@ -75,8 +75,6 @@ export const ClientesProveedoresTemplate = () => {
 };
 
 const Container = styled.div`
-  position: relative;
-  z-index: 1;
   height: calc(100vh - 30px);
   padding: 15px;
   display: grid;
@@ -84,7 +82,6 @@ const Container = styled.div`
     "area1" 60px
     "area2" 60px
     "main" auto;
-  overflow: auto;
   .area1 {
     grid-area: area1;
     display: flex;
@@ -92,21 +89,15 @@ const Container = styled.div`
     align-items: center;
     gap: 15px;
     position: relative;
-    z-index: 2;
   }
   .area2 {
     grid-area: area2;
     display: flex;
     justify-content: end;
     align-items: center;
-    position: relative;
-    z-index: 2;
   }
   .main {
     grid-area: main;
-    position: relative;
-    z-index: 2;
-    min-height: 0;
   }
   button {
     transition: all 0.2s ease-out;

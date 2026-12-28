@@ -12,7 +12,7 @@ export async function ObtenerMovimientosCreditoPorCredito(p) {
   const { data, error } = await supabase
     .from(table)
     .select(
-      "id, id_credito, id_venta, tipo_movimiento, valor, observacion, fecha_movimiento",
+      "id, id_credito, id_venta, id_metodo_pago, tipo_movimiento, valor, observacion, fecha_movimiento, metodos_pago(nombre)",
     )
     .eq("id_credito", p)
     .order("fecha_movimiento", { ascending: false });
@@ -20,5 +20,8 @@ export async function ObtenerMovimientosCreditoPorCredito(p) {
   if (error) {
     throw new Error(error.message);
   }
-  return data;
+  return (data || []).map((item) => ({
+    ...item,
+    metodo_pago: item.metodos_pago?.nombre || "Efectivo",
+  }));
 }

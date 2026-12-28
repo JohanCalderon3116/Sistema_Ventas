@@ -7,6 +7,7 @@ import { useCreditosStore } from "../../store/CreditosStore";
 import { useMovimientosCreditosStore } from "../../store/MovimientosCreditosStore";
 import { useObtenerMovimientosCreditoQueryStack } from "../../tanstack/CreditosStack";
 import { TicketMovimientoModal } from "./TicketMovimientoModal";
+import { formatearFechaHoraExacta } from "../../utils/ticketMovimientoHelper";
 
 const formatMoney = (n) =>
   new Intl.NumberFormat("es-CO", {
@@ -90,18 +91,9 @@ export function HistorialCreditoModal() {
                     }
                   >
                     <Fila>
-                      <span>
-                        {new Date(m.fecha_movimiento).toLocaleDateString(
-                          "es-CO",
-                        )}{" "}
-                        {new Date(m.fecha_movimiento).toLocaleTimeString(
-                          "es-CO",
-                          {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          },
-                        )}
-                      </span>
+                      <FechaTexto>
+                        {formatearFechaHoraExacta(m.fecha_movimiento)}
+                      </FechaTexto>
                       <ValorTicket>
                         <strong>{formatMoney(m.valor)}</strong>
                         <Icon
@@ -111,6 +103,13 @@ export function HistorialCreditoModal() {
                         />
                       </ValorTicket>
                     </Fila>
+                    {tab === "abono" && (
+                      <MetodoRow>
+                        <MetodoBadge>
+                          {m.metodo_pago || m.metodos_pago?.nombre || "Efectivo"}
+                        </MetodoBadge>
+                      </MetodoRow>
+                    )}
                     {m.observacion && m.observacion !== "-" && (
                       <Observacion>{m.observacion}</Observacion>
                     )}
@@ -230,6 +229,28 @@ const ValorTicket = styled.div`
 const Observacion = styled.small`
   opacity: 0.6;
   margin-top: 4px;
+`;
+
+const FechaTexto = styled.span`
+  font-size: 12.5px;
+`;
+
+const MetodoRow = styled.div`
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+`;
+
+const MetodoBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0284c7;
+  background: rgba(2, 132, 199, 0.14);
+  border: 1px solid rgba(2, 132, 199, 0.35);
 `;
 
 const LoaderContainer = styled.div`

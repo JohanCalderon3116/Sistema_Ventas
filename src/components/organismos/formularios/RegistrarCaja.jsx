@@ -1,6 +1,8 @@
+import { createPortal } from "react-dom";
 import styled, { useTheme } from "styled-components";
 import { v } from "../../../styles/variables";
 import { ModalChristmasCardShell } from "../../../christmas";
+import { useBloquearScrollFondo } from "../../../hooks/useBloquearScrollFondo";
 import { InputText, Btn1, useCajasStore } from "../../../index";
 import { useForm } from "react-hook-form";
 import { BtnClose } from "../../ui/buttons/BtnClose";
@@ -21,7 +23,9 @@ export function RegistrarCaja() {
     doInsertar(data);
   };
 
-  return (
+  useBloquearScrollFondo(true);
+
+  const contenidoModal = (
     <Container>
       {isPending ? (
         <ConteinerLoader>
@@ -86,33 +90,60 @@ export function RegistrarCaja() {
       )}
     </Container>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(contenidoModal, document.body)
+    : contenidoModal;
 }
 
 const Container = styled.div`
   transition: 0.5s;
-  top: 0;
-  left: 0;
   position: fixed;
-  display: flex;
+  inset: 0;
   width: 100%;
-  min-height: 100vh;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
+  height: 100dvh;
   background-color: rgba(9, 9, 11, 0.55);
   backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  z-index: 1000;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  & > * {
+    margin: auto;
+  }
   .sub-contenedor {
     position: relative;
     width: 500px;
-    max-width: 85%;
+    max-width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    overflow-x: hidden;
     border-radius: 16px;
     background: ${({ theme }) => theme.bgcards || theme.body};
+    color: ${({ theme }) => theme.text};
     border: 1px solid ${({ theme }) => theme.color2};
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
     padding: 16px 36px 24px 36px;
     z-index: 100;
-    max-height: 80vh;
-    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: ${({ theme }) => theme.colorScroll || "#3F3F46"}
+      transparent;
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: ${({ theme }) => theme.colorScroll || "#3F3F46"};
+      border-radius: 10px;
+    }
     .headers {
       display: flex;
       justify-content: space-between;

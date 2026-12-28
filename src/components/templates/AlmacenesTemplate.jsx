@@ -1,4 +1,4 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 import {
   ListAlmacenes,
   RegistrarAlmacen,
@@ -9,11 +9,6 @@ import {
 import { Toaster } from "sonner";
 import { AnimatedGrid } from "../ui/animated/AnimatedGrid";
 import { SectionHolidayEmblem } from "../../christmas";
-
-const aparecer = keyframes`
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-`;
 
 export const AlmacenesTemplate = () => {
   const { stateSucursal } = useSucursalesStore();
@@ -39,14 +34,13 @@ export const AlmacenesTemplate = () => {
 };
 
 const Container = styled.div`
-  height: 100vh;
+  min-height: 100vh;
   display: grid;
   position: relative;
+  isolation: isolate;
   grid-template:
     "area1" 300px
     "area2" auto;
-  overflow: auto;
-  animation: ${aparecer} 0.3s ease both;
   .area1 {
     grid-area: area1;
     position: relative;
