@@ -22,6 +22,97 @@ function normalizeTextBasic(value) {
     .trim();
 }
 
+export function isEngineerUpdateCheckRequest(rawMessage, recentHistory = []) {
+  const raw = String(rawMessage || "").trim();
+  const clean = normalizeTextBasic(raw);
+  if (!clean) return false;
+  if (isCustomBroadcastRequest(raw)) return false;
+  if (hasExplicitUpdateNotifyOrder(raw)) return false;
+  if (hasExplicitUpdatePreviewOrder(raw)) return false;
+  if (hasContextualUpdateNotifyConfirmation(raw, recentHistory)) return false;
+  if (hasContextualUpdatePreviewConfirmation(raw, recentHistory)) return false;
+
+  const words = clean.split(/\s+/).filter(Boolean);
+  const pareceReporteDetallado =
+    words.length >= 12 &&
+    /\b(ahora\s+en|agregue|agregamos|cambie|cambiamos|corregi|corregimos|cree|creamos|implemente|implementamos|se\s+puede)\b/.test(
+      clean,
+    );
+  if (pareceReporteDetallado) return false;
+
+  if (
+    /\b(hice\s+(?:unas?\s+)?actualizacion(?:es)?|hice\s+(?:unos?\s+)?cambios|ya\s+termine\s+(?:con\s+)?(?:las\s+)?actualizacion(?:es)?|revisa\s+(?:las\s+)?actualizacion(?:es)?|estudia\s+(?:las\s+)?actualizacion(?:es)?|estudia\s+los\s+cambios|actualizate)\b/.test(
+      clean,
+    )
+  ) {
+    return true;
+  }
+
+  if (
+    /\b(?:tu\s+|ya\s+)?deberias\s+saber(?:lo)?\b|\bpor\s+que\s+no\s+sabes\b|\bno\s+sabes\s+que\s+(?:cambios|actualizaciones)\b/.test(
+      clean,
+    )
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+export function parseProrrogaCommandFallback(rawMessage) {
+  const raw = String(rawMessage || "").trim();
+  const clean = normalizeTextBasic(raw);
+  if (!clean) return null;
+  if (
+    !/\b(plazo|prorroga|desbloquea|desbloquear|mas\s+tiempo|extiende|extender)\b/.test(
+      clean,
+    )
+  ) {
+    return null;
+  }
+
+  const esQuitar =
+    /\b(quita|quitale|quitar|quitarle|elimina|eliminale|cancela|cancelale|revoca|revocar|sin\s+plazo|sin\s+prorroga)\b/.test(
+      clean,
+    );
+
+  const diasMatch = clean.match(/\b(\d{1,2})\s+dias?\b/);
+  const isoMatch = raw.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+  const fechaEsMatch = clean.match(
+    /\bhasta\s+(?:el\s+)?(\d{1,2}\s+de\s+[a-z]+(?:\s+de\s+20\d{2})?)\b/,
+  );
+
+  let empresa = "";
+  const empMatchA = raw.match(
+    /\b(?:a|para)\s+(?:la\s+empresa\s+)?([A-Za-zÁÉÍÓÚÑáéíóúñ0-9][A-Za-zÁÉÍÓÚÑáéíóúñ0-9\s.&'-]{2,45}?)(?:\s+hasta\b|\s+por\b|\s*$)/i,
+  );
+  if (empMatchA && empMatchA[1]) {
+    empresa = empMatchA[1]
+      .replace(/\b(mas\s+plazo|el\s+plazo|la\s+prorroga|prorroga|plazo)\b/gi, "")
+      .trim();
+  }
+  if (!empresa) {
+    const empMatchB = raw.match(
+      /(?:plazo|prorroga)\s+(?:hasta\s+[^a]+)?\s+a\s+([A-Za-zÁÉÍÓÚÑáéíóúñ0-9\s.&'-]{2,45})$/i,
+    );
+    if (empMatchB && empMatchB[1]) {
+      empresa = empMatchB[1].trim();
+    }
+  }
+  if (!empresa) return null;
+
+  return {
+    nombre_empresa: empresa,
+    accion: esQuitar ? "quitar" : "otorgar",
+    ...(isoMatch
+      ? { fecha_hasta: isoMatch[1] }
+      : fechaEsMatch
+        ? { fecha_hasta: fechaEsMatch[1] }
+        : {}),
+    ...(diasMatch ? { dias_plazo: Number(diasMatch[1]) } : {}),
+  };
+}
+
 export function isUpdateNotifyNegation(rawMessage) {
   const clean = normalizeTextBasic(rawMessage);
   if (!clean) return false;
@@ -1852,6 +1943,34 @@ export const VERONICA_ENGINEER_TOOLS = [
     },
   },
   {
+    name: "gestionar_prorroga_suscripcion_admin",
+    description:
+      "Otorga o quita prórroga (prorroga_hasta) a una empresa para desbloquear temporalmente su POS.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        nombre_empresa: {
+          type: "STRING",
+          description: "Empresa o ID.",
+        },
+        accion: {
+          type: "STRING",
+          enum: ["otorgar", "quitar"],
+          description: "otorgar o quitar.",
+        },
+        fecha_hasta: {
+          type: "STRING",
+          description: "YYYY-MM-DD o fecha (ej. 5 de enero).",
+        },
+        dias_plazo: {
+          type: "NUMBER",
+          description: "Días de plazo desde hoy.",
+        },
+      },
+      required: ["nombre_empresa", "accion"],
+    },
+  },
+  {
     name: "enviar_mensaje_personalizado_admin",
     description:
       "Envía (o muestra vista previa de) cualquier mensaje, recordatorio o comunicado libre de Johan a la audiencia indicada, independiente de veronica_actualizaciones.",
@@ -1987,7 +2106,8 @@ Archivo (${engineerMediaContext.kind}: ${engineerMediaContext.fileName || "archi
 === REGLAS OPERATIVAS ===
 1. PDFs: Si Johan pide PDFs/comprobantes para verlos él ("dame los pdf", "todos a este número") -> usar SIEMPRE enviar_documentos_facturas_a_johan_admin (0 envíos a clientes). Solo usar enviar_factura_cliente_admin(confirmacion_envio_a_clientes_reales: true) bajo orden explícita de enviar al cliente.
 2. Actualizaciones BD vs Comunicados libres:
-   - Actualizaciones de código/BD -> estudiar_actualizaciones_admin y notificar_actualizaciones_duenos_admin (nunca abreviar vista previa con "(...)").
+   - Actualizaciones de código/BD -> llama SIEMPRE primero a estudiar_actualizaciones_admin ante frases como "hice unas actualizaciones", "revisa las actualizaciones" o "tú deberías saberlo" (jamás improvises excusas); para avisar usa notificar_actualizaciones_duenos_admin (nunca abreviar vista previa con "(...)").
+   - Prórroga/plazo -> gestionar_prorroga_suscripcion_admin(nombre_empresa, accion, fecha_hasta|dias_plazo).
    - Cualquier recordatorio, aviso o mensaje libre (ej. recargar página, mensaje a empresa/persona/número principal) -> enviar_mensaje_personalizado_admin (JAMÁS pedir actualización pendiente en BD). Respetar la audiencia exacta: numeros_empresa, solo_duenos, duenos_y_admins, todos_los_usuarios, empresa_especifica, persona_o_telefono y filtro_sistema. Con vista previa -> solo_vista_previa: true; al confirmar -> confirmacion_envio: true, solo_vista_previa: false.
 3. CERO ALUCINACIONES: Nunca afirmes que enviaste/publicaste algo si la herramienta no devolvió confirmación real (> 0 enviados) en este turno. No imprimas códigos internos (BLOQUEO_SEGURIDAD...) ni digas que Johan te pone a prueba. No inventes cifras ni le des su propio número 3116025328.
 4. SOPORTE POS/SOFTBOOK: Ante dudas funcionales o capturas, llama SIEMPRE primero a consultar_manual_sistema (1 llamada por tema si pregunta varios). Sigue los nombres exactos de menús/botones del manual y la imagen (en cobro de *Credito* recuerda SIEMPRE verificar/elegir al cliente en el *lápiz azul* junto a *Cliente* antes del botón amarillo *¿Fiado? Presiona* y *Cobrar (Enter)*; nunca existe botón "Pagar"). Pregunta prerrequisitos faltantes y advierte trampas visibles.
@@ -2220,11 +2340,24 @@ async function runEngineerDeterministicFallback({
     const res = await actions.consultarEstadosWhatsappAdmin();
     if (res?.resumenTexto) return res.resumenTexto;
   }
+  const prorrogaArgs = parseProrrogaCommandFallback(message);
+  if (prorrogaArgs && actions.gestionarProrrogaSuscripcionAdmin) {
+    if (Array.isArray(toolsCalled)) {
+      toolsCalled.push({
+        name: "gestionar_prorroga_suscripcion_admin",
+        args: prorrogaArgs,
+      });
+    }
+    const res = await actions.gestionarProrrogaSuscripcionAdmin(prorrogaArgs);
+    if (res?.resumenTexto) return res.resumenTexto;
+    if (res?.mensaje) return res.mensaje;
+  }
   if (
     !isCustomCtx &&
-    /actualiz|estudia\s+los\s+cambios|termine\s+con\s+las\s+actualizaciones/.test(
-      clean,
-    ) &&
+    (isEngineerUpdateCheckRequest(message, recentMessages) ||
+      /actualiz|estudia\s+los\s+cambios|termine\s+con\s+las\s+actualizaciones/.test(
+        clean,
+      )) &&
     actions.estudiarActualizacionesAdmin
   ) {
     if (Array.isArray(toolsCalled)) {
@@ -2521,6 +2654,27 @@ export async function runVeronicaTurn({
         };
       }
     }
+  }
+
+  if (
+    isEngineer &&
+    !engineerMediaContext &&
+    isEngineerUpdateCheckRequest(message, recentMessages) &&
+    typeof actions?.estudiarActualizacionesAdmin === "function"
+  ) {
+    const forcedStudyTools = [
+      { name: "estudiar_actualizaciones_admin", args: {} },
+    ];
+    const studyRes = await actions.estudiarActualizacionesAdmin({});
+    const replyStudy =
+      studyRes?.resumenTexto ||
+      studyRes?.mensaje ||
+      "🔍 Johan, revisé la BD y no veo actualizaciones nuevas pendientes por estudiar.";
+    return {
+      replyText: formatReply(replyStudy),
+      providerUsed: "engineer_update_study",
+      toolsCalled: forcedStudyTools,
+    };
   }
 
   if (aiPaused || !aiRouter) {
@@ -2915,6 +3069,8 @@ export async function runVeronicaTurn({
           return await actions.configurarEstadosWhatsappAdmin(args);
         case "estudiar_actualizaciones_admin":
           return await actions.estudiarActualizacionesAdmin(args);
+        case "gestionar_prorroga_suscripcion_admin":
+          return await actions.gestionarProrrogaSuscripcionAdmin(args);
         case "notificar_actualizaciones_duenos_admin": {
           const notifyRes = await actions.notificarActualizacionesDuenosAdmin(
             args,

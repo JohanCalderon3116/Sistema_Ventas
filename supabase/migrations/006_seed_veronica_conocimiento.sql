@@ -279,41 +279,22 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate POS$sys$,
   $mod$POS - Pantalla de Cobro (Efectivo, Mixto y Otros Métodos)$mod$,
   $rt$/pos$rt$,
-  $tit$Cómo cobrar una venta en Efectivo, Transferencia/Nequi/Tarjeta o Pago Mixto$tit$,
-  $res$Uso completo de la pantalla de cobro (PantallaCobro / IngresoCobro): cambio de comprobante, asignación de cliente, billetes/denominaciones de Efectivo, pago exacto, pago Mixto, vuelto, botón Cobrar (Enter) y alertas de stock bajo.$res$,
-  ARRAY[$kw$cobrar$kw$, $kw$cobro$kw$, $kw$efectivo$kw$, $kw$vuelto$kw$, $kw$cambio$kw$, $kw$mixto$kw$, $kw$pago mixto$kw$, $kw$nequi$kw$, $kw$transferencia$kw$, $kw$tarjeta$kw$, $kw$denominaciones$kw$, $kw$billetes$kw$, $kw$recibido$kw$, $kw$restante$kw$, $kw$cobrar enter$kw$, $kw$comprobante$kw$, $kw$factura$kw$, $kw$ticket$kw$, $kw$cobro exitoso$kw$]::text[],
-  $pre$1) Caja abierta en *Vender* (`/pos`).
-2) Al menos 1 producto en el carrito (si está vacío sale el aviso *'Creo que deberías agregar un producto...'*).
-3) Tener permiso operativo *Cobrar venta*.$pre$,
-  $diag$¿Con qué método va a pagar el cliente (Efectivo, Nequi/Transferencia/Tarjeta, Mixto o Crédito/Fiado)? ¿Estás en computador o en celular?$diag$,
-  $pas$1. Con los productos ya en el carrito en *Vender* (`/pos`), elige el método de pago en el panel derecho (en celular/tablet, primero toca el botón verde *Cobrar* abajo para mostrar los métodos).
-2. Se abre la pantalla de cobro (la etiqueta fucsia arriba a la derecha indica el método elegido):
-   • *(Opcional) Cambiar comprobante:* arriba puedes tocar el botón del comprobante que quieras (ej. *Factura*, *Notas*, *Ticket*).
-   • *(Opcional) Asignar cliente y aplicar anticipo:* haz clic en el *lápiz azul celeste* (`✏️`) al lado de *Cliente*, busca su nombre y selecciónalo. Si ese cliente tiene **anticipo / saldo a favor disponible**, aparecerá automáticamente la tarjeta *Anticipo disponible* con el switch *Aplicar anticipo* encendido y el monto a aplicar precargado (puedes editar el monto o apagar el switch si no lo usará hoy). El sistema calcula *Total venta*, *Anticipo aplicado* y *Saldo a cobrar hoy* (si el anticipo cubre el 100%, muestra *Venta cubierta 100% con anticipo: presiona Cobrar* y no exige dinero extra). Nota: el anticipo NO se muestra si elegiste *Credito*.
-   • *(Solo empresa The Gloss Club)* Puedes elegir el *Comisionista:* en el desplegable debajo de Cliente.
-   • *(Opcional) Descuento:* escribe en *Descuentos: (% / $)* y presiona el botón verde *Guardar*.
-3. Según el método elegido (sobre el *Saldo a cobrar hoy*):
-   • *EN EFECTIVO* (pantalla ancha estilo libro con 2 lados):
-     - *Pago exacto:* si el cliente paga exacto (o el anticipo cubrió el 100%), NO necesitas tocar nada en Recibido; solo haz clic en *Cobrar (Enter)* (o presiona Enter).
-     - *Si paga con billete más grande (calcular vuelto):* toca los botones de billetes/monedas en la columna derecha (*Denominaciones*) — cada clic **suma** al campo *Recibido* — o escribe el valor en *Otro monto* y pulsa el botón verde *Agregar* (para reiniciar a $0 usa el botón rojo *Limpiar*). El sistema calcula el *Vuelto* automáticamente.
-   • *EN UN SOLO MÉTODO DIGITAL (Nequi, Transferencia, Tarjeta, etc.):*
-     - El saldo a cobrar hoy ya viene lleno y bloqueado; *Restante* queda en $0. Solo haz clic en *Cobrar (Enter)*.
-   • *EN PAGO MIXTO (ej. parte Efectivo + parte Nequi):*
-     - Aparece un campo numérico por cada método habilitado (excepto *Mixto* y *Credito*).
-     - Escribe cuánto paga en cada método hasta que *Restante* sea `$ 0` (si sobrepasa en Efectivo, calcula *Vuelto*; los métodos digitales NO pueden superar el saldo a cobrar hoy).
-4. Haz clic en el botón verde *Cobrar (Enter)* (o presiona Enter).
-5. Se abre la ventana de impresión del ticket (`TicketVenta`, que si hubo anticipo imprime *TOTAL DE LA VENTA*, *ANTICIPO APLICADO* y *SALDO PAGADO HOY*) y aparece la tarjeta *¡Cobro Exitoso!* con el *Total de la venta*, *Total pagado* y *Vuelto a entregar* en grande. Presiona *Aceptar y Continuar (Esc)* (o tecla `Esc`).
-6. Si algún producto quedó en stock mínimo, saldrá un aviso amarillo *Stock bajo* indicando cuántas unidades quedan.$pas$,
-  $jb$[{"campo":"Comprobante (botones superiores)","tipo":"botones","obligatorio":true,"valor_defecto":"Comprobante por defecto","nota":"Muestra serie y correlativo actual (ej. F001-386)."},{"campo":"Cliente (lápiz azul celeste)","tipo":"buscador","obligatorio":false,"valor_defecto":"Vacío","nota":"Opcional en contado; obligatorio en crédito."},{"campo":"Otro monto + Agregar / Limpiar (solo Efectivo)","tipo":"número + botones","obligatorio":false,"valor_defecto":"0 (pago exacto)","nota":"Suma al monto Recibido."},{"campo":"Denominaciones (solo Efectivo)","tipo":"botones de billetes/monedas","obligatorio":false,"valor_defecto":"N/A","nota":"Cada clic acumula ese billete al Recibido."},{"campo":"Campos por método (solo Mixto)","tipo":"números","obligatorio":true,"valor_defecto":"Vacíos","nota":"La suma debe dejar Restante en $0."},{"campo":"Botón 'Volver' (abajo a la derecha)","tipo":"acción","obligatorio":false,"valor_defecto":"N/A","nota":"Regresa al carrito sin cobrar ni perder los productos."}]$jb$::jsonb,
-  $tr$• *Aviso 'Falta completar el pago, el restante tiene que ser cero':* En *Mixto* te falta dinero por asignar o pusiste más del total en un método que no es Efectivo.
-• *No puedo poner Credito dentro de Mixto:* Por diseño del sistema, *Mixto* excluye *Credito*.
-• *Cuidado con la tecla Enter:* Al presionar Enter en la pantalla de cobro, se ejecuta *Cobrar* de inmediato (salvo cuando el cursor está dentro de *Otro monto* o *Descuentos*).
-• *Si no imprime el ticket al cobrar:* Revisa en *Configuración → Impresoras* que el switch *Imprimir directo* esté **APAGADO (OFF)** para que abra la ventana de impresión del navegador.$tr$,
-  $faq$• *¿Cómo salgo de la pantalla de cobro si el cliente quiere agregar otro producto?* Haz clic en *Volver* (abajo a la derecha, flecha hacia la izquierda); el carrito sigue intacto.
-• *¿Dónde pongo notas a una venta normal?* Las ventas normales no tienen campo de notas; solo tienen campo de observación/motivo el *Registrar fiado*, los *Abonos* y las *Entradas/Salidas de caja*.$faq$,
+  $tit$Cómo usar la Pantalla de Cobro y sus Opciones$tit$,
+  $res$Aprende a gestionar la pantalla de cobro en SoftCreate POS, aplicando métodos de pago, descuentos, anticipos y opciones rápidas de impresión o envío de correo.$res$,
+  ARRAY[$kw$cobro$kw$, $kw$efectivo$kw$, $kw$mixto$kw$, $kw$anticipo$kw$, $kw$impresion$kw$, $kw$correo$kw$]::text[],
+  $pre$Tener productos agregados en el carrito y hacer clic en cobrar.$pre$,
+  $diag$¿Por qué no se habilita la opción de imprimir directamente?$diag$,
+  $pas$1. Agrega productos al carrito de ventas.
+2. Haz clic en el botón de Cobrar para abrir la Pantalla de Cobro.
+3. Selecciona el método de pago e ingresa el monto recibido.
+4. Utiliza los interruptores para activar el envío de factura por correo o la impresión directa si tienes una impresora configurada.
+5. Confirma la venta para finalizar el proceso.$pas$,
+  $jb$[]$jb$::jsonb,
+  $tr$La opción de impresión directa se desactivará automáticamente si no hay una impresora válida configurada en la caja.$tr$,
+  $faq$¿Puedo cambiar de opinión y enviar el ticket por correo en lugar de imprimirlo? Sí, los interruptores son mutuamente excluyentes para evitar duplicidad de salidas.$faq$,
   NULL,
   NULL,
-  9,
+  8,
   TRUE,
   NOW()
 )
@@ -1381,38 +1362,19 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate POS$sys$,
   $mod$Impresoras, Ticket y Serialización de Comprobantes$mod$,
   $rt$/configuracion/impresoras$rt$,
-  $tit$Cómo configurar Impresoras térmicas, Cajón Monedero (QZ Tray), Ticket y Serialización de comprobantes$tit$,
-  $res$Configuración de impresión térmica (puerto localhost:5076), advertencia crítica sobre el switch 'Imprimir directo', cajón monedero con QZ Tray, personalización de los 5 campos del Ticket y configuración de Series/Correlativos (requiere caja abierta).$res$,
-  ARRAY[$kw$impresora$kw$, $kw$impresoras$kw$, $kw$imprimir$kw$, $kw$no imprime$kw$, $kw$imprimir directo$kw$, $kw$termica$kw$, $kw$5076$kw$, $kw$qz tray$kw$, $kw$cajon$kw$, $kw$cajon monedero$kw$, $kw$ticket$kw$, $kw$pie de pagina$kw$, $kw$nit$kw$, $kw$ruc$kw$, $kw$serializacion$kw$, $kw$comprobante$kw$, $kw$serie$kw$, $kw$correlativo$kw$, $kw$caja cerrada$kw$]::text[],
-  $pre$Para *Serialización* (`/configuracion/serealizacion`): DEBES tener la caja abierta en *Vender* (`/pos`). Para *Impresoras* y *Cajón*: estar en el PC donde está conectada la térmica.$pre$,
-  $diag$¿Tu problema es que no sale el ticket al cobrar, quieres configurar el texto/NIT del ticket, abrir el cajón monedero, o cambiar la serie/número de factura (Serialización)?$diag$,
-  $pas$A) IMPRESORAS (`/configuracion/impresoras`):
-1. Ve a *Configuración* → *Impresoras*.
-2. ⚠️ **REGLA CLAVE PARA QUE IMPRIMA EL TICKET AL COBRAR:** Mantén el switch *Imprimir directo* **APAGADO (OFF)** — así el sistema muestra el mensaje *'Se mostrará un cuadro de diálogo al momento de imprimir'* y abre el PDF del ticket en 80mm al confirmar la venta.
-3. Si quieres instalar el servidor local (`localhost:5076`) para pruebas de impresora: si no está instalado aparece el botón *Descargar* (descarga el ejecutable de Google Drive), lo instalas y actualizas la página. Ya detectado, puedes elegir impresora y usar *Probar* + *Guardar*.
-4. *Cajón monedero ('Abrir caja registradora'):* Funciona con **QZ Tray** instalado y corriendo en Windows junto a una impresora térmica cuyo nombre contenga `POS`, `Thermal`, `Termic`, `Receipt` o `80`.
-
-B) CONFIGURACIÓN DE TICKET (`/configuracion/ticket`):
-1. Ve a *Configuración* → *Ticket*.
-2. Puedes cambiar el logo (lápiz sobre imagen) y llenar los **5 campos obligatorios** directamente sobre la vista previa del recibo:
-   • Nombre de la empresa
-   • NIT / RUC (*Ingrese el RUC*)
-   • Dirección fiscal
-   • Nombre de la moneda (ej. `PESOS`)
-   • Pie de página / Agradecimiento (ej. `¡Gracias por su compra!`)
-3. Haz clic en el botón *Guardar* arriba del ticket.
-
-C) SERIALIZACIÓN DE COMPROBANTES (`/configuracion/serealizacion`):
-1. Asegúrate de tener una **caja abierta** en *Vender* (`/pos`) (si está cerrada saldrá la ventana *Caja cerrada* con botón *De acuerdo*).
-2. Ve a *Configuración* → *Serialización*.
-3. En la tabla ves *Comprobante*, *Serie*, *Correlativo* y la casilla *Por default* (puedes marcar la casilla *Por default* de cualquiera para volverlo el comprobante predeterminado de tu sucursal).
-4. Para cambiar numeración, haz clic en el *lápiz* de la fila → edita *Cantidad de numeros* (mínimo 1), *Correlativo* (mínimo 0) y *Serie* (se convierte a MAYÚSCULAS) mirando la vista previa arriba → clic en *Guardar*.$pas$,
-  $jb$[{"campo":"Imprimir directo (Impresoras)","tipo":"switch","obligatorio":false,"valor_defecto":"OFF recomendado","nota":"IMPORTANTE: dejar en OFF para que abra el PDF/impresión en cada venta."},{"campo":"Nombre, NIT/RUC, Dirección, Moneda, Pie de página (Ticket)","tipo":"5 campos texto","obligatorio":true,"valor_defecto":"Datos actuales","nota":"Los 5 son obligatorios para guardar el Ticket."},{"campo":"Cantidad de numeros / Correlativo / Serie (Serialización)","tipo":"número / número / texto","obligatorio":true,"valor_defecto":"Actuales","nota":"Requiere caja abierta para entrar a la pantalla."}]$jb$::jsonb,
-  $tr$• ⚠️ *TRAMPA CRÍTICA — 'Al cobrar ya no imprime ningún ticket':* Revisa *Configuración → Impresoras*! Si alguien encendió el switch *Imprimir directo* (ON), actualmente el POS no dispara la ventana emergente de impresión al cobrar. Apaga *Imprimir directo* (déjalo en OFF) y volverá a imprimir el ticket.
-• *'Me sale Caja cerrada al entrar a Serialización':* Primero entra a *Vender* (`/pos`), apertura tu caja, y luego ya puedes entrar a *Serialización*.
-• *'No se pudo abrir la caja registradora':* Verifica que **QZ Tray** esté abierto en la barra de tareas de Windows y que la impresora térmica esté conectada y encendida.
-• *No se pueden crear comprobantes nuevos desde Serialización:* Esa pantalla solo edita serie/correlativo/default de los comprobantes ya existentes.$tr$,
-  $faq$• *¿Puedo reimprimir un ticket viejo desde el celular?* No, la generación de PDF desde *Movimientos de Caja* o *Historial de Créditos* está restringida únicamente a computador (PC).$faq$,
+  $tit$Cómo configurar y solucionar problemas de impresión de tickets$tit$,
+  $res$Guía sobre la generación y ajuste de tickets térmicos en SoftCreate POS para formato 80mm con soporte de logos y métodos de pago.$res$,
+  ARRAY[$kw$ticket$kw$, $kw$impresora$kw$, $kw$80mm$kw$, $kw$pdfmake$kw$, $kw$escpos$kw$, $kw$comprobante$kw$]::text[],
+  $pre$Tener configurada una impresora térmica de 80mm conectada al sistema o agente de impresión.$pre$,
+  $diag$¿El ticket sale cortado, el logo no aparece o los montos mixtos no se alinean correctamente?$diag$,
+  $pas$1. Ir a Configuración > Impresoras.
+2. Seleccionar el tipo de conexión y ancho de papel (80mm recomendado).
+3. Realizar una impresión de prueba para validar márgenes y fuentes.
+4. Comprobar que los pagos mixtos, anticipos y descuentos se reflejen correctamente en el comprobante.$pas$,
+  $jb$[]$jb$::jsonb,
+  $tr$Si el logo es muy pesado o de formato incompatible, el sistema lo omitirá automáticamente para evitar fallos en la generación del PDF.$tr$,
+  $faq$P: ¿Qué hacer si la impresora no corta el papel?
+R: Verifique que el comando de corte esté habilitado en la configuración de la impresora o el controlador ESC/POS.$faq$,
   NULL,
   NULL,
   8,
@@ -1676,23 +1638,20 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate General$sys$,
   $mod$Facturación, Suscripciones, Planes y Pagos SoftCreate$mod$,
   $rt$WhatsApp / Correo$rt$,
-  $tit$Reglas de facturación 20-a-20, Índice de Consumo ($100k–$250k), planes con descuento, Primer Mes Gratis y pagos$tit$,
-  $res$Reglas oficiales de cobro de suscripción SoftCreate: corte 20 al 20 (mes vencido), tarifa dinámica $100.000 a $250.000 COP, planes Trimestral (-5%), Semestral (-10%), Anual (-16,7% / pagas 10 meses), Primer Mes Gratis, pagos Nequi/Corresponsal (3116025328) y Efectivo.$res$,
-  ARRAY[$kw$factura$kw$, $kw$suscripcion$kw$, $kw$mensualidad$kw$, $kw$plan$kw$, $kw$trimestral$kw$, $kw$semestral$kw$, $kw$anual$kw$, $kw$descuento$kw$, $kw$indice de consumo$kw$, $kw$cuanto cuesta$kw$, $kw$precio$kw$, $kw$nequi$kw$, $kw$corresponsal$kw$, $kw$efectivo$kw$, $kw$mes gratis$kw$, $kw$suspension$kw$, $kw$3116025328$kw$]::text[],
-  $pre$$pre$,
-  $diag$Para clientes que preguntan por su factura puntual, usa SIEMPRE la herramienta `consultar_factura_y_desglose` o `cotizar_planes_suscripcion` (nunca inventes montos).$diag$,
-  $pas$• *Ciclo 20 al 20 (mes vencido):* Del 21 del mes anterior al 20 del mes actual se cobra a nombre del mes vencido (ej. del 21 nov al 20 dic = Noviembre). Desde el día 21 ya corre el mes nuevo.
-• *Fechas de envío (Correo + WhatsApp):* Día 20 emisión; Días 25 y 28 recordatorio SOLO si sigue pendiente; Día 2 alerta de suspensión para el Día 3.
-• *Índice de Consumo ($100.000 piso a $250.000 techo COP):* Ventas mes (45%, est. 250) + Cierres caja (30%, est. 50) + Sucursales extra (10%, base 1, est. +2) + Cajas extra (7%, base 1, est. +2) + Almacenes extra (4%, base 1, est. +2) + Usuarios extra (4%, base 2, est. +4). Fórmula: `M = $100.000 + ($150.000 × I)`.
-• *Planes con descuento (pago el mismo día):* Trimestral `-5%` (`M×3×0.95`), Semestral `-10%` (`M×6×0.90`), Anual `-16,7%` (pagas 10 meses = `M×10`). Mientras esté prepagado no llegan facturas mensuales.
-• *Primer Mes Gratis:* Empresas nuevas disfrutan 30 días $0; si piden plan con descuento de una vez, se reserva para después de medir el consumo del primer mes.
-• *Pagos:* Nequi / Corresponsal al *3116025328* enviando foto nítida del comprobante por este chat para sello *PAGADO* automático; o *Efectivo* dando valor, empresa, fecha y a quién entregó para confirmación con Johan Calderón (3116025328).$pas$,
+  $tit$Gestión de Estado de Suscripción y Bloqueo en Tiempo Real$tit$,
+  $res$Cómo maneja el sistema la validación de la suscripción activa de la empresa, la sincronización en tiempo real ante pagos o actualizaciones de facturas, y el comportamiento cuando el acceso se encuentra bloqueado.$res$,
+  ARRAY[$kw$suscripcion$kw$, $kw$facturas$kw$, $kw$bloqueo$kw$, $kw$estado$kw$, $kw$empresa$kw$, $kw$tiempo real$kw$]::text[],
+  $pre$Tener acceso al sistema con una cuenta asociada a una empresa registrada.$pre$,
+  $diag$¿La pantalla indica que la empresa está bloqueada a pesar de haber realizado un pago reciente?$diag$,
+  $pas$1. El sistema verifica periódicamente el estado de la suscripción de la empresa en la base de datos.
+2. Si se registra un cambio o pago en las tablas de facturación o suscripción, el sistema detecta el cambio automáticamente mediante canales en tiempo real (Supabase Realtime).
+3. Si el estado cambia a 'bloqueado', el sistema ajusta la interfaz de manera automática para restringir las operaciones hasta que se regularice la situación.$pas$,
   $jb$[]$jb$::jsonb,
-  $tr$Nunca apruebes un pago en efectivo sola ni inventes cifras sin llamar a las herramientas de consulta.$tr$,
-  $faq$• *¿Cuál es el contacto del programador / soporte técnico nivel 2?* Ingeniero Johan Calderón al WhatsApp/Teléfono 3116025328 (con Johan directamente, llámalo solo 'Johan').$faq$,
+  $tr$Si realizaste un pago y el sistema sigue bloqueado, asegúrate de que el identificador de la empresa sea correcto o espera unos segundos a que la sincronización en tiempo real aplique el cambio.$tr$,
+  $faq$¿Qué pasa si mi suscripción se bloquea mientras estoy usando el POS? El sistema detectará el bloqueo y actualizará el estado de la pantalla para notificarte de inmediato.$faq$,
   NULL,
   NULL,
-  5,
+  8,
   TRUE,
   NOW()
 )
@@ -2410,26 +2369,15 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftBook$sys$,
   $mod$Servicios y Equipo - Comisiones y Reglas$mod$,
   $rt$/equipo$rt$,
-  $tit$Cómo configurar reglas de comisión, revisar comisiones por período/calendario, editar valores (40+2), pagar y enviar por WhatsApp$tit$,
-  $res$Pestaña 'Comisiones' en `/equipo`: 8 rangos de tiempo, 4 KPIs, calendario diario de comisiones, liquidación por especialista o individual, edición inline con notación '40+2', resumen por WhatsApp, perfil individual y CRUD de reglas (% o fijo).$res$,
-  ARRAY[$kw$comisiones$kw$, $kw$comision$kw$, $kw$regla de comision$kw$, $kw$pagar comision$kw$, $kw$liquidar$kw$, $kw$marcar pagado$kw$, $kw$quincena$kw$, $kw$40+2$kw$, $kw$calendario comisiones$kw$, $kw$perfil comisiones$kw$, $kw$reabrir comision$kw$, $kw$whatsapp comision$kw$]::text[],
-  $pre$Tener el módulo *Comisiones* encendido en *Ajustes → Módulos activos*. Solo *Propietaria* y *Administradora* pueden crear/borrar reglas, editar montos o marcar pagado.$pre$,
-  $diag$¿Quieres crear una regla automática de comisión (% o valor fijo), liquidar/pagar las comisiones de una especialista o corregir un monto puntual?$diag$,
-  $pas$1. Ve a *Servicios y Equipo* (`/equipo`) → pestaña *Comisiones*.
-2. *Elegir período:* usa los 8 botones superiores (*Día*, *15 días* [por defecto], *Mes*, *2 meses*, *3 meses*, *N meses*, *Año*, *Personalizado*), las flechas `<`/`>`, *Hoy*, el filtro por especialista y el filtro de estado (*Todos*, *Solo pendientes*, *Solo pagadas*).
-3. *Calendario de comisiones:* haz clic en cualquier día para filtrar solo las comisiones de esa fecha (vuelve a hacer clic o pulsa *Ver todo el período* para quitar el filtro).
-4. *Liquidar o compartir por especialista (*Comisiones por especialista*):*
-   • *Ver perfil:* abre el historial completo individual con buscador y filtros propios.
-   • *WhatsApp:* abre WhatsApp con el resumen detallado ya redactado para la especialista.
-   • *Marcar pagado:* liquida todas las comisiones pendientes de esa especialista en el período elegido.
-5. *Editar o pagar 1 solo servicio (*Historial de servicios y comisiones*):*
-   • Clic en el *lápiz* (`✏️`) → escribe el valor (ej. `45000` o `40+2` que suma `$42.000`) → *Guardar*.
-   • Clic en *Pagar* (o *Reabrir* si necesitas devolverla a pendiente).
-6. *Crear regla automática:* botón *Nueva regla* (`+`) arriba a la derecha → *Nombre de la regla* (obligatorio), *Tipo* (*Porcentaje (%)* o *Monto fijo*), valor (obligatorio), *Trabajadora* (todas o específica), *Servicio* (todos o específico), switch *Regla activa* → *Guardar*.$pas$,
-  $jb$[{"campo":"Nombre / Tipo / Valor (Nueva regla)","tipo":"texto / select / número","obligatorio":true,"valor_defecto":"Porcentaje (%)","nota":"Si es porcentaje, entre 0 y 100."},{"campo":"Trabajadora / Servicio (Nueva regla)","tipo":"selects","obligatorio":false,"valor_defecto":"Todas / Todos","nota":"Puedes hacer reglas generales o específicas."},{"campo":"Edición inline de comisión","tipo":"texto (ej. 45000 o 40+2)","obligatorio":true,"valor_defecto":"Valor actual","nota":"En sumas con '+', valores < 1000 se multiplican por 1.000."}]$jb$::jsonb,
-  $tr$• *No aparece la pestaña Comisiones:* Revisa en *Ajustes → Módulos activos* que el switch *Comisiones* esté encendido.
-• *Las citas Canceladas o No asistió no suman comisión:* Se excluyen automáticamente del cálculo.$tr$,
-  $faq$• *¿Cómo funciona escribir `40+2`?* Cualquier número menor a 1.000 separado por `+` se multiplica por 1.000 y se suma: `40+2` = `$42.000`, `35+20+2` = `$57.000`.$faq$,
+  $tit$Cómo configurar comisiones fijas y personalizadas$tit$,
+  $res$Aprende a definir comisiones base por servicio y ajustes personalizados por trabajador en las citas.$res$,
+  ARRAY[$kw$comisiones$kw$, $kw$servicios$kw$, $kw$equipo$kw$, $kw$pagos$kw$]::text[],
+  $pre$Tener permisos de administrador para editar servicios y trabajadores.$pre$,
+  $diag$¿El cálculo de pago al estilista no coincide con lo esperado?$diag$,
+  $pas$1. Ve a la configuración de Servicios. 2. Define el 'Monto de comisión por defecto' para cada servicio. 3. Al agendar una cita, puedes editar el campo 'Comisión personalizada' si deseas aplicar un valor diferente para ese trabajador específico en esa cita.$pas$,
+  $jb$["Monto comisión por defecto","Comisión personalizada"]$jb$::jsonb,
+  $tr$Asegúrate de que los valores sean positivos; el sistema no permite comisiones negativas.$tr$,
+  $faq$¿Puedo cambiar la comisión después de finalizar la cita? Sí, siempre que el cierre de caja no esté bloqueado.$faq$,
   NULL,
   NULL,
   8,

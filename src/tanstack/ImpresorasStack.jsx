@@ -5,18 +5,20 @@ import { useCierreCajaStore } from "../store/CierreCajaStore";
 export const useMostrarImpresorasXCajaQueryStack = () => {
   const { mostrarImpresorasXCaja } = useImpresorasStore();
   const { dataCierreCaja } = useCierreCajaStore();
+  const idCaja = dataCierreCaja?.id_caja ?? dataCierreCaja?.caja?.id ?? null;
+
   return useQuery({
     queryKey: [
       "mostrar impresoras x caja",
       {
-        id_caja: dataCierreCaja?.id_caja,
+        id_caja: idCaja,
       },
     ],
     queryFn: () =>
       mostrarImpresorasXCaja({
-        id_caja: dataCierreCaja?.id_caja,
+        id_caja: idCaja,
       }),
-    enabled: !!dataCierreCaja?.id_caja,
+    enabled: !!idCaja,
     refetchOnWindowFocus: false,
     retry: 1,
   });

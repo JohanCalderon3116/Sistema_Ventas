@@ -442,3 +442,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/publicar-estados-whatsapp/deno.json"
 entrypoint = "./functions/publicar-estados-whatsapp/index.ts"
+
+[functions.enviar-ticket-venta-correo]
+enabled = true
+verify_jwt = false
+import_map = "./functions/enviar-ticket-venta-correo/deno.json"
+entrypoint = "./functions/enviar-ticket-venta-correo/index.ts"

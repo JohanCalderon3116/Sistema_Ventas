@@ -50,6 +50,18 @@ export async function EliminarVenta(p) {
     throw new Error(error.message);
   }
 }
+export async function EnviarTicketVentaCorreo(p) {
+  const { data, error } = await supabase.functions.invoke(
+    "enviar-ticket-venta-correo",
+    {
+      body: p,
+    },
+  );
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
+}
 export const MostrarVentaCompletaPorId = async (p) => {
   const { data, error } = await supabase.rpc(
     "mostrar_venta_completa_por_id",

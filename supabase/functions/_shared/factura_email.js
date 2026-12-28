@@ -33,7 +33,10 @@ export function buildFacturaEmailHtml({
   nequiDestino = "3116025328",
   veronicaPhone = "573163511784",
 } = {}) {
-  const isAlertaDia2 = tipoEvento === "alerta_suspension_dia_2";
+  const isAvisoLimiteDia1 = tipoEvento === "aviso_limite_dia_1";
+  const isCorteDia2 =
+    tipoEvento === "corte_servicio_dia_2" ||
+    tipoEvento === "alerta_suspension_dia_2";
   const esMesGratis = Boolean(emp.esMesGratis);
   const planKey = emp.planFacturado || emp.plan || "mensual";
   const planInfo = PLANES_SUSCRIPCION[planKey] || PLANES_SUSCRIPCION.mensual;
@@ -71,33 +74,41 @@ export function buildFacturaEmailHtml({
   const veronicaWaLink = `https://wa.me/${waDigits}?text=${waPrefill}`;
   const veronicaWaDirect = `https://wa.me/${waDigits}`;
 
-  const topColor = isAlertaDia2
+  const topColor = isCorteDia2
     ? "#dc2626"
-    : esMesGratis
-      ? "#15803d"
-      : "#0f172a";
-  const badgeBgHtml = isAlertaDia2
+    : isAvisoLimiteDia1
+      ? "#d97706"
+      : esMesGratis
+        ? "#15803d"
+        : "#0f172a";
+  const badgeBgHtml = isCorteDia2
     ? "#fee2e2"
-    : esMesGratis
-      ? "#dcfce7"
-      : "#dbeafe";
-  const badgeColorHtml = isAlertaDia2
+    : isAvisoLimiteDia1
+      ? "#fef3c7"
+      : esMesGratis
+        ? "#dcfce7"
+        : "#dbeafe";
+  const badgeColorHtml = isCorteDia2
     ? "#b91c1c"
-    : esMesGratis
-      ? "#15803d"
-      : "#1d4ed8";
+    : isAvisoLimiteDia1
+      ? "#b45309"
+      : esMesGratis
+        ? "#15803d"
+        : "#1d4ed8";
 
   const headerSubtitle = esPlanMensual
     ? "Factura de Suscripción Mensual"
     : `Factura de Suscripción — Plan ${escapeHtml(planInfo.nombre)}`;
 
-  const badgeTextHtml = isAlertaDia2
-    ? `AVISO URGENTE — TOTAL A PAGAR: ${formatCOP(totalAPagar)} COP`
-    : esMesGratis
-      ? "PRIMER MES GRATIS DE BIENVENIDA — TOTAL A PAGAR: $ 0 COP"
-      : esPlanMensual
-        ? `SUSCRIPCIÓN MENSUAL — TOTAL A PAGAR: ${formatCOP(totalAPagar)} COP`
-        : `PLAN ${escapeHtml(planInfo.nombre).toUpperCase()} — TOTAL A PAGAR: ${formatCOP(totalAPagar)} COP`;
+  const badgeTextHtml = isCorteDia2
+    ? `CORTE AUTOMÁTICO DÍA 2 — TOTAL A PAGAR: ${formatCOP(totalAPagar)} COP`
+    : isAvisoLimiteDia1
+      ? `ÚLTIMAS 24 HORAS (DÍA 1) — TOTAL A PAGAR: ${formatCOP(totalAPagar)} COP`
+      : esMesGratis
+        ? "PRIMER MES GRATIS DE BIENVENIDA — TOTAL A PAGAR: $ 0 COP"
+        : esPlanMensual
+          ? `SUSCRIPCIÓN MENSUAL — TOTAL A PAGAR: ${formatCOP(totalAPagar)} COP`
+          : `PLAN ${escapeHtml(planInfo.nombre).toUpperCase()} — TOTAL A PAGAR: ${formatCOP(totalAPagar)} COP`;
 
   const conceptoLabel = esPlanMensual
     ? `Valor mensualidad (${nivelFlujo}):`
@@ -108,9 +119,11 @@ export function buildFacturaEmailHtml({
 
   const fechaLimiteTexto = esMesGratis
     ? "No aplica (Mes Gratis)"
-    : isAlertaDia2
-      ? "Hoy (Suspensión programada día 3)"
-      : "Día 1 del mes";
+    : isCorteDia2
+      ? "Vencida (Corte automático activo hoy día 2)"
+      : isAvisoLimiteDia1
+        ? "Hoy día 1 (Corte automático mañana día 2)"
+        : "Día 1 del mes (corte automático día 2)";
 
   return `
   <!DOCTYPE html>
@@ -123,7 +136,6 @@ export function buildFacturaEmailHtml({
 
       <div style="height: 6px; background-color: ${topColor};"></div>
 
-      <!-- Cabecera con Logo Oficial SoftCreate -->
       <div style="padding: 28px 30px 20px; border-bottom: 1px solid #e2e8f0; text-align: center; background-color: #ffffff;">
         ${
           logoPublicUrl
@@ -138,26 +150,28 @@ export function buildFacturaEmailHtml({
         </span>
       </div>
 
-      <!-- Cuerpo -->
       <div style="padding: 28px 30px;">
         <p style="color: #1e293b; font-size: 15.5px; margin-top: 0; line-height: 1.5;">
           Hola, <strong>${nombreEmpresa}</strong>,
         </p>
         ${
-          isAlertaDia2
+          isCorteDia2
             ? `<p style="color: #991b1b; font-size: 14.5px; line-height: 1.6; background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 12px 14px; border-radius: 4px;">
-                <strong>Aviso importante:</strong> Hoy es día 2 y aún no registramos el pago de tu factura <strong>${numFactSafe}</strong>${mesFacturadoSafe ? ` (${mesFacturadoSafe})` : ""}. Si el pago no se registra hoy, el servicio presentará <strong>suspensión el día 3</strong>. Envíanos tu comprobante por WhatsApp a <strong>Verónica</strong> (<a href="${veronicaWaLink}" style="color: #b91c1c; font-weight: 700; text-decoration: underline;">${waDisplay}</a>) para validarlo al instante.
+                <strong>Corte automático activo:</strong> La fecha límite de pago (día 1) venció para tu factura <strong>${numFactSafe}</strong>${mesFacturadoSafe ? ` (${mesFacturadoSafe})` : ""} y hoy día 2 tu acceso a SoftCreate POS quedó suspendido temporalmente. Envíanos tu comprobante por WhatsApp a <strong>Verónica</strong> (<a href="${veronicaWaLink}" style="color: #b91c1c; font-weight: 700; text-decoration: underline;">${waDisplay}</a>) para reactivar el sistema automáticamente al instante.
               </p>`
-            : esMesGratis
-              ? `<p style="color: #334155; font-size: 14.5px; line-height: 1.6;">
-                  ¡Gracias por unirte a <strong>SoftCreate POS</strong>! Te enviamos el resumen de tu suscripción mensual${numFactSafe ? ` (<strong>${numFactSafe}</strong>)` : ""}. Como tu empresa fue registrada recientemente${fechaCreacionStr ? ` (<strong>${fechaCreacionStr}</strong>)` : ""}, <strong>este primer mes es totalmente GRATIS</strong> y no debes realizar ningún pago.
+            : isAvisoLimiteDia1
+              ? `<p style="color: #92400e; font-size: 14.5px; line-height: 1.6; background-color: #fffbeb; border-left: 4px solid #d97706; padding: 12px 14px; border-radius: 4px;">
+                  <strong>Últimas 24 horas:</strong> Hoy día 1 es tu fecha límite de pago para la factura <strong>${numFactSafe}</strong>${mesFacturadoSafe ? ` (${mesFacturadoSafe})` : ""}. Si no registramos tu pago hoy, el servicio será <strong>cortado automáticamente mañana día 2</strong>. Envíanos tu comprobante por WhatsApp a <strong>Verónica</strong> (<a href="${veronicaWaLink}" style="color: #b45309; font-weight: 700; text-decoration: underline;">${waDisplay}</a>).
                 </p>`
-              : `<p style="color: #334155; font-size: 14.5px; line-height: 1.6;">
-                  Esperamos que estés teniendo un excelente mes de ventas. Adjunto a este correo encontrarás la factura${numFactSafe ? ` <strong>${numFactSafe}</strong>` : ""} en formato PDF correspondiente a la mensualidad de tu sistema <strong>SoftCreate POS</strong>${mesFacturadoSafe ? ` (${mesFacturadoSafe})` : ""}, calculada de acuerdo con el flujo y actividad de tu negocio.
-                </p>`
+              : esMesGratis
+                ? `<p style="color: #334155; font-size: 14.5px; line-height: 1.6;">
+                    ¡Gracias por unirte a <strong>SoftCreate POS</strong>! Te enviamos el resumen de tu suscripción mensual${numFactSafe ? ` (<strong>${numFactSafe}</strong>)` : ""}. Como tu empresa fue registrada recientemente${fechaCreacionStr ? ` (<strong>${fechaCreacionStr}</strong>)` : ""}, <strong>este primer mes es totalmente GRATIS</strong> y no debes realizar ningún pago.
+                  </p>`
+                : `<p style="color: #334155; font-size: 14.5px; line-height: 1.6;">
+                    Esperamos que estés teniendo un excelente mes de ventas. Adjunto a este correo encontrarás la factura${numFactSafe ? ` <strong>${numFactSafe}</strong>` : ""} en formato PDF correspondiente a la mensualidad de tu sistema <strong>SoftCreate POS</strong>${mesFacturadoSafe ? ` (${mesFacturadoSafe})` : ""}, calculada de acuerdo con el flujo y actividad de tu negocio.
+                  </p>`
         }
 
-        <!-- Resumen de tu Factura -->
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; margin: 22px 0;">
           <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 12px;">
             Resumen de tu Factura
@@ -208,7 +222,6 @@ export function buildFacturaEmailHtml({
         </p>
       </div>
 
-      <!-- Pie de página -->
       <div style="background-color: #f8fafc; padding: 18px 30px; text-align: center; border-top: 1px solid #e2e8f0;">
         <p style="color: #64748b; font-size: 12.5px; margin: 0; line-height: 1.5;">
           <strong>SoftCreate POS</strong> — Tecnología para hacer crecer tu negocio.<br>
@@ -251,7 +264,6 @@ export function buildFacturaPagadaEmailHtml({
 
       <div style="height: 6px; background-color: #15803d;"></div>
 
-      <!-- Cabecera con Logo Oficial SoftCreate -->
       <div style="padding: 28px 30px 20px; border-bottom: 1px solid #e2e8f0; text-align: center; background-color: #ffffff;">
         ${
           logoPublicUrl
@@ -266,7 +278,6 @@ export function buildFacturaPagadaEmailHtml({
         </span>
       </div>
 
-      <!-- Cuerpo -->
       <div style="padding: 28px 30px;">
         <p style="color: #1e293b; font-size: 15.5px; margin-top: 0; line-height: 1.5;">
           Hola, <strong>${nombreSafe}</strong>,
@@ -275,7 +286,6 @@ export function buildFacturaPagadaEmailHtml({
           Confirmamos el pago de tu suscripción de <strong>SoftCreate POS</strong> correspondiente a la factura <strong>${numFactSafe}</strong>${mesSafe ? ` (${mesSafe})` : ""}. Adjunto encontrarás tu factura oficial en PDF con el sello <strong>PAGADO</strong>.
         </p>
 
-        <!-- Resumen de tu Factura -->
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 20px; margin: 22px 0;">
           <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 12px;">
             Resumen de tu Factura
@@ -319,7 +329,6 @@ export function buildFacturaPagadaEmailHtml({
         </p>
       </div>
 
-      <!-- Pie de página -->
       <div style="background-color: #f8fafc; padding: 18px 30px; text-align: center; border-top: 1px solid #e2e8f0;">
         <p style="color: #64748b; font-size: 12.5px; margin: 0; line-height: 1.5;">
           <strong>SoftCreate POS</strong> — Tecnología para hacer crecer tu negocio.<br>

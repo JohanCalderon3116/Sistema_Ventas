@@ -16,6 +16,10 @@ import { IndicadorConexion } from "../components/moleculas/IndicadorConexion";
 import { userAuth } from "../context/AuthContext";
 import { supabase } from "../supabase/supabase.config";
 import { useUsuariosStore } from "../store/UsuariosStore";
+import { useEmpresaStore } from "../store/EmpresaStore";
+import { useEstadoSuscripcion } from "./useEstadoSuscripcion";
+import { NotificacionesSistema } from "../components/organismos/NotificacionesSistema";
+import { PantallaBloqueoSuscripcion } from "../components/organismos/PantallaBloqueoSuscripcion";
 
 export const Layout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -25,6 +29,7 @@ export const Layout = ({ children }) => {
   const setUsuariosEnLinea = useUsuariosStore(
     (state) => state.setUsuariosEnLinea,
   );
+  const { dataempresa } = useEmpresaStore();
   const {
     refetch: refetchUsuarios,
     data: datausuarios,
@@ -33,6 +38,11 @@ export const Layout = ({ children }) => {
   const { isLoading: isLoadingSucursales } =
     useMostrarSucursalesAsignadsQueryStack();
   const { isLoading: isLoadingEmpresa } = useMostrarEmpresaQueryStack();
+  const {
+    data: estadoSuscripcion,
+    refetch: refetchSuscripcion,
+    isFetching: isFetchingSuscripcion,
+  } = useEstadoSuscripcion(dataempresa?.id);
 
   useEffect(() => {
     if (user?.id && (!datausuarios?.id || datausuarios?.id_auth !== user.id)) {
@@ -105,9 +115,20 @@ export const Layout = ({ children }) => {
 
   if (isLoading) return <Spinner1 />;
 
+  if (estadoSuscripcion?.estado_acceso === "bloqueado") {
+    return (
+      <PantallaBloqueoSuscripcion
+        estadoSuscripcion={estadoSuscripcion}
+        onVerificarEstado={refetchSuscripcion}
+        verificando={isFetchingSuscripcion}
+      />
+    );
+  }
+
   return (
     <Container className={sidebarOpen ? "active" : ""}>
       <IndicadorConexion></IndicadorConexion>
+      <NotificacionesSistema estadoSuscripcion={estadoSuscripcion} />
       <section className="contentSidebar">
         <Sidebar
           state={sidebarOpen}

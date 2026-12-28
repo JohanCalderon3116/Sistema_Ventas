@@ -4,19 +4,22 @@ import { Icon } from "@iconify/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useImpresorasStore } from "../../store/ImpresorasStore";
 import { BarLoader } from "react-spinners";
-import { Switch } from "../ui/toogles/Switch";
 import { SelectList } from "../ui/lists/SelectList";
 import { toast, Toaster } from "sonner";
 import { useAsignacionCajaSucursalesStore } from "../../store/AsignacionCajaSucursales";
-import ticket from "../../reports/TicketPrueba";
+import { useCierreCajaStore } from "../../store/CierreCajaStore";
+import { useEmpresaStore } from "../../store/EmpresaStore";
+import { useUsuariosStore } from "../../store/UsuariosStore";
 import { HeaderImpresoras } from "../organismos/ImpresorasDesing/HeaderImpresoras";
 import { ChristmasSnowMelt, SectionHolidayEmblem } from "../../christmas";
+import { imprimirPdfDirectoQZ } from "../../utils/qzPrinter";
+import ticketVenta from "../../reports/TicketVenta";
+
+const QZ_DOWNLOAD_URL = "https://qz.io/download/";
 
 export const ImpresorasTemplate = () => {
   const {
-    mostrarDatosPc,
-    statePrintDirecto,
-    setStatePrintDirecto,
+    verificarEstadoQZ,
     mostrarListaImpresoras,
     selectImpresora,
     setSelectImpresora,
@@ -24,31 +27,56 @@ export const ImpresorasTemplate = () => {
     mostrarImpresorasXCaja,
   } = useImpresorasStore();
 
-  const { datSucursalesAsignadas } = useAsignacionCajaSucursalesStore();
+  const { datSucursalesAsignadas, sucursalesItemSelectAsignadas } =
+    useAsignacionCajaSucursalesStore();
+  const { dataCierreCaja } = useCierreCajaStore();
+  const { dataempresa } = useEmpresaStore();
+  const { datausuarios } = useUsuariosStore();
   const queryClient = useQueryClient();
-  const { data: dataPcLocal, isLoading: isLoadingDatosPc } = useQuery({
-    queryKey: ["mostrar datos de pc"],
-    queryFn: mostrarDatosPc,
+
+  const asignacionActual =
+    sucursalesItemSelectAsignadas ||
+    (Array.isArray(datSucursalesAsignadas)
+      ? datSucursalesAsignadas[0]
+      : datSucursalesAsignadas) ||
+    dataCierreCaja;
+  const idCajaAsignada =
+    asignacionActual?.id_caja ?? asignacionActual?.caja?.id ?? null;
+
+  const {
+    data: estadoQZ,
+    isLoading: isLoadingQZ,
+    isFetching: isFetchingQZ,
+    refetch: refetchQZ,
+  } = useQuery({
+    queryKey: ["verificar conexion qz tray"],
+    queryFn: verificarEstadoQZ,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
+
+  const qzConectado = Boolean(estadoQZ?.conectado);
 
   const { data: dataImpresorasXCaja } = useQuery({
     queryKey: [
-      "mostrar impresora por caja",
+      "mostrar impresoras x caja",
       {
-        id_caja: datSucursalesAsignadas?.id_caja,
+        id_caja: idCajaAsignada,
       },
     ],
     queryFn: () =>
       mostrarImpresorasXCaja({
-        id_caja: datSucursalesAsignadas?.id_caja,
+        id_caja: idCajaAsignada,
       }),
-    enabled: !!datSucursalesAsignadas?.id_caja,
+    enabled: !!idCajaAsignada,
+    refetchOnWindowFocus: false,
   });
 
-  const { data: dataImpresorasLocales } = useQuery({
-    queryKey: ["mostrar impresoras locales"],
+  const { data: dataImpresorasLocales = [] } = useQuery({
+    queryKey: ["mostrar impresoras locales qz"],
     queryFn: mostrarListaImpresoras,
-    enabled: !!dataPcLocal,
+    enabled: qzConectado,
+    refetchOnWindowFocus: false,
   });
 
   const { mutate: doEditar, isPending } = useMutation({
@@ -58,134 +86,195 @@ export const ImpresorasTemplate = () => {
       toast.error(`Error en impresora: ${error.message}`);
     },
     onSuccess: () => {
-      toast.success("Configuración de impresora actualizada");
+      toast.success("Impresora guardada correctamente");
       queryClient.invalidateQueries({
-        queryKey: ["mostrar impresora por caja"],
+        queryKey: ["mostrar impresoras x caja"],
       });
     },
   });
 
   async function editar() {
+    const nombreElegido = selectImpresora?.name;
+    const nombreLimpio =
+      nombreElegido && nombreElegido !== "Seleccione una impresora"
+        ? nombreElegido
+        : "-";
+
+    if (nombreLimpio === "-") {
+      throw new Error("Selecciona una impresora antes de guardar");
+    }
+
     const p = {
-      id: dataImpresorasXCaja?.id,
-      state: statePrintDirecto,
-      pc_name: dataPcLocal?.machineName,
-      ip_local: dataPcLocal?.localIPs[0],
-      name: selectImpresora?.name,
+      id: dataImpresorasXCaja?.id ?? null,
+      id_caja: idCajaAsignada,
+      state: Boolean(dataImpresorasXCaja?.state),
+      pc_name: "QZ Tray",
+      ip_local: "localhost",
+      name: nombreLimpio,
     };
-    await editarImpresoras(p);
+    return await editarImpresoras(p);
   }
 
   const probarTicket = async () => {
-    const response = await ticket("b64");
-    const binaryString = atob(response.content);
-    const binaryLen = binaryString.length;
-    const bytes = new Uint8Array(binaryLen);
-    for (let i = 0; i < binaryLen; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
+    const printerName = selectImpresora?.name;
+    if (
+      !printerName ||
+      printerName === "-" ||
+      printerName === "Seleccione una impresora"
+    ) {
+      toast.warning("Selecciona una impresora antes de probar");
+      return;
     }
-    const blob = new Blob([bytes], { type: "application/pdf" });
-    const file = new File([blob], "GeneratedTicket.pdf", {
-      type: "application/pdf",
-    });
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("printerName", selectImpresora?.name);
-    const responseApi = await fetch("http://localhost:5076/api/print_ticket", {
-      method: "POST",
-      body: formData,
-    });
-    if (responseApi.ok) {
-      toast.success("El PDF se envió a imprimir correctamente.");
-    } else {
-      const error = await responseApi.text();
-      toast.error("Error al imprimir" + error);
+    try {
+      const ahora = new Date();
+      const dataPrueba = {
+        hora: ahora.toLocaleTimeString("en-US", {
+          hour12: true,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        }),
+        fecha: ahora.toLocaleDateString(),
+        id_fiscal: dataempresa?.id_fiscal,
+        logo: dataempresa?.logo,
+        nombre: dataempresa?.nombre || "SoftCreate POS",
+        direccion_empresa: dataempresa?.direccion_fiscal,
+        pais: dataempresa?.pais,
+        id_venta: "PRUEBA-001",
+        nombre_usuario: datausuarios?.nombres || "Cajero",
+        id_empresa: dataempresa?.id,
+        nombre_cliente: "Cliente Prueba",
+        cc: "-",
+        direccion_cliente: "-",
+        productos: [
+          {
+            cantidad: 1,
+            descripcion: "Ticket de prueba impresión directa",
+            precio_venta: 1000,
+            subtotal: 1000,
+          },
+        ],
+        tipo_de_pago: "Efectivo",
+        formas_pago: [{ metodo: "Efectivo", monto: 1000 }],
+        vuelto: 0,
+        monto_total: 1000,
+        monto_anticipo_aplicado: 0,
+        saldo_pagado_hoy: 1000,
+        total_original: 1000,
+        descuento_tipo: "ninguno",
+        descuento_porcentaje: 0,
+        descuento_valor: 0,
+        pie_pagina: dataempresa?.pie_pagina_ticket || "Impresora configurada correctamente",
+        nombre_comprobante: "TICKET DE PRUEBA",
+        telefono: dataempresa?.telefono_celular,
+      };
+      const pdfRes = await ticketVenta("b64", dataPrueba);
+      await imprimirPdfDirectoQZ(printerName, pdfRes?.content);
+      toast.success("Ticket de prueba enviado directo a la impresora");
+    } catch (error) {
+      toast.error(
+        `No se pudo imprimir el ticket de prueba: ${error?.message || "Verifica QZ Tray"}`,
+      );
     }
   };
 
-  const descargarArchivo = (ruta) => {
+  const abrirDescargaQZ = () => {
     const link = document.createElement("a");
-    link.href = ruta;
-    link.target = "blank";
+    link.href = QZ_DOWNLOAD_URL;
+    link.target = "_blank";
     link.rel = "noopener noreferrer";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
-  const isloading = isLoadingDatosPc;
-  if (isloading) {
-    return <BarLoader color="#71717A"></BarLoader>;
+
+  const reintentarConexion = async () => {
+    const res = await refetchQZ();
+    if (res?.data?.conectado) {
+      toast.success("Conexión con QZ Tray establecida");
+      queryClient.invalidateQueries({
+        queryKey: ["mostrar impresoras locales qz"],
+      });
+    } else {
+      toast.warning("QZ Tray aún no responde en este equipo");
+    }
+  };
+
+  if (isLoadingQZ) {
+    return (
+      <LoaderWrap>
+        <BarLoader color="#71717A" />
+      </LoaderWrap>
+    );
   }
+
   return (
     <Container>
       <Toaster richColors></Toaster>
-      {dataPcLocal ? (
+      {qzConectado ? (
         <SubContainer>
           <SectionHolidayEmblem moduleKey="impresoras" size={70} />
-          <HeaderImpresoras></HeaderImpresoras>
+          <HeaderImpresoras qzConectado={qzConectado}></HeaderImpresoras>
           <Title>Impresoras</Title>
-          <ContentSwich>
-            <SubTitle>Imprimir directo</SubTitle>
-            <Switch
-              state={statePrintDirecto}
-              setState={() => {
-                (setStatePrintDirecto(), doEditar());
-              }}
-            ></Switch>
-          </ContentSwich>
-
           <CardBox>
-            {statePrintDirecto ? (
-              <>
-                <Btn1 titulo="Probar" funcion={probarTicket}></Btn1>
-                <SelectList
-                  data={dataImpresorasLocales}
-                  displayField="name"
-                  onSelect={setSelectImpresora}
-                  itemSelect={selectImpresora}
-                ></SelectList>
-                <Btn1
-                  titulo="Guardar"
-                  bgcolor="#10B981"
-                  color="#FFFFFF"
-                  funcion={doEditar}
-                  disabled={isPending}
-                ></Btn1>
-              </>
-            ) : (
-              <span className="anuncio">
-                Se mostrará un cuadro de diálogo al momento de imprimir.
-              </span>
-            )}
+            <SelectList
+              data={dataImpresorasLocales}
+              displayField="name"
+              placeholder="Seleccione una impresora"
+              onSelect={setSelectImpresora}
+              itemSelect={selectImpresora}
+            ></SelectList>
+            <AccionesRow>
+              <Btn1 titulo="Probar" funcion={probarTicket}></Btn1>
+              <Btn1
+                titulo="Guardar"
+                bgcolor="#10B981"
+                color="#FFFFFF"
+                funcion={() => doEditar()}
+                disabled={isPending}
+              ></Btn1>
+            </AccionesRow>
           </CardBox>
+          <section className="advertencia">
+            <Icon className="icono" icon="lucide:info" />
+            <span>
+              Aquí guardas y pruebas tu impresora térmica. Para imprimir directo
+              sin ventana emergente, activa el switch Imprimir directo en la
+              pantalla de cobro.
+            </span>
+          </section>
         </SubContainer>
       ) : (
         <SubContainer>
           <SectionHolidayEmblem moduleKey="impresoras" size={70} />
+          <HeaderImpresoras qzConectado={false}></HeaderImpresoras>
           <Title>Impresoras</Title>
-          <SubTitle>Descargue e instale el servidor</SubTitle>
+          <SubTitle>QZ Tray no está conectado en este equipo</SubTitle>
           <CardBox>
             <ChristmasSnowMelt variant="card" />
             <Btn1
-              titulo="Descargar"
+              titulo="Descargar QZ Tray"
               bgcolor="#121216"
               color="#FFFFFF"
-              funcion={() =>
-                descargarArchivo(
-                  "https://drive.google.com/file/d/1QKSQGn79VVduDoAQF9nb_GM5ZJMci_rx/view?usp=drive_link",
-                )
-              }
+              funcion={abrirDescargaQZ}
             ></Btn1>
-            <span className="nombre">Ver tutorial</span>
+            <Btn1
+              titulo={
+                isFetchingQZ ? "Verificando..." : "Reintentar conexión"
+              }
+              funcion={reintentarConexion}
+              disabled={isFetchingQZ}
+            ></Btn1>
           </CardBox>
           <span className="descripcion">
-            Servicio para imprimir directo a impresoras térmicas
+            Instala y abre QZ Tray en tu computador para guardar tu impresora y
+            habilitar la impresión directa desde el cobro.
           </span>
           <section className="advertencia">
             <Icon className="icono" icon="lucide:info" />
             <span>
-              Si ya descargó e instaló el ejecutable, actualice esta página.
+              Verifica que el servicio de QZ Tray esté activo en segundo plano y
+              pulsa Reintentar conexión.
             </span>
           </section>
         </SubContainer>
@@ -194,8 +283,15 @@ export const ImpresorasTemplate = () => {
   );
 };
 
+const LoaderWrap = styled.div`
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
 const Container = styled.div`
-  max-width: 440px;
+  max-width: 460px;
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -204,19 +300,16 @@ const Container = styled.div`
   position: relative;
 `;
 
-const ContentSwich = styled.section`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 10px;
-`;
-
 const SubContainer = styled.div`
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  .descripcion {
+    text-align: center;
+    font-size: 13.5px;
+    color: ${({ theme }) => theme.colorSubtitle};
+  }
   .advertencia {
     background-color: ${({ theme }) => theme.bgcards};
     border: 1px solid ${({ theme }) => theme.color2};
@@ -246,6 +339,7 @@ const Title = styled.h1`
 const SubTitle = styled.span`
   font-size: 15px;
   font-weight: 500;
+  text-align: center;
   color: ${({ theme }) => theme.colorSubtitle};
 `;
 
@@ -261,17 +355,13 @@ const CardBox = styled.div`
   gap: 14px;
   background-color: ${({ theme }) => theme.bgcards};
   border: 1px solid ${({ theme }) => theme.color2};
+`;
 
-  .nombre {
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    color: ${({ theme }) => theme.colorSubtitle};
-  }
-  .anuncio {
-    text-align: center;
-    font-weight: 500;
-    font-size: 14px;
-    color: ${({ theme }) => theme.colorSubtitle};
-  }
+const AccionesRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
 `;

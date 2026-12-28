@@ -34,6 +34,10 @@ import { SelectList } from "../../ui/lists/SelectList";
 import { Switch } from "../../ui/toogles/Switch";
 import { useMostrarUsuariosXEmpresaQueryStack } from "../../../tanstack/UsuariosStack";
 import { useMostrarAnticiposPorEmpresaQueryStack } from "../../../tanstack/AnticiposStack";
+import { useImpresorasStore } from "../../../store/ImpresorasStore";
+import { imprimirPdfDirectoQZ } from "../../../utils/qzPrinter";
+import { evaluarClienteFacturaCorreo } from "../../../utils/facturaCorreoHelper";
+import { toast } from "sonner";
 
 export const IngresoCobro = forwardRef((props, ref) => {
   const [openRegistro, setOpenRegistro] = useState(false);
@@ -55,6 +59,10 @@ export const IngresoCobro = forwardRef((props, ref) => {
     vuelto,
     montoAnticipoAplicado,
     setMontoAnticipoAplicado,
+    enviarFacturaCorreo,
+    setEnviarFacturaCorreo,
+    imprimirDirecto,
+    setImprimirDirecto,
   } = useVentasStore();
   const {
     total,
@@ -182,6 +190,63 @@ export const IngresoCobro = forwardRef((props, ref) => {
     anticipoDisponibleCliente,
     esCobroCredito,
   ]);
+  const { dataImpresorasXCaja } = useImpresorasStore();
+  const impresoraGuardada = String(dataImpresorasXCaja?.name || "").trim();
+  const tieneImpresoraConfigurada = Boolean(
+    impresoraGuardada &&
+      impresoraGuardada !== "-" &&
+      impresoraGuardada !== "Seleccione una impresora",
+  );
+  const estadoFacturaCorreo = useMemo(
+    () => evaluarClienteFacturaCorreo(cliproItemSelect),
+    [cliproItemSelect],
+  );
+  useEffect(() => {
+    setEnviarFacturaCorreo(false);
+    return () => {
+      setEnviarFacturaCorreo(false);
+    };
+  }, [setEnviarFacturaCorreo]);
+  useEffect(() => {
+    if (!estadoFacturaCorreo.habilitado && enviarFacturaCorreo) {
+      setEnviarFacturaCorreo(false);
+    }
+  }, [
+    estadoFacturaCorreo.habilitado,
+    enviarFacturaCorreo,
+    setEnviarFacturaCorreo,
+  ]);
+  useEffect(() => {
+    if (!tieneImpresoraConfigurada && imprimirDirecto) {
+      setImprimirDirecto(false);
+    }
+  }, [tieneImpresoraConfigurada, imprimirDirecto, setImprimirDirecto]);
+  const handleToggleImprimirDirecto = (e) => {
+    e?.currentTarget?.blur?.();
+    if (!tieneImpresoraConfigurada) {
+      toast.info(
+        "Configura primero una impresora en Configuración → Impresoras",
+      );
+      return;
+    }
+    const siguiente = !imprimirDirecto;
+    setImprimirDirecto(siguiente);
+    if (siguiente && enviarFacturaCorreo) {
+      setEnviarFacturaCorreo(false);
+    }
+  };
+  const handleToggleFacturaCorreo = (e) => {
+    e?.currentTarget?.blur?.();
+    if (!estadoFacturaCorreo.habilitado) {
+      toast.info(estadoFacturaCorreo.motivo);
+      return;
+    }
+    const siguiente = !enviarFacturaCorreo;
+    setEnviarFacturaCorreo(siguiente);
+    if (siguiente && imprimirDirecto) {
+      setImprimirDirecto(false);
+    }
+  };
   const saldoACobrarHoy = useMemo(
     () =>
       redondear(
@@ -247,7 +312,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
   useImperativeHandle(ref, () => ({
     mutateAsync: mutation.mutateAsync,
   }));
-  async function imprimirConVentanaEmergente(responseVentaConfirmada) {
+  async function construirDataEnvTicket(responseVentaConfirmada) {
     const items = await mostrardetalleventa({ id_venta: idventa });
     const ahora = new Date();
     const horaFormateada = ahora.toLocaleTimeString("en-US", {
@@ -264,7 +329,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
           tipo === "Efectivo" ? redondear(monto - vuelto) : redondear(monto),
       }))
       .filter((fp) => fp.monto > 0);
-    const dataenv = {
+    return {
       hora: horaFormateada,
       fecha: fechaFormateada,
       id_fiscal: dataempresa?.id_fiscal,
@@ -279,7 +344,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
         dataempresa?.id === 7382 ? usuariosItemSelect?.nombres || "-" : null,
       nombre_cliente: cliproItemSelect?.nombres || "-",
       cc: cliproItemSelect?.identificador_nacional || "-",
-      direccion_cliente: cliproItemSelect.direccion || "-",
+      direccion_cliente: cliproItemSelect?.direccion || "-",
       codigo_producto: ProductosItemSelect?.codigo_barra,
       productos: items,
       tipo_de_pago: tipocobro,
@@ -294,12 +359,40 @@ export const IngresoCobro = forwardRef((props, ref) => {
         tipoDescuento === "porcentaje" ? porcentajeDescuento : 0,
       descuento_valor: valorDescuento,
       pie_pagina: dataempresa?.pie_pagina_ticket,
-      nombre_comprobante: itemSelectComprobanteSelect?.tipo_comprobantes.nombre,
+      nombre_comprobante: itemSelectComprobanteSelect?.tipo_comprobantes?.nombre,
       telefono: dataempresa?.telefono_celular,
     };
+  }
+  async function imprimirConVentanaEmergente(responseVentaConfirmada) {
+    const dataenv = await construirDataEnvTicket(responseVentaConfirmada);
     await ticket("print", dataenv);
   }
-  function imprimirDirectoTicket() {}
+  async function imprimirDirectoTicket(responseVentaConfirmada) {
+    const dataenv = await construirDataEnvTicket(responseVentaConfirmada);
+    const impresoraConfig = useImpresorasStore.getState().dataImpresorasXCaja;
+    const printerName = String(impresoraConfig?.name || "").trim();
+    if (
+      !printerName ||
+      printerName === "-" ||
+      printerName === "Seleccione una impresora"
+    ) {
+      toast.warning(
+        "No hay impresora directa configurada; abriendo ventana de impresión.",
+      );
+      await ticket("print", dataenv);
+      return;
+    }
+    try {
+      const pdfRes = await ticket("b64", dataenv);
+      await imprimirPdfDirectoQZ(printerName, pdfRes?.content);
+    } catch (error) {
+      console.error("Error impresión directa QZ Tray:", error);
+      toast.warning(
+        "QZ Tray no respondió; abriendo ventana de impresión automáticamente.",
+      );
+      await ticket("print", dataenv);
+    }
+  }
 
   useEffect(() => {
     if (saldoACobrarHoy <= 0) {
@@ -394,7 +487,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
     </BloqueDescuento>
   );
   return (
-    <Container $ancho={usaEfectivo ? "1000px" : "480px"}>
+    <Container $ancho={usaEfectivo ? "1360px" : "680px"}>
       {mutation.isPending ? (
         <ConteinerLoader>
           <span>
@@ -405,7 +498,71 @@ export const IngresoCobro = forwardRef((props, ref) => {
       ) : (
         <>
           {mutation.isError && <span>Error: {mutation.error.message} </span>}
-          <span className="tipocobro"> {tipocobro} </span>
+          <BarraSuperior>
+            <ControlSwitchTop
+              $disabled={!tieneImpresoraConfigurada}
+              $align="left"
+              title={
+                tieneImpresoraConfigurada
+                  ? `Impresora configurada: ${impresoraGuardada}`
+                  : "Configura una impresora en Configuración → Impresoras"
+              }
+            >
+              <div className="switch-textos">
+                <span className="switch-titulo">Imprimir directo</span>
+                {tieneImpresoraConfigurada && (
+                  <span className="switch-subtitulo">{impresoraGuardada}</span>
+                )}
+              </div>
+              <NeoSwitchBtn
+                type="button"
+                role="switch"
+                aria-checked={tieneImpresoraConfigurada && imprimirDirecto}
+                aria-label="Imprimir directo"
+                $checked={tieneImpresoraConfigurada && imprimirDirecto}
+                $disabled={!tieneImpresoraConfigurada}
+                onClick={handleToggleImprimirDirecto}
+              >
+                <span className="neo-track" />
+              </NeoSwitchBtn>
+            </ControlSwitchTop>
+
+            <span className="tipocobro">{tipocobro}</span>
+
+            <ControlSwitchTop
+              $disabled={!estadoFacturaCorreo.habilitado}
+              $align="right"
+              title={
+                estadoFacturaCorreo.habilitado
+                  ? `Enviar factura al correo sin imprimir: ${estadoFacturaCorreo.correoDestino}`
+                  : estadoFacturaCorreo.motivo
+              }
+            >
+              <div className="switch-textos">
+                <span className="switch-titulo">Factura por correo</span>
+                {estadoFacturaCorreo.habilitado && (
+                  <span className="switch-subtitulo">
+                    {estadoFacturaCorreo.correoDestino}
+                  </span>
+                )}
+              </div>
+              <NeoSwitchBtn
+                type="button"
+                role="switch"
+                aria-checked={
+                  estadoFacturaCorreo.habilitado && enviarFacturaCorreo
+                }
+                aria-label="Enviar factura por correo"
+                $checked={
+                  estadoFacturaCorreo.habilitado && enviarFacturaCorreo
+                }
+                $disabled={!estadoFacturaCorreo.habilitado}
+                onClick={handleToggleFacturaCorreo}
+              >
+                <span className="neo-track" />
+              </NeoSwitchBtn>
+            </ControlSwitchTop>
+          </BarraSuperior>
           <Libro>
             <PaginaIzquierda>
               {openRegistro && (
@@ -437,7 +594,7 @@ export const IngresoCobro = forwardRef((props, ref) => {
                         <Btn1
                           funcion={() => setItemSelectComprobanteSelect(item)}
                           border="0"
-                          height={"48px"}
+                          height={"40px"}
                           width={"100%"}
                           titulo={item?.tipo_comprobantes?.nombre}
                         ></Btn1>
@@ -848,14 +1005,14 @@ export const IngresoCobro = forwardRef((props, ref) => {
 const Container = styled.div`
   position: relative;
   box-sizing: border-box;
-  width: ${({ $ancho }) => $ancho || "480px"};
-  max-width: 96vw;
-  padding: 20px;
-  border-radius: 10px;
+  width: 100%;
+  max-width: ${({ $ancho }) => $ancho || "680px"};
+  padding: 14px 24px 18px;
+  border-radius: 12px;
   box-shadow: ${({ theme }) =>
-    theme.body === "#fff"
-      ? "0px 10px 25px rgba(0, 0, 0, 0.08)"
-      : "0px 10px 30px rgba(0, 0, 0, 0.5)"};
+    theme.body === "#050505"
+      ? "0px 10px 30px rgba(0, 0, 0, 0.5)"
+      : "0px 10px 25px rgba(0, 0, 0, 0.08)"};
   display: flex;
   flex-direction: column;
   background-color: ${({ theme }) => theme.bg2};
@@ -863,19 +1020,116 @@ const Container = styled.div`
   height: auto;
   align-items: center;
   justify-content: flex-start;
-  font-size: 22px;
-  transition: width 0.2s ease;
+  font-size: 20px;
+  transition: max-width 0.2s ease;
+
+  @media (max-width: 768px) {
+    padding: 12px 14px 16px;
+    font-size: 18px;
+  }
+`;
+
+const BarraSuperior = styled.div`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid ${({ theme }) => theme.color2};
+  flex-wrap: wrap;
 
   .tipocobro {
+    background-color: rgba(139, 92, 246, 0.14);
+    padding: 4px 12px;
+    color: ${({ theme }) => (theme.body === "#050505" ? "#c4b5fd" : "#7c3aed")};
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+`;
+
+const ControlSwitchTop = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
+  transition: opacity 0.2s ease;
+
+  .switch-textos {
+    display: flex;
+    flex-direction: column;
+    align-items: ${({ $align }) =>
+      $align === "right" ? "flex-end" : "flex-start"};
+    line-height: 1.15;
+    max-width: 190px;
+  }
+
+  .switch-titulo {
+    font-size: 14px;
+    font-weight: 600;
+    color: ${({ theme }) => theme.text};
+    white-space: nowrap;
+  }
+
+  .switch-subtitulo {
+    font-size: 11px;
+    font-weight: 500;
+    color: ${({ theme }) => (theme.body === "#050505" ? "#c4b5fd" : "#7c3aed")};
+    max-width: 185px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+const NeoSwitchBtn = styled.button`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 52px;
+  height: 22px;
+  padding: 0;
+  margin: 4px 4px 4px 0;
+  border: none;
+  background: transparent;
+  cursor: ${({ $disabled }) => ($disabled ? "not-allowed" : "pointer")};
+  flex-shrink: 0;
+  outline: none;
+
+  .neo-track {
+    box-sizing: border-box;
     position: absolute;
-    right: 6px;
-    top: 6px;
-    background-color: rgba(233, 6, 184, 0.15);
-    padding: 5px;
-    color: ${({ theme }) => (theme.body === "#fff" ? "#c20f96" : "#ff66d8")};
-    border-radius: 5px;
-    font-size: 15px;
-    font-weight: 650;
+    inset: 0;
+    border-radius: 6px;
+    border: 2px solid
+      ${({ theme }) => (theme.body === "#050505" ? "#e4e4e7" : "#323232")};
+    box-shadow: 4px 4px 0
+      ${({ theme }) => (theme.body === "#050505" ? "#71717a" : "#323232")};
+    background-color: ${({ $checked, theme }) =>
+      $checked ? "#8B5CF6" : theme.body === "#050505" ? "#27272a" : "#ffffff"};
+    transition: background-color 0.25s ease;
+
+    &::before {
+      box-sizing: border-box;
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid
+        ${({ theme }) => (theme.body === "#050505" ? "#e4e4e7" : "#323232")};
+      background-color: #ffffff;
+      box-shadow: 0 3px 0
+        ${({ theme }) => (theme.body === "#050505" ? "#71717a" : "#323232")};
+      left: -2px;
+      bottom: 1px;
+      transform: ${({ $checked }) =>
+        $checked ? "translateX(28px)" : "translateX(0)"};
+      transition: transform 0.25s ease;
+    }
   }
 `;
 
@@ -885,17 +1139,27 @@ const Libro = styled.div`
   flex-direction: row;
   align-items: stretch;
   gap: 0;
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+  }
 `;
 
 const Lomo = styled.div`
   width: 2px;
   align-self: stretch;
   background: ${({ theme }) =>
-    theme.body === "#fff" ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.15)"};
+    theme.body === "#050505" ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)"};
   box-shadow: 0 0 8px 1px
     ${({ theme }) =>
-      theme.body === "#fff" ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.6)"};
-  margin: 0 14px;
+      theme.body === "#050505" ? "rgba(0,0,0,0.6)" : "rgba(0,0,0,0.12)"};
+  margin: 0 18px;
+
+  @media (max-width: 900px) {
+    width: 100%;
+    height: 2px;
+    margin: 14px 0;
+  }
 `;
 
 const PaginaIzquierda = styled.div`
@@ -911,19 +1175,18 @@ const PaginaIzquierda = styled.div`
     flex-direction: column;
     align-items: center;
     width: 100%;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
 
     .areacomprobantes {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
       gap: 8px;
       padding: 6px 0;
       width: 100%;
 
       .box {
-        flex: 1 1 40%;
         display: flex;
-        gap: 10px;
+        min-width: 0;
         button {
           background-color: ${({ theme }) =>
             theme.body === "#fff"
@@ -1054,9 +1317,11 @@ const EditButton = styled.button`
     font-size: 20px;
   }
 `;
+
 const ContentReg = styled.div`
   color: ${({ theme }) => theme.color3};
 `;
+
 const ConteinerLoader = styled.div`
   display: flex;
   align-items: center;
@@ -1088,15 +1353,15 @@ const FilaMontos = styled.div`
 
 const DisplayEfectivo = styled.div`
   font-weight: 700;
-  font-size: 30px;
+  font-size: 26px;
   text-align: center;
   color: ${({ theme }) => theme.text};
   border-bottom: 2px solid
     ${({ theme }) =>
-      theme.body === "#fff"
-        ? "rgba(0, 0, 0, 0.2)"
-        : "rgba(255, 255, 255, 0.2)"};
-  padding-bottom: 6px;
+      theme.body === "#050505"
+        ? "rgba(255, 255, 255, 0.2)"
+        : "rgba(0, 0, 0, 0.2)"};
+  padding-bottom: 4px;
   user-select: none;
   opacity: ${({ $vacio }) => ($vacio ? 0.45 : 1)};
 `;
@@ -1144,11 +1409,13 @@ const ManualRow = styled.div`
 const DenominacionesGrid = styled.div`
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  max-height: 70vh;
-  overflow-y: auto;
-  padding-right: 4px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  overflow: visible;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
 `;
 
 const DenominacionBtn = styled.button`
@@ -1156,48 +1423,49 @@ const DenominacionBtn = styled.button`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 10px 6px;
+  gap: 4px;
+  padding: 8px 6px;
   border-radius: 10px;
   border: 1px solid
     ${({ theme }) =>
-      theme.body === "#fff" ? "#ccc" : "rgba(255, 255, 255, 0.15)"};
+      theme.body === "#050505" ? "rgba(255, 255, 255, 0.15)" : "#ccc"};
   background-color: ${({ theme }) =>
-    theme.body === "#fff" ? "#e8f8ec" : "rgba(10, 202, 33, 0.12)"};
+    theme.body === "#050505" ? "rgba(10, 202, 33, 0.12)" : "#e8f8ec"};
   color: ${({ theme }) => theme.text};
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
   cursor: pointer;
   transition:
     transform 0.08s ease,
     background-color 0.15s ease;
 
   img {
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
     object-fit: contain;
     pointer-events: none;
   }
 
   &:hover {
     background-color: ${({ theme }) =>
-      theme.body === "#fff" ? "#d3f2da" : "rgba(10, 202, 33, 0.2)"};
+      theme.body === "#050505" ? "rgba(10, 202, 33, 0.2)" : "#d3f2da"};
   }
   &:active {
     transform: scale(0.96);
   }
 `;
+
 const BloqueDescuento = styled.div`
   width: ${({ $enIzquierda }) => ($enIzquierda ? "100%" : "auto")};
-  margin-top: ${({ $enIzquierda }) => ($enIzquierda ? "6px" : "0")};
+  margin-top: ${({ $enIzquierda }) => ($enIzquierda ? "6px" : "12px")};
   display: flex;
   flex-direction: column;
   align-items: center;
 
   h4 {
-    margin: 0 0 10px 0;
+    margin: 0 0 8px 0;
     opacity: 0.7;
-    font-size: 16px;
+    font-size: 15px;
   }
 `;
 

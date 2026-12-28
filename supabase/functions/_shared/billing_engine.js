@@ -218,8 +218,13 @@ export function calcularVentanaCiclo20a20(fecha = new Date()) {
     accionDia = "recordatorio_dia_25";
   } else if (co.day === 28) {
     accionDia = "recordatorio_dia_28";
+  } else if (co.day === 1) {
+    accionDia = "aviso_limite_dia_1";
+    const prev = shiftYearMonth(co.year, co.month, -1);
+    corteYear = prev.year;
+    corteMonth = prev.month;
   } else if (co.day === 2) {
-    accionDia = "alerta_suspension_dia_2";
+    accionDia = "corte_servicio_dia_2";
     const prev = shiftYearMonth(co.year, co.month, -1);
     corteYear = prev.year;
     corteMonth = prev.month;
@@ -810,21 +815,42 @@ export function construirMensajeWhatsappFacturacion({
       .join("\n");
   }
 
-  if (tipoEvento === "alerta_suspension_dia_2") {
+  if (tipoEvento === "aviso_limite_dia_1") {
     return [
-      "⚠️ AVISO IMPORTANTE — RIESGO DE SUSPENSIÓN MAÑANA DÍA 3 ⚠️",
+      "⚠️ FECHA LÍMITE DE PAGO HOY DÍA 1 — ÚLTIMAS 24 HORAS ⚠️",
       "",
       `Hola, ${emp.nombre} 👋 Te escribe Verónica (Vero) de SoftCreate.`,
-      `A la fecha (día 2 del mes) aún no registramos el pago de tu factura ${numeroFactura} correspondiente al mes de ${mesFacturado} (${pIni} al ${pFin}).`,
+      `Hoy día 1 del mes es tu fecha límite de pago para la factura ${numeroFactura} correspondiente al mes de ${mesFacturado} (${pIni} al ${pFin}).`,
       "",
       `• Saldo pendiente: ${formatCOP(emp.totalAPagar)} COP`,
-      "• Aviso de corte: Si no registramos tu comprobante hoy, el servicio presentará suspensión el día 3.",
+      "• Aviso de corte: Tienes 24 horas para pagar y enviarme el soporte por este chat, o tu servicio será cortado automáticamente mañana día 2.",
       "",
       "🏦 MEDIOS DE PAGO AUTORIZADOS:",
       `• Nequi / Corresponsal: ${nequiDestino}`,
       "• Efectivo: Pago presencial (escríbeme aquí los datos para confirmarlo con Johan Calderón)",
       "",
-      "📸 Envíame la foto de tu comprobante por este mismo chat para validarlo al instante y enviarte tu factura con sello de PAGADO. Si ya pagaste o tienes alguna duda sobre el valor, respóndeme aquí mismo.",
+      "📸 Envíame la foto de tu comprobante por este mismo chat para validarlo al instante y enviarte tu factura con sello de PAGADO.",
+    ].join("\n");
+  }
+
+  if (
+    tipoEvento === "corte_servicio_dia_2" ||
+    tipoEvento === "alerta_suspension_dia_2"
+  ) {
+    return [
+      "⛔ CORTE AUTOMÁTICO DEL SERVICIO — DÍA 2 ⛔",
+      "",
+      `Hola, ${emp.nombre} 👋 Te escribe Verónica (Vero) de SoftCreate.`,
+      `La fecha límite de pago (día 1) venció y hoy día 2 tu acceso a SoftCreate POS quedó bloqueado temporalmente por la factura ${numeroFactura} del mes de ${mesFacturado} (${pIni} al ${pFin}).`,
+      "",
+      `• Saldo pendiente: ${formatCOP(emp.totalAPagar)} COP`,
+      "• Reactivación inmediata: Apenas realices el pago y me envíes la foto del comprobante aquí, el sistema se desbloquea automáticamente en vivo sin cerrar sesión.",
+      "",
+      "🏦 MEDIOS DE PAGO AUTORIZADOS:",
+      `• Nequi / Corresponsal: ${nequiDestino}`,
+      "• Efectivo: Pago presencial (escríbeme aquí para confirmarlo con Johan Calderón)",
+      "",
+      "📸 Envíame tu comprobante por este chat para reactivar tu sistema al instante.",
     ].join("\n");
   }
 
@@ -867,7 +893,7 @@ export function construirMensajeWhatsappFacturacion({
     "💰 RESUMEN DE COBRO:",
     ...detallePlan,
     `• TOTAL A PAGAR: ${formatCOP(emp.totalAPagar)} COP`,
-    "• Fecha límite de pago: Día 1 del mes (aviso de corte el día 2)",
+    "• Fecha límite de pago: Día 1 del mes (corte automático del servicio el día 2)",
     "",
     lineaActividad,
     "",

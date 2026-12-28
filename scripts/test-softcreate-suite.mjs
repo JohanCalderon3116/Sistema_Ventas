@@ -575,8 +575,30 @@ await test(
     );
     assert.equal(v28.accionDia, "recordatorio_dia_28");
 
+    const v1 = calcularVentanaCiclo20a20(new Date("2027-01-01T10:00:00-05:00"));
+    assert.equal(v1.accionDia, "aviso_limite_dia_1");
+    assert.equal(v1.periodoClave, "2026-11");
+    const avisoDia1Msg = construirMensajeWhatsappFacturacion({
+      emp: {
+        nombre: "Demo",
+        mesFacturado: "Noviembre 2026",
+        periodoInicio: "2026-11-21",
+        periodoFin: "2026-12-20",
+        totalAPagar: 145000,
+        esMesGratis: false,
+      },
+      numeroFactura: "SC-202611-9999",
+      tipoEvento: "aviso_limite_dia_1",
+    });
+    assert.match(avisoDia1Msg, /d[ií]a 1.*fecha l[ií]mite/i);
+    assert.match(avisoDia1Msg, /d[ií]a 2/i);
+    assert.ok(
+      !avisoDia1Msg.includes("*"),
+      "No debe contener asteriscos en WhatsApp",
+    );
+
     const v2 = calcularVentanaCiclo20a20(new Date("2027-01-02T10:00:00-05:00"));
-    assert.equal(v2.accionDia, "alerta_suspension_dia_2");
+    assert.equal(v2.accionDia, "corte_servicio_dia_2");
     assert.equal(v2.periodoClave, "2026-11");
     const alertaMsg = construirMensajeWhatsappFacturacion({
       emp: {
@@ -588,15 +610,15 @@ await test(
         esMesGratis: false,
       },
       numeroFactura: "SC-202611-9999",
-      tipoEvento: "alerta_suspension_dia_2",
+      tipoEvento: "corte_servicio_dia_2",
     });
-    assert.match(alertaMsg, /suspensi[oó]n.*d[ií]a 3/i);
+    assert.match(alertaMsg, /corte.*d[ií]a 2|bloqueado/i);
     assert.match(alertaMsg, /Noviembre 2026/);
     assert.ok(
       !alertaMsg.includes("*"),
       "No debe contener asteriscos en WhatsApp",
     );
-    return "Ciclo 20-a-20, corte día 21 y hitos 20/25/28/2 verificados";
+    return "Ciclo 20-a-20, corte día 21 y hitos 20/25/28/1/2 verificados";
   },
 );
 

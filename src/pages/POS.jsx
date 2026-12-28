@@ -8,6 +8,7 @@ import {
 } from "../index";
 import { toast } from "sonner";
 import { useMostrarMetodosDePagoQueryStack } from "../tanstack/MetodosPagoStack";
+import { useMostrarImpresorasXCajaQueryStack } from "../tanstack/ImpresorasStack";
 import { useEffect } from "react";
 
 export function POS() {
@@ -17,10 +18,13 @@ export function POS() {
     useMostrarMetodosDePagoQueryStack();
   const { isLoading: isLoadingCierreCaja, error: errorCiereCaja } =
     useMostrarAperturaCajaPorUsuarioQueryStack();
+  useMostrarImpresorasXCajaQueryStack();
+
   useEffect(() => {
     setBuscador("");
     return () => setBuscador("");
   }, []);
+
   const isLoading = isLoadingCierreCaja || isLoadingmetodosPago;
   const error = errorCiereCaja || errorMetodosPago;
   if (isLoading) {

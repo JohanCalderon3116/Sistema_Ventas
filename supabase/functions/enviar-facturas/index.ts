@@ -324,6 +324,30 @@ serve(async (req) => {
         continue;
       }
 
+      const suscEmp = suscripcionesMap.get(emp.id) || null;
+      const tieneProrrogaVigente = Boolean(
+        suscEmp?.prorroga_hasta &&
+          String(suscEmp.prorroga_hasta).slice(0, 10) >=
+            ventana.fechaHoyColombia,
+      );
+
+      if (
+        tieneProrrogaVigente &&
+        (tipoEvento === "corte_servicio_dia_2" ||
+          tipoEvento === "alerta_suspension_dia_2") &&
+        !forzarEnvio
+      ) {
+        resumen.push({
+          id: emp.id,
+          empresa: emp.nombre,
+          accion: "omitida_prorroga_vigente",
+          prorrogaHasta: suscEmp.prorroga_hasta,
+          correoEnviado: false,
+          whatsappEnviado: false,
+        });
+        continue;
+      }
+
       if (!forzarEnvio && facturaRow) {
         const yaEnviadoHito =
           (tipoEvento === "emitir_y_enviar_dia_20" &&
@@ -332,7 +356,10 @@ serve(async (req) => {
             Boolean(facturaRow.envio_dia_25_at)) ||
           (tipoEvento === "recordatorio_dia_28" &&
             Boolean(facturaRow.envio_dia_28_at)) ||
-          (tipoEvento === "alerta_suspension_dia_2" &&
+          (tipoEvento === "aviso_limite_dia_1" &&
+            Boolean(facturaRow.aviso_limite_dia_1_at)) ||
+          ((tipoEvento === "corte_servicio_dia_2" ||
+            tipoEvento === "alerta_suspension_dia_2") &&
             Boolean(facturaRow.aviso_suspension_dia_2_at));
 
         if (yaEnviadoHito) {
@@ -410,7 +437,8 @@ serve(async (req) => {
             plan_actual: emp.planActual,
             estado: empFactura.esMesGratis
               ? "mes_gratis"
-              : tipoEvento === "alerta_suspension_dia_2"
+              : tipoEvento === "corte_servicio_dia_2" ||
+                  tipoEvento === "alerta_suspension_dia_2"
                 ? "alerta_suspension"
                 : "pendiente_pago",
             fecha_inicio_servicio: emp.fechaCreacionIso,
@@ -472,11 +500,14 @@ serve(async (req) => {
       });
       const mesSubj = empFactura.mesFacturado || ventana.mesFacturadoNombre;
       const subject =
+        tipoEvento === "corte_servicio_dia_2" ||
         tipoEvento === "alerta_suspension_dia_2"
-          ? `⚠️ Aviso urgente: Suspensión programada día 3 — Mes ${mesSubj} (${numeroFactura}) | ${empFactura.nombre}`
-          : empFactura.esMesGratis
-            ? `Factura ${mesSubj} SoftCreate POS — ¡Primer Mes Gratis! ($ 0 COP) | ${empFactura.nombre}`
-            : `Factura ${mesSubj} SoftCreate POS (${formatCOP(empFactura.totalAPagar)} COP) | ${empFactura.nombre}`;
+          ? `⛔ Servicio suspendido día 2 — Mes ${mesSubj} (${numeroFactura}) | ${empFactura.nombre}`
+          : tipoEvento === "aviso_limite_dia_1"
+            ? `⚠️ Últimas 24 horas: Fecha límite de pago hoy día 1 — Mes ${mesSubj} (${numeroFactura}) | ${empFactura.nombre}`
+            : empFactura.esMesGratis
+              ? `Factura ${mesSubj} SoftCreate POS — ¡Primer Mes Gratis! ($ 0 COP) | ${empFactura.nombre}`
+              : `Factura ${mesSubj} SoftCreate POS (${formatCOP(empFactura.totalAPagar)} COP) | ${empFactura.nombre}`;
 
       if (!omitirCorreo && !dryRun && resendKey) {
         const resEmail = await fetch("https://api.resend.com/emails", {
@@ -563,7 +594,12 @@ serve(async (req) => {
           patch.envio_dia_25_at = nowIso;
         if (tipoEvento === "recordatorio_dia_28")
           patch.envio_dia_28_at = nowIso;
-        if (tipoEvento === "alerta_suspension_dia_2")
+        if (tipoEvento === "aviso_limite_dia_1")
+          patch.aviso_limite_dia_1_at = nowIso;
+        if (
+          tipoEvento === "corte_servicio_dia_2" ||
+          tipoEvento === "alerta_suspension_dia_2"
+        )
           patch.aviso_suspension_dia_2_at = nowIso;
 
         await supabase

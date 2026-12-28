@@ -19,9 +19,11 @@ const initialState = {
   tipocobro: "",
   stateMetodosPago: false,
   montoAnticipoAplicado: 0,
+  enviarFacturaCorreo: false,
 };
 export const useVentasStore = create((set, get) => ({
   ...initialState,
+  imprimirDirecto: false,
   porcentajeCambio: 0,
   dataventas: [],
   catidadInput: 1,
@@ -63,6 +65,12 @@ export const useVentasStore = create((set, get) => ({
   },
   setMontoAnticipoAplicado: (p) => {
     set({ montoAnticipoAplicado: Math.max(0, Number(p) || 0) });
+  },
+  setEnviarFacturaCorreo: (p) => {
+    set({ enviarFacturaCorreo: Boolean(p) });
+  },
+  setImprimirDirecto: (p) => {
+    set({ imprimirDirecto: Boolean(p) });
   },
   valoresPago: {},
   setValoresPago: (p) => {

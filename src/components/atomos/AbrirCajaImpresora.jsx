@@ -1,11 +1,10 @@
 import qz from "qz-tray";
-import { configurarFirmaQZ } from "../../utils/qzSecurity";
+import { conectarQZ } from "../../utils/qzPrinter";
 
 const PULSOS = "1B700019FA" + "1B700119FA";
 const REGEX_TERMICA = /pos|thermal|termic|receipt|80/i;
 const EXCLUIDAS = /pdf|onenote|xps|fax/i;
 
-let firmaConfigurada = false;
 const CLAVE_CACHE = "impresora_caja_ok";
 
 async function candidatas() {
@@ -34,11 +33,7 @@ async function candidatas() {
 }
 
 export async function abrirCaja() {
-  if (!firmaConfigurada) {
-    configurarFirmaQZ();
-    firmaConfigurada = true;
-  }
-  if (!qz.websocket.isActive()) await qz.websocket.connect();
+  await conectarQZ();
 
   const lista = await candidatas();
   let ultimoError;

@@ -11,7 +11,6 @@ import { useFormattedDate } from "../hooks/useFormattedDate";
 import { useDetalleVentasStore, redondear } from "../store/DetalleVentasStore";
 import { useMetodosPagoStore } from "../store/MetodosPagoStore";
 import { useMovCajaStore } from "../store/MovCajaStore";
-import { useImpresorasStore } from "../store/ImpresorasStore";
 import { useStockStore } from "../store/StockStore";
 import Swal from "sweetalert2";
 import { useEmpresaStore } from "../store/EmpresaStore";
@@ -21,6 +20,8 @@ import { useDashboardStore } from "../store/DashboardStore";
 import { useTheme } from "styled-components";
 import { abrirCaja } from "../components/atomos/AbrirCajaImpresora";
 import { useResumenVentaStore } from "../store/ResumenVentaStore";
+import { EnviarTicketVentaCorreo } from "../supabase/crudVenta";
+import { evaluarClienteFacturaCorreo } from "../utils/facturaCorreoHelper";
 
 export const useEliminarVentasIncompletasMutateStack = () => {
   const { resetDetalleVenta } = useDetalleVentasStore();
@@ -65,6 +66,8 @@ export const useConfirmarVentasMutationStack = ({
     idventa,
     vuelto,
     montoAnticipoAplicado,
+    enviarFacturaCorreo,
+    imprimirDirecto,
     confirmarVenta,
     editarComisionistaVenta,
     valoresPago,
@@ -87,7 +90,6 @@ export const useConfirmarVentasMutationStack = ({
   } = useDetalleVentasStore();
   const { dataMetodosPago } = useMetodosPagoStore();
   const { insertarMovcaja } = useMovCajaStore();
-  const { dataImpresorasXCaja } = useImpresorasStore();
   const { mostrarAlertasStockXVenta } = useStockStore();
   const { mostrarResumenVenta } = useResumenVentaStore();
   const theme = useTheme();
@@ -222,9 +224,33 @@ export const useConfirmarVentasMutationStack = ({
             console.error(e);
           }
         }
-        dataImpresorasXCaja?.state
-          ? await imprimirDirectoTicket()
-          : await imprimirConVentanaEmergente(responseVentaConfirmada);
+        const infoCorreo = evaluarClienteFacturaCorreo(cliproItemSelect);
+        const enviarSoloPorCorreo = Boolean(
+          enviarFacturaCorreo && infoCorreo.habilitado,
+        );
+        if (enviarSoloPorCorreo) {
+          const idVentaConfirmada = idventa;
+          const idEmpresaConfirmada = dataempresa?.id;
+          const correoDestino = infoCorreo.correoDestino;
+          void EnviarTicketVentaCorreo({
+            id_venta: idVentaConfirmada,
+            id_empresa: idEmpresaConfirmada,
+            correo_destino: correoDestino,
+          })
+            .then(() => {
+              toast.success(`Factura enviada al correo ${correoDestino}`);
+            })
+            .catch((err) => {
+              console.error("Error enviando factura al correo:", err);
+              toast.warning(
+                `Venta guardada, pero falló el envío al correo ${correoDestino}`,
+              );
+            });
+        } else if (imprimirDirecto) {
+          await imprimirDirectoTicket(responseVentaConfirmada);
+        } else {
+          await imprimirConVentanaEmergente(responseVentaConfirmada);
+        }
         const totalPagado = Object.values(valoresPago).reduce(
           (acc, curr) => acc + curr,
           0,

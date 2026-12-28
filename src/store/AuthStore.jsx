@@ -73,6 +73,8 @@ export const limpiarEstadoSesion = () => {
     restante: 0,
     vuelto: 0,
     montoAnticipoAplicado: 0,
+    enviarFacturaCorreo: false,
+    imprimirDirecto: false,
     valoresPago: {},
     isTicketOpen: false,
     idVentaSeleccionada: null,

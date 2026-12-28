@@ -3,71 +3,63 @@ import {
   EditarImpresoras,
   MostrarImpresorasXCaja,
 } from "../supabase/crudImpresoras";
+import { listarImpresorasQZ, verificarConexionQZ } from "../utils/qzPrinter";
 
-const fetchWithTimeOut = (url, timeout = 5000) => {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Timeout")), timeout);
-    fetch(url)
-      .then((response) => {
-        clearTimeout(timer);
-        resolve(response);
-      })
-      .catch((error) => {
-        clearTimeout(timer);
-        reject(error);
-      });
-  });
+const IMPRESORA_POR_DEFECTO = {
+  name: "Seleccione una impresora",
 };
-export const useImpresorasStore = create((set, get) => ({
+
+export const useImpresorasStore = create((set) => ({
   dataImpresorasXCaja: null,
-  selectImpresora: {
-    name: "Seleccione una impresora",
-  },
+  selectImpresora: IMPRESORA_POR_DEFECTO,
   setSelectImpresora: (p) => {
-    set({ selectImpresora: p });
+    set({ selectImpresora: p || IMPRESORA_POR_DEFECTO });
   },
   statePrintDirecto: false,
-  setStatePrintDirecto: () => {
-    set((state) => ({ statePrintDirecto: !state.statePrintDirecto }));
+  setStatePrintDirecto: (valor) => {
+    set((state) => ({
+      statePrintDirecto:
+        typeof valor === "boolean" ? valor : !state.statePrintDirecto,
+    }));
   },
-  mostrarDatosPc: async () => {
-    try {
-      const response = await fetchWithTimeOut(
-        "http://localhost:5076/api/get-local-ip",
-        5000,
-      );
-      if (!response.ok) {
-        throw new Error(`Error de red: ${response.statusText}`);
-      }
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      return null;
-    }
+  qzConectado: false,
+  setQzConectado: (conectado) => {
+    set({ qzConectado: Boolean(conectado) });
+  },
+  verificarEstadoQZ: async () => {
+    const resultado = await verificarConexionQZ();
+    set({ qzConectado: Boolean(resultado?.conectado) });
+    return resultado;
   },
   mostrarListaImpresoras: async () => {
-    const response = await fetch("http://localhost:5076/api/List");
-    if (!response.ok) {
-      return;
-    }
-    const data = await response.json();
-    return data;
+    const lista = await listarImpresorasQZ();
+    return lista;
   },
   editarImpresoras: async (p) => {
-    await EditarImpresoras(p);
+    const actualizada = await EditarImpresoras(p);
+    if (actualizada) {
+      set({
+        dataImpresorasXCaja: actualizada,
+        statePrintDirecto: Boolean(actualizada.state),
+        selectImpresora:
+          actualizada.name && actualizada.name !== "-"
+            ? { id: actualizada.name, name: actualizada.name }
+            : IMPRESORA_POR_DEFECTO,
+      });
+    }
+    return actualizada;
   },
   mostrarImpresorasXCaja: async (p) => {
     const response = await MostrarImpresorasXCaja(p);
-    set(() => ({
+    const nombreValido =
+      response?.name && response.name !== "-" ? response.name : null;
+    set({
       dataImpresorasXCaja: response,
-      statePrintDirecto: response?.state,
-      selectImpresora:
-        response?.name === "-"
-          ? {
-              name: "Seleccione una impresora",
-            }
-          : response,
-    }));
+      statePrintDirecto: Boolean(response?.state),
+      selectImpresora: nombreValido
+        ? { id: nombreValido, name: nombreValido }
+        : IMPRESORA_POR_DEFECTO,
+    });
     return response;
   },
 }));

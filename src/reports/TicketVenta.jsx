@@ -473,7 +473,7 @@ const TicketVenta = async (output, data) => {
 
     {
       table: {
-        widths: [18, "*", 38, 42],
+        widths: [24, "*", 38, 42],
         headerRows: 1,
         dontBreakRows: true,
         body: productTableBody,
@@ -695,7 +695,7 @@ const TicketVenta = async (output, data) => {
       color: NEGRO,
     },
     qrCaption: {
-      fontSize: 6,
+      fontSize: 6.8,
       bold: true,
       color: NEGRO,
       alignment: "center",

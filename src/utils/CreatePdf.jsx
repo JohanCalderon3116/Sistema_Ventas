@@ -1,6 +1,22 @@
 import pdfMake from "pdfmake/build/pdfmake";
-import "pdfmake/build/vfs_fonts";
 import printJS from "print-js";
+import {
+  TICKET_FONTS_DEF,
+  TICKET_FONTS_VFS,
+  TICKET_FONT_NAME,
+} from "./ticketFonts";
+
+if (typeof pdfMake.addVirtualFileSystem === "function") {
+  pdfMake.addVirtualFileSystem(TICKET_FONTS_VFS);
+} else {
+  pdfMake.vfs = { ...(pdfMake.vfs || {}), ...TICKET_FONTS_VFS };
+}
+
+if (typeof pdfMake.addFonts === "function") {
+  pdfMake.addFonts(TICKET_FONTS_DEF);
+} else {
+  pdfMake.fonts = { ...(pdfMake.fonts || {}), ...TICKET_FONTS_DEF };
+}
 
 const ALTO_MAXIMO_HOJA_TERMICA = 595.28;
 
@@ -49,12 +65,16 @@ const createPdf = async (props, output = "print") => {
       } = props;
 
       let pageSizeFinal = pageSize;
+      const defaultStyleFinal = {
+        ...defaultStyle,
+        font: defaultStyle?.font || TICKET_FONT_NAME,
+      };
 
       const docDefinitionBase = {
         pageSize: pageSizeFinal,
         pageMargins,
         pageOrientation,
-        defaultStyle,
+        defaultStyle: defaultStyleFinal,
         info,
         styles,
         content,

@@ -1640,6 +1640,7 @@ serve(async (req) => {
                 estado: "activa",
                 pagado_hasta: cobertura.pagadoHasta,
                 proximo_corte_fecha: cobertura.proximoCorte,
+                prorroga_hasta: null,
                 updated_at: new Date().toISOString(),
               },
               { onConflict: "id_empresa" },
@@ -2413,6 +2414,7 @@ serve(async (req) => {
                 telefono: e.telefono_celular,
                 plan: s?.plan_actual || "mensual",
                 pagadoHasta: s?.pagado_hasta || null,
+                prorrogaHasta: s?.prorroga_hasta || null,
                 facturaActual: f
                   ? {
                       numero: f.numero_factura,
@@ -3313,7 +3315,7 @@ serve(async (req) => {
               "Período mensual";
             const tipoEventoMsg =
               tipoEnvio === "alerta_suspension"
-                ? "alerta_suspension_dia_2"
+                ? "corte_servicio_dia_2"
                 : tipoEnvio === "recordatorio"
                   ? "recordatorio_dia_25"
                   : "emitir_y_enviar_dia_20";
@@ -3969,6 +3971,159 @@ serve(async (req) => {
           return {
             ok: true,
             actualizado: patch,
+          };
+        },
+
+        async gestionarProrrogaSuscripcionAdmin(args: any = {}) {
+          if (!isEngineer) {
+            return {
+              ok: false,
+              error: "SOLO_ADMIN_JOHAN",
+              mensaje: "Acción exclusiva para Johan Calderón.",
+            };
+          }
+
+          const nombreEmpresa = String(args?.nombre_empresa || "").trim();
+          const accionRaw = String(args?.accion || "otorgar")
+            .trim()
+            .toLowerCase();
+          const accion = accionRaw === "quitar" ? "quitar" : "otorgar";
+
+          if (!nombreEmpresa) {
+            return {
+              ok: false,
+              error: "FALTA_EMPRESA",
+              mensaje: "Indica el nombre o ID de la empresa para gestionar el plazo.",
+            };
+          }
+
+          const { empresaObj } = await findEmpresaAndFacturaByQuery(
+            supabase,
+            nombreEmpresa,
+          );
+          if (!empresaObj) {
+            return {
+              ok: false,
+              error: "EMPRESA_NO_ENCONTRADA",
+              mensaje: `No encontré ninguna empresa que coincida con "${nombreEmpresa}".`,
+            };
+          }
+
+          const hoyCo = obtenerFechaColombia(new Date());
+          const pad2 = (n: number) => String(n).padStart(2, "0");
+
+          if (accion === "quitar") {
+            if (!dryRunNoDb) {
+              await supabase
+                .from("empresa_suscripciones")
+                .update({
+                  prorroga_hasta: null,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id_empresa", empresaObj.id);
+            }
+            return {
+              ok: true,
+              accion: "quitar",
+              idEmpresa: empresaObj.id,
+              empresa: empresaObj.nombre,
+              prorrogaHasta: null,
+              resumenTexto: `✅ Listo Johan, le quité la prórroga a *${empresaObj.nombre}*. Si tiene factura vencida (día 2 o posterior), su POS volverá a bloquearse automáticamente en vivo 🔒`,
+            };
+          }
+
+          let fechaDestino = "";
+          const rawFecha = String(args?.fecha_hasta || "").trim();
+          const diasPlazo = Number(args?.dias_plazo || 0);
+
+          if (/^\d{4}-\d{2}-\d{2}$/.test(rawFecha)) {
+            fechaDestino = rawFecha;
+          } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(rawFecha)) {
+            const [dd, mm, yyyy] = rawFecha.split("/");
+            fechaDestino = `${yyyy}-${pad2(Number(mm))}-${pad2(Number(dd))}`;
+          } else if (rawFecha) {
+            const mesesMap: Record<string, number> = {
+              enero: 1,
+              febrero: 2,
+              marzo: 3,
+              abril: 4,
+              mayo: 5,
+              junio: 6,
+              julio: 7,
+              agosto: 8,
+              septiembre: 9,
+              setiembre: 9,
+              octubre: 10,
+              noviembre: 11,
+              diciembre: 12,
+            };
+            const normF = normalizeSearchText(rawFecha);
+            const m = normF.match(
+              /^(\d{1,2})\s+de\s+([a-z]+)(?:\s+(?:de\s+)?(20\d{2}))?$/,
+            );
+            if (m && mesesMap[m[2]]) {
+              const dia = Number(m[1]);
+              const mes = mesesMap[m[2]];
+              let anio = m[3] ? Number(m[3]) : hoyCo.year;
+              let candidato = `${anio}-${pad2(mes)}-${pad2(dia)}`;
+              if (!m[3] && candidato < hoyCo.fechaStr) {
+                anio += 1;
+                candidato = `${anio}-${pad2(mes)}-${pad2(dia)}`;
+              }
+              fechaDestino = candidato;
+            }
+          }
+
+          if (!fechaDestino && diasPlazo > 0) {
+            const baseDate = new Date(`${hoyCo.fechaStr}T12:00:00-05:00`);
+            baseDate.setUTCDate(baseDate.getUTCDate() + Math.round(diasPlazo));
+            const targetCo = obtenerFechaColombia(baseDate);
+            fechaDestino = targetCo.fechaStr;
+          }
+
+          if (!fechaDestino || fechaDestino < hoyCo.fechaStr) {
+            return {
+              ok: false,
+              error: "FECHA_PRORROGA_INVALIDA",
+              mensaje:
+                "Indica una fecha válida igual o posterior a hoy (o cuántos días de plazo quieres dar).",
+            };
+          }
+
+          if (!dryRunNoDb) {
+            const { data: existingSusc } = await supabase
+              .from("empresa_suscripciones")
+              .select("id")
+              .eq("id_empresa", empresaObj.id)
+              .maybeSingle();
+
+            if (existingSusc?.id) {
+              await supabase
+                .from("empresa_suscripciones")
+                .update({
+                  prorroga_hasta: fechaDestino,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id_empresa", empresaObj.id);
+            } else {
+              await supabase.from("empresa_suscripciones").insert({
+                id_empresa: empresaObj.id,
+                plan_actual: "mensual",
+                estado: "pendiente_pago",
+                prorroga_hasta: fechaDestino,
+                updated_at: new Date().toISOString(),
+              });
+            }
+          }
+
+          return {
+            ok: true,
+            accion: "otorgar",
+            idEmpresa: empresaObj.id,
+            empresa: empresaObj.nombre,
+            prorrogaHasta: fechaDestino,
+            desbloqueoInmediato: true,
+            resumenTexto: `✅ Listo Johan, le asigné prórroga a *${empresaObj.nombre}* hasta el *${formatDateOnly(fechaDestino)}*. Su POS se desbloquea automáticamente en vivo sin marcar la factura como pagada, y si al vencer esa fecha sigue pendiente volverá a bloquearse ⚡`,
           };
         },
 

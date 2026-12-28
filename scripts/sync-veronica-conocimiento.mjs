@@ -926,7 +926,12 @@ const isMain =
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isMain) {
+  const silentOk = process.argv.includes("--silent-ok");
   runCli().catch((err) => {
+    if (silentOk) {
+      console.warn("Aviso sync-veronica-conocimiento:", err.message);
+      process.exit(0);
+    }
     console.error("Error en sync-veronica-conocimiento:", err.message);
     process.exit(1);
   });
