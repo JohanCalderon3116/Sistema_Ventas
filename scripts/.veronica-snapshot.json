@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-29T02:56:07.814Z",
+  "generated_at": "2026-12-29T04:56:02.685Z",
   "roots": {
     "pos": "C:\\Users\\JOHAN CALDERON\\Documents\\Sistema_Ventas",
     "softbook": "C:\\Users\\JOHAN CALDERON\\Documents\\SoftBook"
@@ -9,8 +9,8 @@
     "SoftCreate POS:src/App.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/App.jsx",
-      "sha256": "a15f186c8cca6bbc8cd1acecbd9ff8670c85edf853814fc29290d565725e6eeb",
-      "size": 1333
+      "sha256": "69d171429a7c20dc041a381bebaddbee253bb6d0fe5e34468fbfeb6f84ef0d62",
+      "size": 1999
     },
     "SoftCreate POS:src/christmas/characters/ChristmasShowcase.jsx": {
       "sistema": "SoftCreate POS",
@@ -105,8 +105,8 @@
     "SoftCreate POS:src/christmas/components/ChristmasGlobalLayer.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/christmas/components/ChristmasGlobalLayer.jsx",
-      "sha256": "99c5f126105eee67449dfc9bf806596bd5b41bc60178cc25dd4dc0ca9ae86d4a",
-      "size": 993
+      "sha256": "b88ca647fc2ce78a284cbf06e527dbd95da41b82655336974f75ed942a40257c",
+      "size": 1579
     },
     "SoftCreate POS:src/christmas/components/ChristmasLoginBadge.jsx": {
       "sistema": "SoftCreate POS",
@@ -117,8 +117,8 @@
     "SoftCreate POS:src/christmas/components/ChristmasLogo.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/christmas/components/ChristmasLogo.jsx",
-      "sha256": "596ccc7470f53a5de7d22251cfb20ca64ddf0d9932888c34e28b6a9b60f38849",
-      "size": 1175
+      "sha256": "6e4a13e5df3190e9b59ba43b81d60d6a5758cade8f0de7f0d5132fa2b6c704f3",
+      "size": 1653
     },
     "SoftCreate POS:src/christmas/components/ChristmasSnow.jsx": {
       "sistema": "SoftCreate POS",
@@ -303,8 +303,8 @@
     "SoftCreate POS:src/components/atomos/AbrirCajaImpresora.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/atomos/AbrirCajaImpresora.jsx",
-      "sha256": "61e10b90b5e4460ac1f6a7101e6095b6210b844e985aa3034a9d1c508c362d4a",
-      "size": 1644
+      "sha256": "9ef57add0aad23b517f40db5282fe176445edb4336a956ee723c6804ecf0fc5e",
+      "size": 1677
     },
     "SoftCreate POS:src/components/atomos/ContainerSelector.jsx": {
       "sistema": "SoftCreate POS",
@@ -357,8 +357,8 @@
     "SoftCreate POS:src/components/moleculas/HistorialCreditoModal.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/moleculas/HistorialCreditoModal.jsx",
-      "sha256": "7f39ae1fb84818b8f653665965c6ed41ad08140d1a9006d4cb875ffed953251e",
-      "size": 7124
+      "sha256": "342d641517841a524f46a8ab63ec330dc5a18b76f9d81308c0b4831581b02849",
+      "size": 7386
     },
     "SoftCreate POS:src/components/moleculas/ImageContent.jsx": {
       "sistema": "SoftCreate POS",
@@ -393,26 +393,26 @@
     "SoftCreate POS:src/components/moleculas/TicketModal.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/moleculas/TicketModal.jsx",
-      "sha256": "7964d5f07e794a7962c009771b1e41a77c1370f199e3b49429187744a3eea85f",
-      "size": 13806
+      "sha256": "92cad1608d32a011ac83644748d0f0a82c6f1de0db575d14e52b6e5b008b2609",
+      "size": 14581
     },
     "SoftCreate POS:src/components/moleculas/TicketModalCredito.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/moleculas/TicketModalCredito.jsx",
-      "sha256": "b833429a0f5fe77ea8c15372e2c57cb210187b233c7093212bee20982b0b50bd",
-      "size": 12377
+      "sha256": "49b9b0521d0c8994bbf398ae49e66e0f1f6a6c50f6d4f3f1cbbb40ae97f48bdb",
+      "size": 13105
     },
     "SoftCreate POS:src/components/moleculas/TicketMovimientoModal.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/moleculas/TicketMovimientoModal.jsx",
-      "sha256": "736532403677fdb3ea488da1b9a31328fc24a744e383256d19e64875aa98ad90",
-      "size": 11011
+      "sha256": "7652cbc89746d184724aa0183a02db2a2e7fd5ee63eabd9a7aa33d5c9b94a7f7",
+      "size": 11838
     },
     "SoftCreate POS:src/components/moleculas/Toogle.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/moleculas/Toogle.jsx",
-      "sha256": "f966c24625724dfdfeabd2dcfc9846efd78f8de5763a91ea96ac8223a0519cc1",
-      "size": 1484
+      "sha256": "b7d121ef456f367c36869f72c804a03a7129314b5f00803aa994e67248252237",
+      "size": 1714
     },
     "SoftCreate POS:src/components/moleculas/VolverBtn.jsx": {
       "sistema": "SoftCreate POS",
@@ -531,8 +531,8 @@
     "SoftCreate POS:src/components/organismos/Footer.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/Footer.jsx",
-      "sha256": "f5adfddd515df8d5f5e8f5c9f2ae030916c15639d2001911985a1d2b776f8aa3",
-      "size": 1762
+      "sha256": "09af8d8a0a2e9a8c94196b969f2ac5ad83b2f2aba534554a992df483b104c293",
+      "size": 2374
     },
     "SoftCreate POS:src/components/organismos/formularios/InputText.jsx": {
       "sistema": "SoftCreate POS",
@@ -573,14 +573,14 @@
     "SoftCreate POS:src/components/organismos/formularios/RegistrarCreditos.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/formularios/RegistrarCreditos.jsx",
-      "sha256": "1c34fbe1acd82126d31530ea9013e85dc97058c1a79e57bc104dfc6a5481253a",
-      "size": 7381
+      "sha256": "9b0d8a4d681151b1017d47a5d1ca17831d10fd78fe6c5e822faf130a2f1524c1",
+      "size": 7586
     },
     "SoftCreate POS:src/components/organismos/formularios/RegistrarInventario.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/formularios/RegistrarInventario.jsx",
-      "sha256": "4de5ffc2eb5cb96e01ae9ceae984eb705ea243dea54624c1fa94542d0f68255d",
-      "size": 9846
+      "sha256": "823beb78c15cdc1e1eed3a425d0f03d90b2bd8684761cfff26ddf72dd3957faf",
+      "size": 10071
     },
     "SoftCreate POS:src/components/organismos/formularios/RegistrarMetodosPago.jsx": {
       "sistema": "SoftCreate POS",
@@ -591,8 +591,8 @@
     "SoftCreate POS:src/components/organismos/formularios/RegistrarmovimientocreditoVenta.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/formularios/RegistrarmovimientocreditoVenta.jsx",
-      "sha256": "3e0f807aecf84ba5731586bbbf675b77c01da13d1032c810eb6f43513750f679",
-      "size": 7496
+      "sha256": "921d5d0e6f5f7b781261d90b872bc54407ff44bd8a4391844d7f56c0ca27a1de",
+      "size": 7689
     },
     "SoftCreate POS:src/components/organismos/formularios/RegistrarProductos.jsx": {
       "sistema": "SoftCreate POS",
@@ -645,8 +645,8 @@
     "SoftCreate POS:src/components/organismos/LoginDesing/CardModos.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/LoginDesing/CardModos.jsx",
-      "sha256": "657f9082889c9b52ea27011246e77a984c4bfcb0974f8296cc61da22e4a4bfaa",
-      "size": 4277
+      "sha256": "f171c1a55283ba2d970d318ae7283d33c2937c59eaeea10c04a4d1ace3537d90",
+      "size": 4934
     },
     "SoftCreate POS:src/components/organismos/LoginDesing/EscenaHalloween.jsx": {
       "sistema": "SoftCreate POS",
@@ -657,8 +657,8 @@
     "SoftCreate POS:src/components/organismos/NotificacionesSistema.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/NotificacionesSistema.jsx",
-      "sha256": "f024f538c8352078c4766ef796f2b581b04b41cec14ff08c8e086ff7433cda34",
-      "size": 8510
+      "sha256": "6c8a42ac976d08f12c0db0dee5ec26749ed4b75bd65025ae54deb74d67f27404",
+      "size": 8552
     },
     "SoftCreate POS:src/components/organismos/PantallaBloqueoSuscripcion.jsx": {
       "sistema": "SoftCreate POS",
@@ -765,8 +765,8 @@
     "SoftCreate POS:src/components/organismos/POSDesing/PantallaMuestraValoresVenta.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/POSDesing/PantallaMuestraValoresVenta.jsx",
-      "sha256": "6aca0e8221ad25afbd852467bdf5a052e519c46f26ecb3a05c9fe6546ba2279f",
-      "size": 7379
+      "sha256": "9787197e06723fe0349c9c8ebee6b6c0afc01f0d86a5acacd70832ce8d82aed0",
+      "size": 7664
     },
     "SoftCreate POS:src/components/organismos/POSDesing/ProductVisualBadge.jsx": {
       "sistema": "SoftCreate POS",
@@ -777,8 +777,8 @@
     "SoftCreate POS:src/components/organismos/POSDesing/SelectAlmacen.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/POSDesing/SelectAlmacen.jsx",
-      "sha256": "e96ced83b9bb552d43025b5a6479a9f446b65b9520286a3b0e1e3cba2e6a42cd",
-      "size": 9668
+      "sha256": "20b3691916804e6ab7c7b664a4f3011c1f7857830e50e8c8ef5ad97a9510bc0f",
+      "size": 10018
     },
     "SoftCreate POS:src/components/organismos/POSDesing/TotalPos.jsx": {
       "sistema": "SoftCreate POS",
@@ -801,14 +801,14 @@
     "SoftCreate POS:src/components/organismos/sidebar/sidebar/MenuMovil.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/sidebar/sidebar/MenuMovil.jsx",
-      "sha256": "9778fda759ce72e3e9f44916fafa131dc5516e92b06c5d46676cd08546b085a4",
-      "size": 8784
+      "sha256": "1ae97aa39c436e3c1409c3062f401265c75fe0771f8838a090ab9ade28d5b8c2",
+      "size": 9238
     },
     "SoftCreate POS:src/components/organismos/sidebar/sidebar/Sidebar.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/sidebar/sidebar/Sidebar.jsx",
-      "sha256": "808963b959feb074cce053c86a15bfb04440ddb9a7c740d050abb7769762c909",
-      "size": 9966
+      "sha256": "892ac4a60bc6cfbe928245f85c2319624fc1c94ae5f915dff9a3ccaacbfd1d36",
+      "size": 10968
     },
     "SoftCreate POS:src/components/organismos/SucursalesDesign/ListSucursales.jsx": {
       "sistema": "SoftCreate POS",
@@ -915,8 +915,8 @@
     "SoftCreate POS:src/components/organismos/ToggleTema.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/ToggleTema.jsx",
-      "sha256": "cad25a190328f0f5348adf7fa75a9c3886a62c644d722250f5660297f647a3d7",
-      "size": 1923
+      "sha256": "487ebc6297557f5cc716a3d085d9dfd3c27d3b7313780d03833e93d9e84bd648",
+      "size": 1922
     },
     "SoftCreate POS:src/components/organismos/UsuariosDesing/PermisosUser.jsx": {
       "sistema": "SoftCreate POS",
@@ -993,8 +993,8 @@
     "SoftCreate POS:src/components/templates/LoginTemplate.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/templates/LoginTemplate.jsx",
-      "sha256": "cf61b9a24721ebbdb0aeba350bafc6639c5777ed80a090fb99c3028a8655bb84",
-      "size": 14066
+      "sha256": "0b04acd698e7572248c2f63a88dd90581640adf24f28c3bee9ac98ec16ae3075",
+      "size": 16560
     },
     "SoftCreate POS:src/components/templates/MetodosPagoTemplate.jsx": {
       "sistema": "SoftCreate POS",
@@ -1095,8 +1095,8 @@
     "SoftCreate POS:src/context/AuthContext.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/context/AuthContext.jsx",
-      "sha256": "adf8fde00f992a0f591dcbdf4f322c95f63a82a6847b966b955a485360ac19d7",
-      "size": 2011
+      "sha256": "f720aaf13ebc8f20b827500556bcafbb12ef9c6b1e67fe2358dd557fd7b624f3",
+      "size": 2067
     },
     "SoftCreate POS:src/hooks/AuthGate.jsx": {
       "sistema": "SoftCreate POS",
@@ -1113,14 +1113,14 @@
     "SoftCreate POS:src/hooks/Layout.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/hooks/Layout.jsx",
-      "sha256": "93626775292f8b7e67aa5ef854e2a7a152d42bfdd0948f5066772feb7459f6bf",
-      "size": 5808
+      "sha256": "1f2e06ae13fc88e250c9223a4d4d0c3c91e5ae14b1a2bf7cbcf8516736f88b12",
+      "size": 6159
     },
     "SoftCreate POS:src/hooks/LimpiezaVentas.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/hooks/LimpiezaVentas.jsx",
-      "sha256": "eb1822d0c6b03ccd154b94bd9e9927297192568e5fa9b9be4158e616de4adde0",
-      "size": 533
+      "sha256": "ff3e432d0ebf2f2788cf76053e34073e5823493929aeaadc0cd2773a86b22f03",
+      "size": 628
     },
     "SoftCreate POS:src/hooks/ProtectedRoute.jsx": {
       "sistema": "SoftCreate POS",
@@ -1191,14 +1191,14 @@
     "SoftCreate POS:src/index.js": {
       "sistema": "SoftCreate POS",
       "relPath": "src/index.js",
-      "sha256": "fd97bc0c280832988a93f0fff6c54facefef546208d3564d2c274c56f4d7d099",
-      "size": 16168
+      "sha256": "cfc29ca33e100dc8ae2f0741076d4996f3c292b155a635325bbc3b096d00a57c",
+      "size": 6275
     },
     "SoftCreate POS:src/main.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/main.jsx",
-      "sha256": "207495129c314f4d6ef6cdd56bb18b63093d31422b620d73106db452c3828298",
-      "size": 531
+      "sha256": "59e024af2f7ce75fa8d9d1ecde534757ff61a5d6104e200ad1092cd467f9fe42",
+      "size": 498
     },
     "SoftCreate POS:src/pages/AbrirCajaSerealizacion.jsx": {
       "sistema": "SoftCreate POS",
@@ -1275,8 +1275,8 @@
     "SoftCreate POS:src/pages/Login.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/pages/Login.jsx",
-      "sha256": "7ea27e83e20952abdbac436d79dda6b2cef4c4d1a3422b03201c6a7a592f11b2",
-      "size": 379
+      "sha256": "f8b2bb5529ce94aaa149350c13fbaf9e21e1dc9adf6b2d3a0b148ff1a99c2cb4",
+      "size": 408
     },
     "SoftCreate POS:src/pages/MetodosPago.jsx": {
       "sistema": "SoftCreate POS",
@@ -1377,8 +1377,8 @@
     "SoftCreate POS:src/routers/routes.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/routers/routes.jsx",
-      "sha256": "10b3f2fca8997a7feaffdee52ee0f37242fbc283deda5507d3f57c2272146edd",
-      "size": 7576
+      "sha256": "288fbb03ae785639f48319101bc81062929ef7949d39c23f8476f7c06109b6fb",
+      "size": 10747
     },
     "SoftCreate POS:src/store/AlmacenesStore.jsx": {
       "sistema": "SoftCreate POS",
@@ -1959,8 +1959,8 @@
     "SoftCreate POS:src/utils/CreatePdf.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/utils/CreatePdf.jsx",
-      "sha256": "7f1818101833a17513899f7af278752b1db0921b05da2be3d4902244a0a95121",
-      "size": 3551
+      "sha256": "9dac17da74c4feb3b6201f20e892894c8d39c421065f4a3b197b0e334f2c9e75",
+      "size": 4937
     },
     "SoftCreate POS:src/utils/dataEstatica.jsx": {
       "sistema": "SoftCreate POS",
@@ -1995,14 +1995,14 @@
     "SoftCreate POS:src/utils/qzPrinter.js": {
       "sistema": "SoftCreate POS",
       "relPath": "src/utils/qzPrinter.js",
-      "sha256": "3ab5162fa9eb80264e8e0d6159e34938f3490c9fa68a19ba4a7932a96bd74f5f",
-      "size": 4077
+      "sha256": "857f6f529e56cfa276783ef1d2466a9322d3b42cad2df35ef22cf332eb7ff838",
+      "size": 4568
     },
     "SoftCreate POS:src/utils/qzSecurity.js": {
       "sistema": "SoftCreate POS",
       "relPath": "src/utils/qzSecurity.js",
-      "sha256": "3ddde75f6f082f5f2c75115ff3c197152da480e2953cda7b6fca00d91cca1328",
-      "size": 3719
+      "sha256": "0d10abd4b8cdefc1766806c13d708bb3b311b54730e0845e8ba3d08cb85e3a8d",
+      "size": 3961
     },
     "SoftCreate POS:src/utils/RobotoFonts.js": {
       "sistema": "SoftCreate POS",

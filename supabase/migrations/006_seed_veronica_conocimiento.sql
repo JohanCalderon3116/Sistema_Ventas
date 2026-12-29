@@ -373,18 +373,18 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate POS$sys$,
   $mod$POS - Apertura de Caja$mod$,
   $rt$/pos$rt$,
-  $tit$Cómo Abrir la Caja Registradora (Cajón Monedero)$tit$,
-  $res$Guía práctica para conectar con QZ Tray, enviar los pulsos eléctricos correctos y abrir el cajón monedero automáticamente desde el sistema de manera robusta.$res$,
-  ARRAY[$kw$caja$kw$, $kw$cajón$kw$, $kw$monedero$kw$, $kw$abrir$kw$, $kw$qz tray$kw$, $kw$impresora térmica$kw$]::text[],
-  $pre$Tener instalado y conectado QZ Tray en el equipo local y una impresora térmica compatible vinculada al puerto de apertura.$pre$,
-  $diag$¿El cajón está conectado físicamente a la impresora térmica? ¿QZ Tray se encuentra activo en la barra de tareas?$diag$,
-  $pas$1. Dirígete al módulo POS o haz clic en el botón de abrir caja.
-2. El sistema consultará las impresoras disponibles a través de QZ Tray.
-3. Se filtrarán automáticamente las impresoras térmicas compatibles descartando software PDF o faxes.
-4. Se enviará el comando hexadecimal de apertura (pulsos) a la impresora detectada o guardada en caché para abrir el cajón con éxito.$pas$,
+  $tit$Cómo Abrir la Caja y Configurar la Impresora de Recibos$tit$,
+  $res$Guía para realizar la apertura de turno, conteo inicial y envío de pulsos al cajón monedero mediante QZ Tray.$res$,
+  ARRAY[$kw$caja$kw$, $kw$apertura$kw$, $kw$qz tray$kw$, $kw$impresora$kw$, $kw$cajón monedero$kw$]::text[],
+  $pre$Tener instalado y conectado QZ Tray en el equipo junto con una impresora térmica de recibos compatible.$pre$,
+  $diag$¿El cajón monedero no abre al realizar una venta o al forzar la apertura? ¿QZ Tray muestra error de conexión?$diag$,
+  $pas$1. Asegúrate de que el servicio QZ Tray esté ejecutándose en tu barra de tareas.
+2. Al realizar una operación que requiera pulso o al usar el botón dedicado, el sistema buscará automáticamente impresoras térmicas disponibles.
+3. Si hay una impresora previamente guardada en caché, se intentará conectar a ella de inmediato para optimizar el tiempo.
+4. Se enviará el comando hexadecimal de apertura de cajón (1B700019FA...).$pas$,
   $jb$[]$jb$::jsonb,
-  $tr$Si el cajón no abre, verifica que QZ Tray esté encendido y que la impresora térmica sea la predeterminada o esté seleccionada correctamente.$tr$,
-  $faq$¿Puedo abrir el cajón sin imprimir un recibo? Sí, la función de apertura envía únicamente el pulso eléctrico sin alterar la venta.$faq$,
+  $tr$Si QZ Tray no está abierto o no detecta la impresora térmica por un nombre genérico no reconocido, la apertura fallará. Asegúrate de que la impresora esté establecida como predeterminada o tenga la palabra 'pos' o 'thermal' en su nombre.$tr$,
+  $faq$¿Qué hago si el cajón no abre? Verifica que QZ Tray esté verde y que la impresora térmica responda imprimiendo una página de prueba.$faq$,
   NULL,
   NULL,
   8,
