@@ -1,6 +1,13 @@
+import { Suspense, lazy } from "react";
 import styled from "styled-components";
 import { Icon } from "@iconify/react";
-import { ProfileRoleMiniVignette } from "../../../christmas";
+import { useChristmas } from "../../../christmas/context/ChristmasContext";
+
+const ProfileRoleMiniVignette = lazy(() =>
+  import("../../../christmas/scenes/ProfileRoleScene").then((m) => ({
+    default: m.ProfileRoleMiniVignette,
+  })),
+);
 
 export function CardModos({
   title,
@@ -10,31 +17,43 @@ export function CardModos({
   funcion,
   christmasRole,
 }) {
+  const { isChristmasActive } = useChristmas();
   const isIconName =
     typeof img === "string" && !img.startsWith("http") && !img.startsWith("/");
 
   return (
-    <Container $bgcolor={bgcolor} onClick={funcion}>
-      <section className="card-container">
-        <article className="content-wrapper">
-          <section className="badge-container">
+    <Container $bgcolor={bgcolor}>
+      <button type="button" className="card-container" onClick={funcion}>
+        <span className="content-wrapper">
+          <span className="badge-container">
             <span className="badge-button">{title}</span>
-          </section>
-          <section className="title-section">
+          </span>
+          <span className="title-section">
             <span className="subtitle">{subtitle}</span>
-          </section>
-        </article>
-        <article className="image-container">
-          <ProfileRoleMiniVignette role={christmasRole} />
-          {isIconName ? (
-            <div className="icon-box">
-              <Icon icon={img} className="role-icon" />
-            </div>
-          ) : (
-            <img className="character-image" src={img} alt={title} />
+          </span>
+        </span>
+        <span className="image-container">
+          {isChristmasActive && christmasRole && (
+            <Suspense fallback={null}>
+              <ProfileRoleMiniVignette role={christmasRole} />
+            </Suspense>
           )}
-        </article>
-      </section>
+          {isIconName ? (
+            <span className="icon-box" aria-hidden="true">
+              <Icon icon={img} className="role-icon" aria-hidden="true" />
+            </span>
+          ) : (
+            <img
+              className="character-image"
+              src={img}
+              alt={title}
+              width={40}
+              height={40}
+              decoding="async"
+            />
+          )}
+        </span>
+      </button>
     </Container>
   );
 }
@@ -47,10 +66,13 @@ const isDarkTheme = (theme) =>
   theme?.bgtotal === "#09090B" ||
   theme?.bgtotal === "#101010";
 
-const Container = styled.section`
+const Container = styled.div`
   width: 100%;
 
   .card-container {
+    width: 100%;
+    font: inherit;
+    text-align: left;
     cursor: pointer;
     position: relative;
     background: ${({ theme }) => (isDarkTheme(theme) ? "#0D0D0D" : "#F7F7F8")};
@@ -71,8 +93,10 @@ const Container = styled.section`
         : "0 1px 2px rgba(17, 17, 17, 0.04)"};
     transition: all 0.2s ease-out;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       transform: translateY(-2px);
+      outline: none;
       border-color: ${({ theme }) =>
         isDarkTheme(theme)
           ? "rgba(255, 255, 255, 0.24)"
@@ -120,7 +144,7 @@ const Container = styled.section`
 
   .subtitle {
     font-size: 0.82rem;
-    color: ${({ theme }) => (isDarkTheme(theme) ? "#A1A1AA" : "#52525B")};
+    color: ${({ theme }) => (isDarkTheme(theme) ? "#B4B4BE" : "#3F3F46")};
     font-weight: 400;
     line-height: 1.35;
   }

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../supabase/supabase.config";
-import { MostrarUsuarios, useEmpresaStore } from "../index";
+import { MostrarUsuarios } from "../supabase/crudUsuarios";
+import { useEmpresaStore } from "../store/EmpresaStore";
 import { limpiarEstadoSesion } from "../store/AuthStore";
 
 const AuthContext = createContext();

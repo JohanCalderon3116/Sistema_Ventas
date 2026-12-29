@@ -1,12 +1,13 @@
+import React from "react";
 import styled, { keyframes, useTheme } from "styled-components";
-import { LinksArray, SecondarylinksArray, ToggleTema } from "../../../../index";
-import { v } from "../../../../styles/variables";
 import { NavLink } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
-import React from "react";
+import { LinksArray, SecondarylinksArray } from "../../../../utils/dataEstatica";
+import { ToggleTema } from "../../ToggleTema";
 import { useCerrarSesion } from "../../../../hooks/useCerrarSesion";
-import { ChristmasLogo, SidebarChristmasTop } from "../../../../christmas";
+import { ChristmasLogo } from "../../../../christmas/components/ChristmasLogo";
+import { SidebarChristmasTop } from "../../../../christmas/scenes/pages/SidebarChristmasAccent";
 
 const isDarkTheme = (theme) =>
   theme?.text === "#FFFFFF" ||
@@ -59,11 +60,15 @@ export const MenuMovil = ({ setState }) => {
             </LogoWrapper>
             <LogoTitle>SoftCreate POS</LogoTitle>
           </LogoContent>
-          <CloseButton onClick={cerrarMenu} aria-label="Cerrar menú">
-            <Icon icon="lucide:x" />
+          <CloseButton
+            type="button"
+            onClick={cerrarMenu}
+            aria-label="Cerrar menú"
+          >
+            <Icon icon="lucide:x" aria-hidden="true" />
           </CloseButton>
         </DrawerHeader>
-        <LinksWrapper>
+        <LinksWrapper aria-label="Menú móvil">
           {LinksArray.map(({ icon, label, to }) => (
             <MobileLinkContainer key={label}>
               <StyledNavLink
@@ -74,7 +79,11 @@ export const MenuMovil = ({ setState }) => {
                 }
               >
                 <MobileLinkContent>
-                  <MobileIcon className="Linkicon" icon={icon} />
+                  <MobileIcon
+                    className="Linkicon"
+                    icon={icon}
+                    aria-hidden="true"
+                  />
                   <span>{label}</span>
                 </MobileLinkContent>
               </StyledNavLink>
@@ -95,6 +104,7 @@ export const MenuMovil = ({ setState }) => {
                     className="Linkicon"
                     icon={icon}
                     $customcolor={color}
+                    aria-hidden="true"
                   />
                   <span>{label}</span>
                 </MobileLinkContent>
@@ -102,9 +112,13 @@ export const MenuMovil = ({ setState }) => {
             </MobileLinkContainer>
           ))}
           <MobileLinkContainer>
-            <LogoutButton onClick={cerrarSesionConfirmacion}>
+            <LogoutButton
+              type="button"
+              onClick={cerrarSesionConfirmacion}
+              aria-label="Cerrar sesión"
+            >
               <MobileLinkContent>
-                <MobileIcon icon="lucide:log-out" />
+                <MobileIcon icon="lucide:log-out" aria-hidden="true" />
                 <span>Cerrar sesión</span>
               </MobileLinkContent>
             </LogoutButton>
@@ -219,7 +233,7 @@ const CloseButton = styled.button`
   transition: all 0.2s ease-out;
 `;
 
-const LinksWrapper = styled.div`
+const LinksWrapper = styled.nav`
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -257,7 +271,7 @@ const StyledNavLink = styled(NavLink)`
   }
 `;
 
-const MobileLinkContent = styled.section`
+const MobileLinkContent = styled.span`
   display: flex;
   align-items: center;
   gap: 14px;

@@ -1,16 +1,14 @@
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
-import {
-  MenuMovil,
-  Sidebar,
-  Spinner1,
-  Toogle,
-  useMostrarEmpresaQueryStack,
-  useMostrarSucursalesAsignadsQueryStack,
-  useMostrarUsuariosQueryStack,
-} from "../index";
-import { useEffect, useState } from "react";
+import { MenuMovil } from "../components/organismos/sidebar/sidebar/MenuMovil";
+import { Sidebar } from "../components/organismos/sidebar/sidebar/Sidebar";
+import { Spinner1 } from "../components/moleculas/Spinner1";
+import { Toogle } from "../components/moleculas/Toogle";
+import { useMostrarEmpresaQueryStack } from "../tanstack/EmpresaStack";
+import { useMostrarSucursalesAsignadsQueryStack } from "../tanstack/AsignacionesSucursal";
+import { useMostrarUsuariosQueryStack } from "../tanstack/UsuariosStack";
 import { Device } from "../styles/breakpoints";
 import { IndicadorConexion } from "../components/moleculas/IndicadorConexion";
 import { userAuth } from "../context/AuthContext";
@@ -129,16 +127,16 @@ export const Layout = ({ children }) => {
     <Container className={sidebarOpen ? "active" : ""}>
       <IndicadorConexion></IndicadorConexion>
       <NotificacionesSistema estadoSuscripcion={estadoSuscripcion} />
-      <section className="contentSidebar">
+      <aside className="contentSidebar" aria-label="Navegación principal">
         <Sidebar
           state={sidebarOpen}
           setState={() => setSidebarOpen(!sidebarOpen)}
         />
-      </section>
-      <section className="contentMenuambur">
+      </aside>
+      <div className="contentMenuambur">
         <Toogle state={stateMenu} setstate={() => setStateMenu(!stateMenu)} />
         {stateMenu && <MenuMovil setState={() => setStateMenu(!stateMenu)} />}
-      </section>
+      </div>
       <Containerbody>
         <motion.div
           key={location.pathname}
@@ -154,7 +152,7 @@ export const Layout = ({ children }) => {
   );
 };
 
-const Container = styled.main`
+const Container = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
@@ -183,7 +181,7 @@ const Container = styled.main`
   }
 `;
 
-const Containerbody = styled.section`
+const Containerbody = styled.main`
   grid-column: 1;
   width: 100%;
   min-width: 0;

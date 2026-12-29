@@ -1,6 +1,3 @@
-import { KJUR, KEYUTIL, hextob64 } from "jsrsasign";
-import qz from "qz-tray";
-
 const CERT_B64 = `MIIDPTCCAiWgAwIBAgIUERNCx3MKbu6Mfl+sPbRjmA5tnCAwDQYJKoZIhvcNAQEL
 BQAwLjEXMBUGA1UEAwwOU29mdENyZWF0ZSBQT1MxEzARBgNVBAoMClNvZnRDcmVh
 dGUwHhcNMjYwOTIxMDE1NjE4WhcNMzYwOTE4MDE1NjE4WjAuMRcwFQYDVQQDDA5T
@@ -12,7 +9,7 @@ XTFoCDBHllagUICBRlRysZ1y0Q9Xn9Hhilmr3zfjZcSdkJcWK9R2HNvWl5U1+Nz0
 phmR/Bs7OQkdNP1Sc6uSoqZ9f+GZwJpDSnP+wvpAaS1MbX/1Ws5kntSaqFq9Hk42
 C42Jog5ihO7QIi12u/KpAoaISeGdNiKtOjmAge+2j+jdCmMCAwEAAaNTMFEwHQYD
 VR0OBBYEFLVeQPrwioFAlk0WrlHFezQrjMXzMB8GA1UdIwQYMBaAFLVeQPrwioFA
-lk0WrlHFezQrjMXzMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEB
+lk0WrlHFezQrjMXzMB8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEB
 ADRdF8++ZUlFLObCa0Aw7OWXbsMwl8JSHCGJjNuXIWyunRnn/Jdi4Z93gqqpdTiQ
 3dq9j0HXA50qv93/RSzqlYJdPVawWtcNvQb0f2k0fM6TdQfpabZ/1NLsSeXCgUHm
 kP9Itz8QC2aeHuD+lkiH0YjpWITEjyF/RZLHe1kmNqWV/JFsKD4X0yQ8PllqFkI5
@@ -57,10 +54,22 @@ const toPem = (b64, label) => {
 const CERT = toPem(CERT_B64, "CERTIFICATE");
 const PRIVATE_KEY = toPem(KEY_B64, "PRIVATE KEY");
 
-export function configurarFirmaQZ() {
-  qz.security.setCertificatePromise((resolve) => resolve(CERT));
-  qz.security.setSignatureAlgorithm("SHA512");
-  qz.security.setSignaturePromise((toSign) => (resolve, reject) => {
+let jsrsasignCache = null;
+
+async function cargarJsrsasign() {
+  if (!jsrsasignCache) {
+    jsrsasignCache = await import("jsrsasign");
+  }
+  return jsrsasignCache;
+}
+
+export async function configurarFirmaQZ(qzInstance) {
+  const qzMod = qzInstance || (await import("qz-tray")).default;
+  const { KJUR, KEYUTIL, hextob64 } = await cargarJsrsasign();
+
+  qzMod.security.setCertificatePromise((resolve) => resolve(CERT));
+  qzMod.security.setSignatureAlgorithm("SHA512");
+  qzMod.security.setSignaturePromise((toSign) => (resolve, reject) => {
     try {
       const key = KEYUTIL.getKey(PRIVATE_KEY);
       const sig = new KJUR.crypto.Signature({ alg: "SHA512withRSA" });

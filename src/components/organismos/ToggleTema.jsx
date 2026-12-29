@@ -12,28 +12,27 @@ export function ToggleTema() {
     theme?.bgtotal === "#121216" ||
     theme?.bgtotal === "#09090B" ||
     theme?.bgtotal === "#101010";
+  const label = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
 
   return (
     <Container>
       <div className="container">
-        <label
+        <button
+          type="button"
           className="toggle"
-          title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          title={label}
+          aria-label={label}
+          onClick={mutate}
         >
-          <input
-            id="switch"
-            className="input"
-            type="checkbox"
-            onClick={mutate}
-          />
-          <div className="icon-wrapper">
+          <span className="icon-wrapper" aria-hidden="true">
             <Icon
               icon={isDark ? "lucide:sun" : "lucide:moon"}
               width="20"
               height="20"
+              aria-hidden="true"
             />
-          </div>
-        </label>
+          </span>
+        </button>
       </div>
     </Container>
   );
@@ -46,6 +45,7 @@ const Container = styled.div`
   .toggle {
     width: 42px;
     height: 42px;
+    padding: 0;
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -61,10 +61,6 @@ const Container = styled.div`
       transform: translateY(-1px);
       border-color: ${({ theme }) => theme.text};
     }
-  }
-
-  .input {
-    display: none;
   }
 
   .icon-wrapper {

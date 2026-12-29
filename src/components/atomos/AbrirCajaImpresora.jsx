@@ -1,5 +1,4 @@
-import qz from "qz-tray";
-import { conectarQZ } from "../../utils/qzPrinter";
+import { conectarQZ, obtenerQzClient } from "../../utils/qzPrinter";
 
 const PULSOS = "1B700019FA" + "1B700119FA";
 const REGEX_TERMICA = /pos|thermal|termic|receipt|80/i;
@@ -7,7 +6,7 @@ const EXCLUIDAS = /pdf|onenote|xps|fax/i;
 
 const CLAVE_CACHE = "impresora_caja_ok";
 
-async function candidatas() {
+async function candidatas(qz) {
   const lista = await qz.printers.find();
   console.log("Impresoras que ve QZ:", lista);
 
@@ -34,8 +33,9 @@ async function candidatas() {
 
 export async function abrirCaja() {
   await conectarQZ();
+  const qz = await obtenerQzClient();
 
-  const lista = await candidatas();
+  const lista = await candidatas(qz);
   let ultimoError;
 
   for (const impresora of lista) {

@@ -335,48 +335,22 @@ export const POS_CONOCIMIENTO = [
     "sistema": "SoftCreate POS",
     "modulo": "POS - Apertura de Caja",
     "ruta_app": "/pos",
-    "titulo": "Cómo abrir (aperturar) la caja para empezar a vender",
-    "resumen": "Al entrar a Vender (/pos) sin turno abierto aparece la pantalla de selección de cajas disponibles (verdes = libre, rojas = aperturada por otro usuario) con monto base y botones APERTURAR u OMITIR.",
+    "titulo": "Cómo Abrir la Caja Registradora (Cajón Monedero)",
+    "resumen": "Guía práctica para conectar con QZ Tray, enviar los pulsos eléctricos correctos y abrir el cajón monedero automáticamente desde el sistema de manera robusta.",
     "keywords": [
-      "abrir caja",
-      "apertura",
-      "aperturar",
-      "aperturar caja",
-      "base de caja",
-      "caja libre",
-      "caja aperturada",
-      "omitir",
-      "no me deja vender",
-      "empezar turno"
+      "caja",
+      "cajón",
+      "monedero",
+      "abrir",
+      "qz tray",
+      "impresora térmica"
     ],
-    "prerrequisitos": "Tener una sucursal y al menos una caja asignada a tu usuario en *Configuración → Usuarios* o *Sucursales y Cajas*.",
-    "preguntas_diagnosticas": "¿Al entrar a *Vender* (`/pos`) te aparece una tarjeta verde *(libre)* o roja *(aperturada)*?",
-    "pasos_detallados": "1. En el menú izquierdo, haz clic en *Vender* (`/pos`).\n2. Si no tienes turno abierto, verás el título *'Seleccione una caja para poder aperturarla.'* con las tarjetas de tus cajas asignadas:\n   • Etiqueta *verde `(libre)`*: disponible para abrir.\n   • Etiqueta *roja `(aperturada)`*: ya la tiene abierta otro usuario (muestra *Caja aperturada por: Rol-Usuario*) y no tiene botones.\n3. En una caja libre:\n   • *Con base en efectivo:* escribe el dinero inicial en el campo *Aperturar caja con:* (`0.00`) y haz clic en el botón *APERTURAR*.\n   • *Sin base ($0):* deja el campo vacío o en `0` y haz clic en *OMITIR* (o en *APERTURAR* con `0`).\n4. Verás *'La caja se aperturó correctamente 😌'* y entrarás de una vez al Punto de Venta.",
-    "campos_formulario": [
-      {
-        "campo": "Aperturar caja con:",
-        "tipo": "número",
-        "obligatorio": false,
-        "valor_defecto": "0.00",
-        "nota": "Base de efectivo inicial con la que arranca el turno."
-      },
-      {
-        "campo": "OMITIR",
-        "tipo": "botón",
-        "obligatorio": false,
-        "valor_defecto": "N/A",
-        "nota": "Abre la caja con base $0 (no escribas monto antes de darle OMITIR)."
-      },
-      {
-        "campo": "APERTURAR",
-        "tipo": "botón oscuro/principal",
-        "obligatorio": false,
-        "valor_defecto": "N/A",
-        "nota": "Abre la caja con el monto escrito."
-      }
-    ],
-    "trampas_y_errores": "• *Si escribiste un valor y luego te arrepentiste y diste 'OMITIR':* Por un detalle del formulario, borra el número y pon `0` antes de darle *OMITIR* para asegurar que abra en `$0`.\n• *Mi caja sale roja `(aperturada)` por otro usuario:* Ese usuario debe cerrar su turno en *Vender → Cerrar caja* antes de que tú puedas abrirla, o debes usar otra caja libre.\n• *No me aparece ninguna caja:* Un administrador debe asignarte sucursal y caja en *Configuración → Usuarios* o crear una caja en *Configuración → Sucursales y Cajas*.",
-    "preguntas_frecuentes": "• *¿Puedo entrar a Serialización de Comprobantes sin abrir caja?* No, el sistema muestra *'Caja cerrada'* hasta que abras un turno en *Vender*.",
+    "prerrequisitos": "Tener instalado y conectado QZ Tray en el equipo local y una impresora térmica compatible vinculada al puerto de apertura.",
+    "preguntas_diagnosticas": "¿El cajón está conectado físicamente a la impresora térmica? ¿QZ Tray se encuentra activo en la barra de tareas?",
+    "pasos_detallados": "1. Dirígete al módulo POS o haz clic en el botón de abrir caja.\n2. El sistema consultará las impresoras disponibles a través de QZ Tray.\n3. Se filtrarán automáticamente las impresoras térmicas compatibles descartando software PDF o faxes.\n4. Se enviará el comando hexadecimal de apertura (pulsos) a la impresora detectada o guardada en caché para abrir el cajón con éxito.",
+    "campos_formulario": [],
+    "trampas_y_errores": "Si el cajón no abre, verifica que QZ Tray esté encendido y que la impresora térmica sea la predeterminada o esté seleccionada correctamente.",
+    "preguntas_frecuentes": "¿Puedo abrir el cajón sin imprimir un recibo? Sí, la función de apertura envía únicamente el pulso eléctrico sin alterar la venta.",
     "prioridad": 8
   },
   {

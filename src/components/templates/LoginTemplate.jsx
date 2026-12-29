@@ -1,18 +1,17 @@
+import { Suspense, lazy, useState } from "react";
 import styled, { keyframes, useTheme } from "styled-components";
-import {
-  Btn1,
-  Footer,
-  InputText2,
-  Linea,
-  Title,
-  useAuthStore,
-  VolverBtn,
-} from "../../index";
-import { v } from "../../styles/variables";
-import { Device } from "../../styles/breakpoints";
 import { useForm } from "react-hook-form";
 import { toast, Toaster } from "sonner";
-import { useState } from "react";
+import { Icon } from "@iconify/react";
+import { FcGoogle } from "react-icons/fc";
+import { Btn1 } from "../moleculas/Btn1";
+import { VolverBtn } from "../moleculas/VolverBtn";
+import { Footer } from "../organismos/Footer";
+import { InputText2 } from "../organismos/formularios/InputText2";
+import { Linea } from "../atomos/Linea";
+import { Title } from "../atomos/Titles";
+import { useAuthStore } from "../../store/AuthStore";
+import { Device } from "../../styles/breakpoints";
 import { CardModos } from "../organismos/LoginDesing/CardModos";
 import { EscenaHalloween } from "../organismos/LoginDesing/EscenaHalloween";
 import { useContraseñaStore } from "../../store/ContraseñaStore";
@@ -22,17 +21,44 @@ import {
 } from "../../tanstack/LoginStack";
 import { useThemeStore } from "../../store/ThemeStore";
 import { Dark, Light } from "../../styles/themes";
-import { Icon } from "@iconify/react";
-import {
-  ChristmasLoginBadge,
-  ChristmasLogo,
-  ChristmasSnow,
-  ChristmasSnowMelt,
-  LoginCardFlanks,
-  LoginChristmasStage,
-  LoginSantaPerch,
-  ProfilePanelRoleStage,
-} from "../../christmas";
+import { ChristmasLogo } from "../../christmas/components/ChristmasLogo";
+import { useChristmas } from "../../christmas/context/ChristmasContext";
+
+const ChristmasSnow = lazy(() =>
+  import("../../christmas/components/ChristmasSnow").then((m) => ({
+    default: m.ChristmasSnow,
+  })),
+);
+const ChristmasSnowMelt = lazy(() =>
+  import("../../christmas/components/ChristmasSnowMelt").then((m) => ({
+    default: m.ChristmasSnowMelt,
+  })),
+);
+const ChristmasLoginBadge = lazy(() =>
+  import("../../christmas/components/ChristmasLoginBadge").then((m) => ({
+    default: m.ChristmasLoginBadge,
+  })),
+);
+const LoginChristmasStage = lazy(() =>
+  import("../../christmas/scenes/LoginChristmasStage").then((m) => ({
+    default: m.LoginChristmasStage,
+  })),
+);
+const LoginCardFlanks = lazy(() =>
+  import("../../christmas/scenes/LoginChristmasStage").then((m) => ({
+    default: m.LoginCardFlanks,
+  })),
+);
+const LoginSantaPerch = lazy(() =>
+  import("../../christmas/scenes/LoginSantaPerch").then((m) => ({
+    default: m.LoginSantaPerch,
+  })),
+);
+const ProfilePanelRoleStage = lazy(() =>
+  import("../../christmas/scenes/ProfileRoleScene").then((m) => ({
+    default: m.ProfilePanelRoleStage,
+  })),
+);
 
 const PALETA = {
   dark: {
@@ -54,6 +80,7 @@ export const LoginTemplate = () => {
   const [inputContraseña, setInputContraseña] = useState("");
   const { loginGoogle } = useAuthStore();
   const { dataContraseña } = useContraseñaStore();
+  const { isChristmasActive } = useChristmas();
   const { register, handleSubmit } = useForm();
   useMostrarContraseñaQueryStack();
 
@@ -68,6 +95,9 @@ export const LoginTemplate = () => {
     theme?.bgtotal === "#09090B" ||
     theme?.bgtotal === "#101010";
   const colores = isDark ? PALETA.dark : PALETA.light;
+  const etiquetaTema = isDark
+    ? "Cambiar a modo claro"
+    : "Cambiar a modo oscuro";
 
   const toggleTema = () => {
     const nuevoTema = isDark ? "light" : "dark";
@@ -99,35 +129,50 @@ export const LoginTemplate = () => {
   return (
     <Container>
       <EscenaHalloween />
-      <ChristmasSnow zIndexOverride={1} />
-      <LoginChristmasStage />
+      {isChristmasActive && (
+        <Suspense fallback={null}>
+          <ChristmasSnow zIndexOverride={1} />
+          <LoginChristmasStage />
+        </Suspense>
+      )}
       <Toaster richColors position="top-center"></Toaster>
 
       <BotonToggleTemaLogin
         type="button"
         onClick={toggleTema}
-        title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-        aria-label="Cambiar tema de inicio de sesión"
+        title={etiquetaTema}
+        aria-label={etiquetaTema}
       >
-        <Icon icon={isDark ? "lucide:sun" : "lucide:moon"} />
+        <Icon icon={isDark ? "lucide:sun" : "lucide:moon"} aria-hidden="true" />
       </BotonToggleTemaLogin>
 
-      <div className="card">
-        <ChristmasSnowMelt variant="card" />
-        <LoginSantaPerch />
-        <LoginCardFlanks />
+      <main className="card" aria-label="Inicio de sesión">
+        {isChristmasActive && (
+          <Suspense fallback={null}>
+            <ChristmasSnowMelt variant="card" />
+            <LoginSantaPerch />
+            <LoginCardFlanks />
+          </Suspense>
+        )}
         <ContentLogo>
           <span className="marca">
             <ChristmasLogo
               variant="full"
               forceTheme={isDark ? "dark" : "light"}
-              alt="SoftCreate POS"
+              alt="Logo de SoftCreate POS"
+              fetchPriority="high"
             />
           </span>
         </ContentLogo>
-        <ChristmasLoginBadge />
+        {isChristmasActive && (
+          <Suspense fallback={null}>
+            <ChristmasLoginBadge />
+          </Suspense>
+        )}
         <TituloWrap>
-          <Title $paddingBottom="8px">Iniciar sesión</Title>
+          <Title as="h1" $paddingBottom="8px">
+            Iniciar sesión
+          </Title>
           <p className="subtitulo-login">
             Selecciona tu perfil de acceso para continuar
           </p>
@@ -172,14 +217,20 @@ export const LoginTemplate = () => {
         {stateModo === "empleado" && stateModos === false && (
           <PanelModo>
             <VolverBtn funcion={() => setStateModos(!stateModos)}></VolverBtn>
-            <span>Modo empleado</span>
-            <ProfilePanelRoleStage role="empleado" />
+            <h2>Modo empleado</h2>
+            {isChristmasActive && (
+              <Suspense fallback={null}>
+                <ProfilePanelRoleStage role="empleado" />
+              </Suspense>
+            )}
             <form onSubmit={handleSubmit(manejadorEmailSesion)} action="">
               <InputText2>
                 <input
                   className="form__field"
                   placeholder="Correo"
                   type="text"
+                  aria-label="Correo electrónico"
+                  autoComplete="email"
                   {...register("email", { required: true })}
                 ></input>
               </InputText2>
@@ -188,6 +239,8 @@ export const LoginTemplate = () => {
                   className="form__field"
                   placeholder="Contraseña"
                   type="password"
+                  aria-label="Contraseña"
+                  autoComplete="current-password"
                   {...register("password", { required: true })}
                 ></input>
               </InputText2>
@@ -204,8 +257,12 @@ export const LoginTemplate = () => {
         {stateModo === "superadmin" && stateModos === false && (
           <PanelModo>
             <VolverBtn funcion={() => setStateModos(!stateModos)}></VolverBtn>
-            <span>Modo Super Admin</span>
-            <ProfilePanelRoleStage role="superadmin" />
+            <h2>Modo Super Admin</h2>
+            {isChristmasActive && (
+              <Suspense fallback={null}>
+                <ProfilePanelRoleStage role="superadmin" />
+              </Suspense>
+            )}
             {!contraseñaOk ? (
               <>
                 <InputText2>
@@ -213,6 +270,8 @@ export const LoginTemplate = () => {
                     className="form__field"
                     placeholder="Contraseña de acceso"
                     type="password"
+                    aria-label="Contraseña de acceso"
+                    autoComplete="current-password"
                     value={inputContraseña}
                     onChange={(e) => setInputContraseña(e.target.value)}
                   />
@@ -233,7 +292,7 @@ export const LoginTemplate = () => {
                   titulo="Google"
                   bgcolor="#ffffff"
                   color="18,18,22"
-                  icono={<v.iconogoogle />}
+                  icono={<FcGoogle />}
                 />
                 <Linea>
                   <span>O</span>
@@ -245,8 +304,12 @@ export const LoginTemplate = () => {
         {stateModo === "invitado" && stateModos === false && (
           <PanelModo>
             <VolverBtn funcion={() => setStateModos(!stateModos)}></VolverBtn>
-            <span>Modo Invitado</span>
-            <ProfilePanelRoleStage role="invitado" />
+            <h2>Modo Invitado</h2>
+            {isChristmasActive && (
+              <Suspense fallback={null}>
+                <ProfilePanelRoleStage role="invitado" />
+              </Suspense>
+            )}
             <Btn1
               border="1px"
               funcion={manejadorEmailSesionTester}
@@ -256,8 +319,8 @@ export const LoginTemplate = () => {
             />
           </PanelModo>
         )}
-      </div>
-      <FooterWrap>
+      </main>
+      <FooterWrap as="footer">
         <Footer isLogin></Footer>
       </FooterWrap>
     </Container>
@@ -371,7 +434,7 @@ const BotonToggleTemaLogin = styled.button`
   }
 `;
 
-const ContentLogo = styled.section`
+const ContentLogo = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
@@ -405,6 +468,8 @@ const TituloWrap = styled.div`
   margin-bottom: 22px;
   && h1,
   && span {
+    margin: 0;
+    display: block;
     font-family: "Poppins", sans-serif;
     font-size: 1.65rem;
     font-weight: 700;
@@ -415,7 +480,7 @@ const TituloWrap = styled.div`
   .subtitulo-login {
     margin: 4px 0 0;
     font-size: 0.85rem;
-    color: ${({ theme }) => (isDarkTheme(theme) ? "#A1A1AA" : "#52525B")};
+    color: ${({ theme }) => (isDarkTheme(theme) ? "#B4B4BE" : "#3F3F46")};
     font-weight: 400;
   }
 `;
@@ -443,7 +508,9 @@ const PanelModo = styled.div`
   flex-direction: column;
   gap: 14px;
   animation: ${entrar} 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  > h2,
   > span {
+    margin: 0;
     font-family: "Poppins", sans-serif;
     font-size: 1.05rem;
     font-weight: 600;
@@ -463,7 +530,8 @@ const PanelModo = styled.div`
     border-radius: 10px;
     transition: all 0.2s ease-out;
     &::placeholder {
-      color: ${({ theme }) => (isDarkTheme(theme) ? "#71717A" : "#71717A")};
+      color: ${({ theme }) => (isDarkTheme(theme) ? "#A1A1AA" : "#52525B")};
+      opacity: 1;
     }
     &:focus {
       outline: none;
@@ -476,8 +544,8 @@ const PanelModo = styled.div`
 const FooterWrap = styled.div`
   position: relative;
   z-index: 2;
-  color: ${({ theme }) => (isDarkTheme(theme) ? "#A1A1AA" : "#52525B")};
-  opacity: 0.85;
+  color: ${({ theme }) => (isDarkTheme(theme) ? "#B4B4BE" : "#3F3F46")};
+  opacity: 1;
   a {
     color: ${({ theme }) => (isDarkTheme(theme) ? "#FFFFFF" : "#111111")};
     text-decoration: underline;

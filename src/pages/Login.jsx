@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { LoginTemplate } from "../index";
+import { LoginTemplate } from "../components/templates/LoginTemplate";
 import { useAuthStore } from "../store/AuthStore";
 
 export const Login = () => {

@@ -1,19 +1,15 @@
 import styled, { useTheme } from "styled-components";
-import {
-  LinksArray,
-  SecondarylinksArray,
-  ToggleTema,
-  v,
-} from "../../../../index";
 import { NavLink } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
+import { LinksArray, SecondarylinksArray } from "../../../../utils/dataEstatica";
+import { ToggleTema } from "../../ToggleTema";
 import { useCerrarSesion } from "../../../../hooks/useCerrarSesion";
+import { ChristmasLogo } from "../../../../christmas/components/ChristmasLogo";
 import {
-  ChristmasLogo,
   SidebarChristmasPeek,
   SidebarChristmasTop,
-} from "../../../../christmas";
+} from "../../../../christmas/scenes/pages/SidebarChristmasAccent";
 
 const isDarkTheme = (theme) =>
   theme?.text === "#FFFFFF" ||
@@ -55,10 +51,13 @@ export function Sidebar({ state, setState }) {
   return (
     <Main $isopen={state.toString()}>
       <SidebarButton
+        type="button"
         $isopen={state.toString()}
         onClick={() => setState(!state)}
+        aria-label={state ? "Contraer menú lateral" : "Expandir menú lateral"}
+        aria-expanded={Boolean(state)}
       >
-        <Icon icon="lucide:chevron-right" />
+        <Icon icon="lucide:chevron-right" aria-hidden="true" />
       </SidebarButton>
       <SidebarContainer
         $isopen={state.toString()}
@@ -71,45 +70,70 @@ export function Sidebar({ state, setState }) {
           </LogoWrapper>
           <LogoTitle $isopen={state.toString()}>SoftCreate POS</LogoTitle>
         </LogoContent>
-        {LinksArray.map(({ icon, label, to }) => (
-          <LinkContainer key={label}>
-            <StyledNavLink
-              to={to}
-              className={({ isActive }) => `Links ${isActive ? "active" : ""}`}
-            >
-              <LinkContent $isopen={state.toString()}>
-                <StyledIcon className="Linkicon" icon={icon} />{" "}
-                <Label $isopen={state.toString()}>{label}</Label>{" "}
-              </LinkContent>{" "}
-            </StyledNavLink>{" "}
-          </LinkContainer>
-        ))}{" "}
-        <Divider />
-        {SecondarylinksArray.map(({ icon, label, to, color }) => (
-          <LinkContainer key={label}>
-            <StyledNavLink
-              to={to}
-              className={({ isActive }) => `Links ${isActive ? "active" : ""}`}
+        <nav aria-label="Menú principal">
+          {LinksArray.map(({ icon, label, to }) => (
+            <LinkContainer key={label}>
+              <StyledNavLink
+                to={to}
+                aria-label={label}
+                title={label}
+                className={({ isActive }) =>
+                  `Links ${isActive ? "active" : ""}`
+                }
+              >
+                <LinkContent $isopen={state.toString()}>
+                  <StyledIcon
+                    className="Linkicon"
+                    icon={icon}
+                    aria-hidden="true"
+                  />{" "}
+                  <Label $isopen={state.toString()}>{label}</Label>{" "}
+                </LinkContent>{" "}
+              </StyledNavLink>{" "}
+            </LinkContainer>
+          ))}{" "}
+          <Divider />
+          {SecondarylinksArray.map(({ icon, label, to, color }) => (
+            <LinkContainer key={label}>
+              <StyledNavLink
+                to={to}
+                aria-label={label}
+                title={label}
+                className={({ isActive }) =>
+                  `Links ${isActive ? "active" : ""}`
+                }
+              >
+                <LinkContent $isopen={state.toString()}>
+                  <StyledIcon
+                    className="Linkicon"
+                    icon={icon}
+                    $customcolor={color}
+                    aria-hidden="true"
+                  />
+                  <Label $isopen={state.toString()}>{label}</Label>
+                </LinkContent>
+              </StyledNavLink>
+            </LinkContainer>
+          ))}
+          <LinkContainer>
+            <LogoutButton
+              type="button"
+              className="Links"
+              onClick={cerrarSesionConfirmacion}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
             >
               <LinkContent $isopen={state.toString()}>
                 <StyledIcon
                   className="Linkicon"
-                  icon={icon}
-                  $customcolor={color}
+                  icon="lucide:log-out"
+                  aria-hidden="true"
                 />
-                <Label $isopen={state.toString()}>{label}</Label>
+                <Label $isopen={state.toString()}>Cerrar sesión</Label>
               </LinkContent>
-            </StyledNavLink>
+            </LogoutButton>
           </LinkContainer>
-        ))}
-        <LinkContainer>
-          <LogoutButton className="Links" onClick={cerrarSesionConfirmacion}>
-            <LinkContent $isopen={state.toString()}>
-              <StyledIcon className="Linkicon" icon="lucide:log-out" />
-              <Label $isopen={state.toString()}>Cerrar sesión</Label>
-            </LinkContent>
-          </LogoutButton>
-        </LinkContainer>
+        </nav>
         <ThemeContainer $isopen={state.toString()}>
           <ToggleTema />
         </ThemeContainer>
@@ -258,7 +282,7 @@ const LogoutButton = styled.button`
   }
 `;
 
-const LinkContent = styled.section`
+const LinkContent = styled.span`
   display: flex;
   align-items: center;
   justify-content: ${({ $isopen }) =>

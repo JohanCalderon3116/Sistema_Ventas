@@ -373,24 +373,18 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate POS$sys$,
   $mod$POS - Apertura de Caja$mod$,
   $rt$/pos$rt$,
-  $tit$Cómo abrir (aperturar) la caja para empezar a vender$tit$,
-  $res$Al entrar a Vender (/pos) sin turno abierto aparece la pantalla de selección de cajas disponibles (verdes = libre, rojas = aperturada por otro usuario) con monto base y botones APERTURAR u OMITIR.$res$,
-  ARRAY[$kw$abrir caja$kw$, $kw$apertura$kw$, $kw$aperturar$kw$, $kw$aperturar caja$kw$, $kw$base de caja$kw$, $kw$caja libre$kw$, $kw$caja aperturada$kw$, $kw$omitir$kw$, $kw$no me deja vender$kw$, $kw$empezar turno$kw$]::text[],
-  $pre$Tener una sucursal y al menos una caja asignada a tu usuario en *Configuración → Usuarios* o *Sucursales y Cajas*.$pre$,
-  $diag$¿Al entrar a *Vender* (`/pos`) te aparece una tarjeta verde *(libre)* o roja *(aperturada)*?$diag$,
-  $pas$1. En el menú izquierdo, haz clic en *Vender* (`/pos`).
-2. Si no tienes turno abierto, verás el título *'Seleccione una caja para poder aperturarla.'* con las tarjetas de tus cajas asignadas:
-   • Etiqueta *verde `(libre)`*: disponible para abrir.
-   • Etiqueta *roja `(aperturada)`*: ya la tiene abierta otro usuario (muestra *Caja aperturada por: Rol-Usuario*) y no tiene botones.
-3. En una caja libre:
-   • *Con base en efectivo:* escribe el dinero inicial en el campo *Aperturar caja con:* (`0.00`) y haz clic en el botón *APERTURAR*.
-   • *Sin base ($0):* deja el campo vacío o en `0` y haz clic en *OMITIR* (o en *APERTURAR* con `0`).
-4. Verás *'La caja se aperturó correctamente 😌'* y entrarás de una vez al Punto de Venta.$pas$,
-  $jb$[{"campo":"Aperturar caja con:","tipo":"número","obligatorio":false,"valor_defecto":"0.00","nota":"Base de efectivo inicial con la que arranca el turno."},{"campo":"OMITIR","tipo":"botón","obligatorio":false,"valor_defecto":"N/A","nota":"Abre la caja con base $0 (no escribas monto antes de darle OMITIR)."},{"campo":"APERTURAR","tipo":"botón oscuro/principal","obligatorio":false,"valor_defecto":"N/A","nota":"Abre la caja con el monto escrito."}]$jb$::jsonb,
-  $tr$• *Si escribiste un valor y luego te arrepentiste y diste 'OMITIR':* Por un detalle del formulario, borra el número y pon `0` antes de darle *OMITIR* para asegurar que abra en `$0`.
-• *Mi caja sale roja `(aperturada)` por otro usuario:* Ese usuario debe cerrar su turno en *Vender → Cerrar caja* antes de que tú puedas abrirla, o debes usar otra caja libre.
-• *No me aparece ninguna caja:* Un administrador debe asignarte sucursal y caja en *Configuración → Usuarios* o crear una caja en *Configuración → Sucursales y Cajas*.$tr$,
-  $faq$• *¿Puedo entrar a Serialización de Comprobantes sin abrir caja?* No, el sistema muestra *'Caja cerrada'* hasta que abras un turno en *Vender*.$faq$,
+  $tit$Cómo Abrir la Caja Registradora (Cajón Monedero)$tit$,
+  $res$Guía práctica para conectar con QZ Tray, enviar los pulsos eléctricos correctos y abrir el cajón monedero automáticamente desde el sistema de manera robusta.$res$,
+  ARRAY[$kw$caja$kw$, $kw$cajón$kw$, $kw$monedero$kw$, $kw$abrir$kw$, $kw$qz tray$kw$, $kw$impresora térmica$kw$]::text[],
+  $pre$Tener instalado y conectado QZ Tray en el equipo local y una impresora térmica compatible vinculada al puerto de apertura.$pre$,
+  $diag$¿El cajón está conectado físicamente a la impresora térmica? ¿QZ Tray se encuentra activo en la barra de tareas?$diag$,
+  $pas$1. Dirígete al módulo POS o haz clic en el botón de abrir caja.
+2. El sistema consultará las impresoras disponibles a través de QZ Tray.
+3. Se filtrarán automáticamente las impresoras térmicas compatibles descartando software PDF o faxes.
+4. Se enviará el comando hexadecimal de apertura (pulsos) a la impresora detectada o guardada en caché para abrir el cajón con éxito.$pas$,
+  $jb$[]$jb$::jsonb,
+  $tr$Si el cajón no abre, verifica que QZ Tray esté encendido y que la impresora térmica sea la predeterminada o esté seleccionada correctamente.$tr$,
+  $faq$¿Puedo abrir el cajón sin imprimir un recibo? Sí, la función de apertura envía únicamente el pulso eléctrico sin alterar la venta.$faq$,
   NULL,
   NULL,
   8,

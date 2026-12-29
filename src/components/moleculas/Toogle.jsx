@@ -2,12 +2,20 @@ import styled from "styled-components";
 
 export const Toogle = ({ state, setstate }) => {
   return (
-    <Container onClick={setstate}>
-      <label className={state ? "toggle active" : "toggle"} onClick={setstate}>
-        <div className="bars" id="bar1" onClick={setstate}></div>
-        <div className="bars" id="bar2" onClick={setstate}></div>
-        <div className="bars" id="bar3" onClick={setstate}></div>
-      </label>
+    <Container>
+      <button
+        type="button"
+        className={state ? "toggle active" : "toggle"}
+        onClick={setstate}
+        aria-label={
+          state ? "Cerrar menú de navegación" : "Abrir menú de navegación"
+        }
+        aria-expanded={Boolean(state)}
+      >
+        <span className="bars" id="bar1" aria-hidden="true"></span>
+        <span className="bars" id="bar2" aria-hidden="true"></span>
+        <span className="bars" id="bar3" aria-hidden="true"></span>
+      </button>
     </Container>
   );
 };
@@ -15,14 +23,14 @@ export const Toogle = ({ state, setstate }) => {
 const Container = styled.div`
   position: fixed;
   display: flex;
-  articule {
-    display: flex;
-  }
   z-index: 101;
   .toggle {
     position: relative;
     width: 40px;
     height: 40px;
+    padding: 0;
+    border: none;
+    background: transparent;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -55,6 +63,7 @@ const Container = styled.div`
   }
 
   .bars {
+    display: block;
     width: 100%;
     height: 4px;
     background-color: ${({ theme }) => theme.text};

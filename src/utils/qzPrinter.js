@@ -1,24 +1,38 @@
-import qz from "qz-tray";
-import { configurarFirmaQZ } from "./qzSecurity.js";
 import { comandosAHexEscPos } from "./escposTicket.js";
 
+let qzCache = null;
 let firmaConfigurada = false;
 let promesaConexionActiva = null;
 
-function asegurarFirmaQZ() {
+export async function obtenerQzClient() {
+  if (!qzCache) {
+    const mod = await import("qz-tray");
+    qzCache = mod?.default || mod;
+  }
+  return qzCache;
+}
+
+async function asegurarFirmaQZ(qzClient) {
   if (!firmaConfigurada) {
-    configurarFirmaQZ();
+    const { configurarFirmaQZ } = await import("./qzSecurity.js");
+    await configurarFirmaQZ(qzClient);
     firmaConfigurada = true;
   }
 }
 
-export async function conectarQZ(timeoutMs = 5000, qzClient = qz) {
-  asegurarFirmaQZ();
-  if (qzClient.websocket.isActive()) {
+export async function conectarQZ(timeoutMs = 5000, qzClient) {
+  const usarClientePorDefecto = !qzClient;
+  const cliente = qzClient || (await obtenerQzClient());
+
+  if (usarClientePorDefecto) {
+    await asegurarFirmaQZ(cliente);
+  }
+
+  if (cliente.websocket.isActive()) {
     return true;
   }
 
-  if (promesaConexionActiva && qzClient === qz) {
+  if (promesaConexionActiva && usarClientePorDefecto) {
     return promesaConexionActiva;
   }
 
@@ -31,7 +45,7 @@ export async function conectarQZ(timeoutMs = 5000, qzClient = qz) {
       }
     }, timeoutMs);
 
-    Promise.resolve(qzClient.websocket.connect({ retries: 1, delay: 1 }))
+    Promise.resolve(cliente.websocket.connect({ retries: 1, delay: 1 }))
       .then(() => {
         if (!finalizado) {
           finalizado = true;
@@ -48,7 +62,7 @@ export async function conectarQZ(timeoutMs = 5000, qzClient = qz) {
       });
   });
 
-  if (qzClient === qz) {
+  if (usarClientePorDefecto) {
     promesaConexionActiva = conectarConTimeout.finally(() => {
       promesaConexionActiva = null;
     });
@@ -58,7 +72,7 @@ export async function conectarQZ(timeoutMs = 5000, qzClient = qz) {
   return conectarConTimeout;
 }
 
-export async function verificarConexionQZ(timeoutMs = 3500, qzClient = qz) {
+export async function verificarConexionQZ(timeoutMs = 3500, qzClient) {
   try {
     await conectarQZ(timeoutMs, qzClient);
     return { conectado: true, error: null };
@@ -70,9 +84,10 @@ export async function verificarConexionQZ(timeoutMs = 3500, qzClient = qz) {
   }
 }
 
-export async function listarImpresorasQZ(qzClient = qz) {
+export async function listarImpresorasQZ(qzClient) {
   await conectarQZ(5000, qzClient);
-  const impresoras = await qzClient.printers.find();
+  const cliente = qzClient || (await obtenerQzClient());
+  const impresoras = await cliente.printers.find();
   const lista = Array.isArray(impresoras) ? impresoras : [];
   return lista
     .map((nombre) => String(nombre || "").trim())
@@ -83,7 +98,7 @@ export async function listarImpresorasQZ(qzClient = qz) {
 export async function imprimirRawDirectoQZ(
   printerName,
   commandsArray,
-  qzClient = qz,
+  qzClient,
 ) {
   const nombreImpresora = String(printerName || "").trim();
   if (
@@ -95,6 +110,7 @@ export async function imprimirRawDirectoQZ(
   }
 
   await conectarQZ(5000, qzClient);
+  const cliente = qzClient || (await obtenerQzClient());
 
   const listaComandos = Array.isArray(commandsArray)
     ? commandsArray
@@ -119,18 +135,14 @@ export async function imprimirRawDirectoQZ(
         },
       ];
 
-  const config = qzClient.configs.create(nombreImpresora, {
+  const config = cliente.configs.create(nombreImpresora, {
     encoding: "CP858",
   });
-  await qzClient.print(config, payload);
+  await cliente.print(config, payload);
   return true;
 }
 
-export async function imprimirPdfDirectoQZ(
-  printerName,
-  base64Pdf,
-  qzClient = qz,
-) {
+export async function imprimirPdfDirectoQZ(printerName, base64Pdf, qzClient) {
   const nombreImpresora = String(printerName || "").trim();
   if (
     !nombreImpresora ||
@@ -148,8 +160,9 @@ export async function imprimirPdfDirectoQZ(
   }
 
   await conectarQZ(5000, qzClient);
+  const cliente = qzClient || (await obtenerQzClient());
 
-  const config = qzClient.configs.create(nombreImpresora, {
+  const config = cliente.configs.create(nombreImpresora, {
     colorType: "blackwhite",
     margins: 0,
     scaleContent: true,
@@ -157,7 +170,7 @@ export async function imprimirPdfDirectoQZ(
     orientation: "portrait",
   });
 
-  await qzClient.print(config, [
+  await cliente.print(config, [
     {
       type: "pixel",
       format: "pdf",
