@@ -22,6 +22,14 @@ import { abrirCaja } from "../components/atomos/AbrirCajaImpresora";
 import { useResumenVentaStore } from "../store/ResumenVentaStore";
 import { EnviarTicketVentaCorreo } from "../supabase/crudVenta";
 import { evaluarClienteFacturaCorreo } from "../utils/facturaCorreoHelper";
+import { useCreditosStore } from "../store/CreditosStore";
+import { useMovimientosCreditosStore } from "../store/MovimientosCreditosStore";
+import {
+  construirPayloadMovimientoCreditoVenta,
+  esMetodoCredito,
+  validarVentaCredito,
+} from "../utils/ventaCreditoLogic";
+import { obtenerFechaHoraLocalActual } from "../utils/abonoCreditoLogic";
 
 export const useEliminarVentasIncompletasMutateStack = () => {
   const { resetDetalleVenta } = useDetalleVentasStore();
@@ -78,7 +86,6 @@ export const useConfirmarVentasMutationStack = ({
   const { dataempresa } = useEmpresaStore();
   const { itemSelectComprobanteSelect } = useSerealizacionesStore();
   const { dataCierreCaja } = useCierreCajaStore();
-  const { cliproItemSelect } = useClientesProveedoresStore();
   const fechaActual = useFormattedDate();
   const {
     total,
@@ -92,9 +99,13 @@ export const useConfirmarVentasMutationStack = ({
   const { insertarMovcaja } = useMovCajaStore();
   const { mostrarAlertasStockXVenta } = useStockStore();
   const { mostrarResumenVenta } = useResumenVentaStore();
+  const { obtenerCreditoPorId } = useCreditosStore();
+  const { existeMovimientoCreditoVenta, insertarMovimientosCreditos } =
+    useMovimientosCreditosStore();
   const theme = useTheme();
   async function ConfirmarVenta() {
     if (confirmandoRef.current) return;
+    const esCobroCredito = esMetodoCredito(tipocobro);
     if (restante === 0) {
       confirmandoRef.current = true;
       try {
@@ -103,9 +114,36 @@ export const useConfirmarVentasMutationStack = ({
         ) {
           throw new Error("La venta se está actualizando, intenta de nuevo");
         }
-        const anticipoAplicado = redondear(
-          Math.max(0, Number(montoAnticipoAplicado) || 0),
-        );
+        const estadoCreditosActual = useCreditosStore.getState();
+        const clienteActualStore =
+          useClientesProveedoresStore.getState().cliproItemSelect;
+        let creditoValidado = null;
+        if (esCobroCredito) {
+          const validacionInicial = validarVentaCredito({
+            credito: estadoCreditosActual.creditosItemSelect,
+            cliente: clienteActualStore,
+            totalAPagar,
+          });
+          if (!validacionInicial.valido) {
+            throw new Error(validacionInicial.error);
+          }
+          const creditoFresco = await obtenerCreditoPorId(
+            validacionInicial.credito.id,
+          );
+          const validacionFinal = validarVentaCredito({
+            credito: validacionInicial.credito,
+            cliente: validacionInicial.cliente,
+            totalAPagar,
+            creditoFresco,
+          });
+          if (!validacionFinal.valido) {
+            throw new Error(validacionFinal.error);
+          }
+          creditoValidado = validacionFinal;
+        }
+        const anticipoAplicado = esCobroCredito
+          ? 0
+          : redondear(Math.max(0, Number(montoAnticipoAplicado) || 0));
         if (anticipoAplicado > totalAPagar + 0.01) {
           throw new Error("El anticipo aplicado no puede superar el total");
         }
@@ -134,6 +172,10 @@ export const useConfirmarVentasMutationStack = ({
           anticipoAplicado > 0
             ? ` | Anticipo aplicado: -${anticipoAplicado} | Saldo cobrado hoy: ${saldoACobrarHoy}`
             : "";
+        const fechaOperacion = fechaActual || obtenerFechaHoraLocalActual();
+        const clienteVenta = esCobroCredito
+          ? creditoValidado.cliente
+          : clienteActualStore;
         const pventas = {
           _id_venta: idventa,
           _id_usuario: datausuarios?.id,
@@ -142,8 +184,8 @@ export const useConfirmarVentasMutationStack = ({
             itemSelectComprobanteSelect?.id_tipo_comprobante,
           _serie: itemSelectComprobanteSelect?.serie,
           _id_sucursal: dataCierreCaja?.caja?.id_sucursal,
-          _id_cliente: cliproItemSelect?.id ?? null,
-          _fecha: fechaActual,
+          _id_cliente: clienteVenta?.id ?? null,
+          _fecha: fechaOperacion,
           _monto_total: totalAPagar,
         };
         const responseVentaConfirmada = await confirmarVenta(pventas);
@@ -153,10 +195,25 @@ export const useConfirmarVentasMutationStack = ({
             id_comisionista: usuariosItemSelect?.id,
           });
         }
-        if (anticipoAplicado > 0) {
+        if (esCobroCredito && creditoValidado) {
+          const yaExisteMovimiento =
+            await existeMovimientoCreditoVenta(idventa);
+          if (!yaExisteMovimiento) {
+            const payloadMovimientoCredito =
+              construirPayloadMovimientoCreditoVenta({
+                idCredito: creditoValidado.credito.id,
+                idVenta: idventa,
+                valor: totalAPagar,
+                observacion: estadoCreditosActual.observacionCredito || "",
+                fechaMovimiento: fechaOperacion,
+              });
+            await insertarMovimientosCreditos(payloadMovimientoCredito);
+          }
+        }
+        if (!esCobroCredito && anticipoAplicado > 0) {
           await aplicarAnticipoVenta({
             _id_empresa: dataempresa?.id,
-            _id_cliente: cliproItemSelect?.id,
+            _id_cliente: clienteVenta?.id,
             _id_venta: idventa,
             _monto: anticipoAplicado,
             _id_usuario: datausuarios?.id,
@@ -178,7 +235,7 @@ export const useConfirmarVentasMutationStack = ({
                 (item) => item.nombre === tipo,
               );
               const pmovcaja = {
-                fecha_movimiento: fechaActual,
+                fecha_movimiento: fechaOperacion,
                 tipo_movimiento: "venta",
                 monto: montoNetoCaja,
                 id_metodo_pago: metodoPago?.id,
@@ -205,7 +262,7 @@ export const useConfirmarVentasMutationStack = ({
             dataMetodosPago[0];
           if (metodoPago) {
             await insertarMovcaja({
-              fecha_movimiento: fechaActual,
+              fecha_movimiento: fechaOperacion,
               tipo_movimiento: "venta",
               monto: 0,
               id_metodo_pago: metodoPago.id,
@@ -217,14 +274,14 @@ export const useConfirmarVentasMutationStack = ({
             });
           }
         }
-        if (saldoACobrarHoy > 0) {
+        if (saldoACobrarHoy > 0 && !esCobroCredito) {
           try {
             await abrirCaja();
           } catch (e) {
             console.error(e);
           }
         }
-        const infoCorreo = evaluarClienteFacturaCorreo(cliproItemSelect);
+        const infoCorreo = evaluarClienteFacturaCorreo(clienteVenta);
         const enviarSoloPorCorreo = Boolean(
           enviarFacturaCorreo && infoCorreo.habilitado,
         );
@@ -353,6 +410,9 @@ export const useConfirmarVentasMutationStack = ({
       queryClient.invalidateQueries({
         queryKey: ["mostrar movimientos anticipos"],
       });
+      queryClient.invalidateQueries({ queryKey: ["mostrar creditos"] });
+      queryClient.invalidateQueries({ queryKey: ["buscar creditos"] });
+      queryClient.invalidateQueries({ queryKey: ["movimientos credito"] });
       queryClient.invalidateQueries({
         queryKey: ["mostrar movimientos no venta otros metodos cierre"],
       });

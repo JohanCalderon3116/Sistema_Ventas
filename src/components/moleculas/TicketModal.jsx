@@ -1,11 +1,13 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import styled, { useTheme } from "styled-components";
 import { useVentasStore } from "../../store/VentasStore";
 import { useEmpresaStore } from "../../store/EmpresaStore";
 import { ModalChristmasCardShell } from "../../christmas";
+import { useBloquearScrollFondo } from "../../hooks/useBloquearScrollFondo";
 import { useMostrarVentaCompletaQueryStack } from "../../tanstack/VentasStack";
 import { BeatLoader } from "react-spinners";
 import writtenNumber from "written-number";
-import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { Toaster, toast } from "sonner";
 import TicketVentaModal from "../../reports/TicketVentaModal";
@@ -39,6 +41,8 @@ export const TicketModal = () => {
   const { data, isLoading } = useMostrarVentaCompletaQueryStack();
   const [generandoPdf, setGenerandoPdf] = useState(false);
   const theme = useTheme();
+
+  useBloquearScrollFondo(isTicketOpen);
 
   if (!isTicketOpen) return null;
 
@@ -86,203 +90,214 @@ export const TicketModal = () => {
     }
   };
 
-  return (
-    <Overlay onClick={cerrarTicket}>
+  const contenidoModal = (
+    <>
       <Toaster richColors position="top-center" />
-      <ModalChristmasCardShell
-        character="robot"
-        speech="¡Gracias por tu compra!"
-        topClearance={46}
-      >
-        <Ticket onClick={(e) => e.stopPropagation()}>
-          <CloseButton onClick={cerrarTicket}>✕</CloseButton>
+      <Overlay onClick={cerrarTicket}>
+        <ModalChristmasCardShell
+          character="robot"
+          speech="¡Gracias por tu compra!"
+          topClearance={46}
+        >
+          <Ticket onClick={(e) => e.stopPropagation()}>
+            <CloseButton onClick={cerrarTicket}>✕</CloseButton>
 
-          {isLoading || !data ? (
-            <LoaderContainer>
-              <BeatLoader color={theme.text} size={8} />
-            </LoaderContainer>
-          ) : (
-            <>
-              {data.logo && (
-                <LogoBox>
-                  <img src={data.logo} alt="logo" />
-                </LogoBox>
-              )}
-
-              <EmpresaNombre>{data.nombre_empresa}</EmpresaNombre>
-              <EmpresaInfo>
-                {data.direccion_empresa ? `${data.direccion_empresa} - ` : ""}
-                {data.pais}
-              </EmpresaInfo>
-
-              <ComprobanteBox>
-                <strong>{data.nombre_comprobante}</strong>
-                <span>{data.nro_comprobante}</span>
-              </ComprobanteBox>
-
-              <Divider $dashed />
-
-              <InfoRow>
-                <span>FECHA</span>
-                <span>
-                  {data.fecha} {data.hora}
-                </span>
-              </InfoRow>
-              <InfoRow>
-                <span>CAJERO: </span>
-                <span>{data.nombre_usuario}</span>
-              </InfoRow>
-              {(Number(data.id_empresa) === 7382 ||
-                Number(dataempresa?.id) === 7382) && (
-                <InfoRow>
-                  <span>COMIS: </span>
-                  <span>{data.nombre_comisionista || "-"}</span>
-                </InfoRow>
-              )}
-
-              <Divider $dashed />
-
-              <SectionLabel>CLIENTE</SectionLabel>
-              <InfoRow>
-                <span>NOMBRE</span>
-                <span>{data.nombre_cliente}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>C.C</span>
-                <span>{data.cc}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>DIRECCIÓN</span>
-                <span>{data.direccion_cliente}</span>
-              </InfoRow>
-
-              <Divider $dashed />
-
-              <ProductosTable>
-                <thead>
-                  <tr>
-                    <th>C</th>
-                    <th>DESCRIPCIÓN</th>
-                    <th>P.UN</th>
-                    <th>TOT</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.productos?.map((p, i) => (
-                    <tr key={i}>
-                      <td>{p.cantidad}</td>
-                      <td>{p.descripcion}</td>
-                      <td>{formatMoney(p.precio_venta)}</td>
-                      <td>{formatMoney(p.subtotal)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </ProductosTable>
-
-              <TotalesBox>
-                <InfoRow>
-                  <span>SUBTOTAL</span>
-                  <span>{formatMoney(resumenDescuento.totalOriginal)}</span>
-                </InfoRow>
-                <DescuentoRow $activo={resumenDescuento.hayDescuento}>
-                  <span>
-                    {resumenDescuento.descuentoPorcentaje > 0
-                      ? `DESCUENTO (${resumenDescuento.descuentoPorcentaje}%)`
-                      : "DESCUENTO"}
-                  </span>
-                  <span>
-                    {resumenDescuento.hayDescuento
-                      ? `- ${formatMoney(resumenDescuento.descuentoValor)}`
-                      : formatMoney(0)}
-                  </span>
-                </DescuentoRow>
-                <TotalRow>
-                  <span>
-                    {montoAnticipoAplicado > 0 ? "TOTAL VENTA" : "TOTAL"}
-                  </span>
-                  <span>{formatMoney(resumenDescuento.montoTotal)}</span>
-                </TotalRow>
-                {montoAnticipoAplicado > 0 && (
-                  <>
-                    <AnticipoRow>
-                      <span>ANTICIPO APLICADO</span>
-                      <span>- {formatMoney(montoAnticipoAplicado)}</span>
-                    </AnticipoRow>
-                    <TotalRow>
-                      <span>SALDO PAGADO HOY</span>
-                      <span>{formatMoney(saldoPagadoHoy)}</span>
-                    </TotalRow>
-                  </>
+            {isLoading || !data ? (
+              <LoaderContainer>
+                <BeatLoader color={theme.text} size={8} />
+              </LoaderContainer>
+            ) : (
+              <>
+                {data.logo && (
+                  <LogoBox>
+                    <img src={data.logo} alt="logo" />
+                  </LogoBox>
                 )}
-              </TotalesBox>
 
-              <SonTexto>
-                SON {writtenNumber(Math.round(data.monto_total)).toUpperCase()}{" "}
-                PESOS
-              </SonTexto>
+                <EmpresaNombre>{data.nombre_empresa}</EmpresaNombre>
+                <EmpresaInfo>
+                  {data.direccion_empresa ? `${data.direccion_empresa} - ` : ""}
+                  {data.pais}
+                </EmpresaInfo>
 
-              <Divider $dashed />
+                <ComprobanteBox>
+                  <strong>{data.nombre_comprobante}</strong>
+                  <span>{data.nro_comprobante}</span>
+                </ComprobanteBox>
 
-              <SectionLabel>FORMA DE PAGO</SectionLabel>
-              {montoAnticipoAplicado > 0 && (
+                <Divider $dashed />
+
                 <InfoRow>
-                  <span>ANTICIPO APLICADO</span>
-                  <span>{formatMoney(montoAnticipoAplicado)}</span>
+                  <span>FECHA</span>
+                  <span>
+                    {data.fecha} {data.hora}
+                  </span>
                 </InfoRow>
-              )}
-              {data.formas_pago?.length > 1 && <strong>Mixto</strong>}
-              {data.formas_pago?.map((fp, i) => (
-                <InfoRow key={i}>
-                  <span>{fp.metodo?.toUpperCase()}</span>
-                  <span>{formatMoney(fp.monto)}</span>
+                <InfoRow>
+                  <span>CAJERO: </span>
+                  <span>{data.nombre_usuario}</span>
                 </InfoRow>
-              ))}
-              {montoAnticipoAplicado > 0 &&
-                (!data.formas_pago || data.formas_pago.length === 0) && (
+                {(Number(data.id_empresa) === 7382 ||
+                  Number(dataempresa?.id) === 7382) && (
                   <InfoRow>
-                    <span>SALDO PAGADO HOY</span>
-                    <span>{formatMoney(0)}</span>
+                    <span>COMIS: </span>
+                    <span>{data.nombre_comisionista || "-"}</span>
                   </InfoRow>
                 )}
 
-              {data.vuelto > 0 && (
+                <Divider $dashed />
+
+                <SectionLabel>CLIENTE</SectionLabel>
                 <InfoRow>
-                  <span>VUELTO</span>
-                  <span>{formatMoney(data.vuelto)}</span>
+                  <span>NOMBRE</span>
+                  <span>{data.nombre_cliente}</span>
                 </InfoRow>
-              )}
+                <InfoRow>
+                  <span>C.C</span>
+                  <span>{data.cc}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>DIRECCIÓN</span>
+                  <span>{data.direccion_cliente}</span>
+                </InfoRow>
 
-              <Divider $dashed />
+                <Divider $dashed />
 
-              <PiePagina>{data.pie_pagina || "- - SoftCreate POS"}</PiePagina>
+                <ProductosTable>
+                  <thead>
+                    <tr>
+                      <th>C</th>
+                      <th>DESCRIPCIÓN</th>
+                      <th>P.UN</th>
+                      <th>TOT</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.productos?.map((p, i) => (
+                      <tr key={i}>
+                        <td>{p.cantidad}</td>
+                        <td>{p.descripcion}</td>
+                        <td>{formatMoney(p.precio_venta)}</td>
+                        <td>{formatMoney(p.subtotal)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </ProductosTable>
 
-              <PdfButtonContainer>
-                <PdfButton
-                  type="button"
-                  onClick={handleGenerarPdf}
-                  disabled={generandoPdf}
-                >
-                  <Icon icon="mdi:file-pdf-box" width="18" height="18" />
-                  <span>
-                    {generandoPdf ? "Generando PDF..." : "Imprimir PDF"}
-                  </span>
-                </PdfButton>
-              </PdfButtonContainer>
-            </>
-          )}
-        </Ticket>
-      </ModalChristmasCardShell>
-    </Overlay>
+                <TotalesBox>
+                  <InfoRow>
+                    <span>SUBTOTAL</span>
+                    <span>{formatMoney(resumenDescuento.totalOriginal)}</span>
+                  </InfoRow>
+                  <DescuentoRow $activo={resumenDescuento.hayDescuento}>
+                    <span>
+                      {resumenDescuento.descuentoPorcentaje > 0
+                        ? `DESCUENTO (${resumenDescuento.descuentoPorcentaje}%)`
+                        : "DESCUENTO"}
+                    </span>
+                    <span>
+                      {resumenDescuento.hayDescuento
+                        ? `- ${formatMoney(resumenDescuento.descuentoValor)}`
+                        : formatMoney(0)}
+                    </span>
+                  </DescuentoRow>
+                  <TotalRow>
+                    <span>
+                      {montoAnticipoAplicado > 0 ? "TOTAL VENTA" : "TOTAL"}
+                    </span>
+                    <span>{formatMoney(resumenDescuento.montoTotal)}</span>
+                  </TotalRow>
+                  {montoAnticipoAplicado > 0 && (
+                    <>
+                      <AnticipoRow>
+                        <span>ANTICIPO APLICADO</span>
+                        <span>- {formatMoney(montoAnticipoAplicado)}</span>
+                      </AnticipoRow>
+                      <TotalRow>
+                        <span>SALDO PAGADO HOY</span>
+                        <span>{formatMoney(saldoPagadoHoy)}</span>
+                      </TotalRow>
+                    </>
+                  )}
+                </TotalesBox>
+
+                <SonTexto>
+                  SON{" "}
+                  {writtenNumber(Math.round(data.monto_total)).toUpperCase()}{" "}
+                  PESOS
+                </SonTexto>
+
+                <Divider $dashed />
+
+                <SectionLabel>FORMA DE PAGO</SectionLabel>
+                {montoAnticipoAplicado > 0 && (
+                  <InfoRow>
+                    <span>ANTICIPO APLICADO</span>
+                    <span>{formatMoney(montoAnticipoAplicado)}</span>
+                  </InfoRow>
+                )}
+                {data.formas_pago?.length > 1 && <strong>Mixto</strong>}
+                {data.formas_pago?.map((fp, i) => (
+                  <InfoRow key={i}>
+                    <span>{fp.metodo?.toUpperCase()}</span>
+                    <span>{formatMoney(fp.monto)}</span>
+                  </InfoRow>
+                ))}
+                {montoAnticipoAplicado > 0 &&
+                  (!data.formas_pago || data.formas_pago.length === 0) && (
+                    <InfoRow>
+                      <span>SALDO PAGADO HOY</span>
+                      <span>{formatMoney(0)}</span>
+                    </InfoRow>
+                  )}
+
+                {data.vuelto > 0 && (
+                  <InfoRow>
+                    <span>VUELTO</span>
+                    <span>{formatMoney(data.vuelto)}</span>
+                  </InfoRow>
+                )}
+
+                <Divider $dashed />
+
+                <PiePagina>{data.pie_pagina || "- - SoftCreate POS"}</PiePagina>
+
+                <PdfButtonContainer>
+                  <PdfButton
+                    type="button"
+                    onClick={handleGenerarPdf}
+                    disabled={generandoPdf}
+                  >
+                    <Icon icon="mdi:file-pdf-box" width="18" height="18" />
+                    <span>
+                      {generandoPdf ? "Generando PDF..." : "Imprimir PDF"}
+                    </span>
+                  </PdfButton>
+                </PdfButtonContainer>
+              </>
+            )}
+          </Ticket>
+        </ModalChristmasCardShell>
+      </Overlay>
+    </>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(contenidoModal, document.body)
+    : contenidoModal;
 };
 
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
   z-index: 1000;
 `;
 

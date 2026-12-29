@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at": "2026-12-28T22:29:46.109Z",
+  "generated_at": "2026-12-29T02:56:07.814Z",
   "roots": {
     "pos": "C:\\Users\\JOHAN CALDERON\\Documents\\Sistema_Ventas",
     "softbook": "C:\\Users\\JOHAN CALDERON\\Documents\\SoftBook"
@@ -741,8 +741,8 @@
     "SoftCreate POS:src/components/organismos/POSDesing/IngresoCobro.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/components/organismos/POSDesing/IngresoCobro.jsx",
-      "sha256": "c7217f20ef4be5960cde7691cde07a090c959502c780d471307f276caadc9662",
-      "size": 48433
+      "sha256": "f83f69dafb27e69b8a1ab20c1b17c7e8face765325561177d2973a37918875c9",
+      "size": 61566
     },
     "SoftCreate POS:src/components/organismos/POSDesing/MenuFlotante.jsx": {
       "sistema": "SoftCreate POS",
@@ -1341,38 +1341,38 @@
     "SoftCreate POS:src/reports/TicketAbonoCredito.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/reports/TicketAbonoCredito.jsx",
-      "sha256": "d65427a5fd0534ecac9c663c94887ac793b9185d2ae9f774456bb0a63801fc50",
-      "size": 9445
+      "sha256": "ca04b2bdd9cbddaa1170642e32f7364a9d9102602ac526fd1da4317a4ef3de9f",
+      "size": 8666
     },
     "SoftCreate POS:src/reports/TicketAnticipo.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/reports/TicketAnticipo.jsx",
-      "sha256": "13de6db6828a241f69ab717ca1e3bb11c9c680c9ab7c916461fa5fbe56010091",
-      "size": 7190
+      "sha256": "3bf8a01a600fef393481d1c953ad743de2b071a05386863791fb123411cf4719",
+      "size": 6414
     },
     "SoftCreate POS:src/reports/TicketEntradasSalidas.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/reports/TicketEntradasSalidas.jsx",
-      "sha256": "c051cb7450c531930e34f5fcc223510f50385ef077d24d7587a30cc20dc49574",
-      "size": 7032
+      "sha256": "8fd40f8478f42d73714bc49506b5bf99c273fc048bb1eb7d92f4b32e1e7128b1",
+      "size": 4126
     },
     "SoftCreate POS:src/reports/TicketPrueba.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/reports/TicketPrueba.jsx",
-      "sha256": "89d8b4b29c910db691632045ae8812652f1f8252af7e344f3b2981053d947497",
-      "size": 3457
+      "sha256": "ca86e3be2244d46eecd0f6fb0834d9730deda9a9fe3ca5189e7b4832d7e83887",
+      "size": 1134
     },
     "SoftCreate POS:src/reports/TicketVenta.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/reports/TicketVenta.jsx",
-      "sha256": "845d710f7377fc239c6ab27d5cb21e4a5df2d411cbb394e03543821ed66594bb",
-      "size": 17921
+      "sha256": "a961dd66ec8b5d00c7be72c6401f8ffd15ad5c2057551bb209a7d756be178cbe",
+      "size": 17870
     },
     "SoftCreate POS:src/reports/TicketVentaModal.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/reports/TicketVentaModal.jsx",
-      "sha256": "a4c8019c17ab063f9736853a9298d3990aca72cc664d18b74417609335c7791f",
-      "size": 17962
+      "sha256": "928c329c8581d9e0fe5cfcb76ecd1123727b3985bc55cf8756d8a3d7ebfbc444",
+      "size": 17910
     },
     "SoftCreate POS:src/routers/routes.jsx": {
       "sistema": "SoftCreate POS",
@@ -1443,8 +1443,8 @@
     "SoftCreate POS:src/store/CreditosStore.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/store/CreditosStore.jsx",
-      "sha256": "907537b962a8fe1f78f8a9d0f8b4f51e609c88afbe015369be8dad671a13f82c",
-      "size": 991
+      "sha256": "c83b86225f9a16d90042ea291e5e91112c5ccbd2c94afa7350068a326db0b4c9",
+      "size": 1624
     },
     "SoftCreate POS:src/store/DashboardStore.jsx": {
       "sistema": "SoftCreate POS",
@@ -1509,8 +1509,8 @@
     "SoftCreate POS:src/store/MovimientosCreditosStore.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/store/MovimientosCreditosStore.jsx",
-      "sha256": "fb426a02c394ae2bfdcd7f9098f0d4c824fe8bd528ca1b264e40c6f659566a05",
-      "size": 930
+      "sha256": "6a0499e3ff3cf593dbdd6054bdfc4d40a83ded31f74a844d2701c0e37cd4d73d",
+      "size": 1054
     },
     "SoftCreate POS:src/store/MovStockStore.jsx": {
       "sistema": "SoftCreate POS",
@@ -1575,8 +1575,8 @@
     "SoftCreate POS:src/store/VentasStore.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/store/VentasStore.jsx",
-      "sha256": "b22205636e86124e78e4ded92635f74799847e3a77c746484cd6de968120fba9",
-      "size": 2923
+      "sha256": "018bc6bb1573fff84af0769817a80a70d73fd748502dad54d57113fa7a9ded52",
+      "size": 3063
     },
     "SoftCreate POS:src/styles/breakpoints.jsx": {
       "sistema": "SoftCreate POS",
@@ -1659,8 +1659,8 @@
     "SoftCreate POS:src/supabase/crudCreditos.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/supabase/crudCreditos.jsx",
-      "sha256": "b9f25b2fb6fd7723233199ffaeb5d36f02f82e80cd7b4784079b95c46b779fcb",
-      "size": 1746
+      "sha256": "0cc4ad334be7725ee3ba29067084d08ee99522c5e2e09b0ccfe0329c51a3e3b5",
+      "size": 2505
     },
     "SoftCreate POS:src/supabase/crudDetalleVenta.jsx": {
       "sistema": "SoftCreate POS",
@@ -1707,8 +1707,8 @@
     "SoftCreate POS:src/supabase/crudMovimientosCreditos.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/supabase/crudMovimientosCreditos.jsx",
-      "sha256": "1b49e05937954b349b6ffc5994295d79178e7267ad27e3b54f7ae5e9dd2c128a",
-      "size": 776
+      "sha256": "6a2bb08343e75ba2aba04f8a0dacca64825bd12a2f9ef47809df1347ca565a71",
+      "size": 1402
     },
     "SoftCreate POS:src/supabase/crudMovimientosStock.jsx": {
       "sistema": "SoftCreate POS",
@@ -1827,8 +1827,8 @@
     "SoftCreate POS:src/tanstack/CreditosStack.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/tanstack/CreditosStack.jsx",
-      "sha256": "72161296a98b7783adcb510cec3fd8c1209e0c83ae65da58c4b5296dc3ee7e6c",
-      "size": 9511
+      "sha256": "2023393e007cc197fe184edd78a761fc4164b084e434dd697aff664dbc7ebcc9",
+      "size": 9629
     },
     "SoftCreate POS:src/tanstack/DetallesVentaStack.jsx": {
       "sistema": "SoftCreate POS",
@@ -1929,8 +1929,8 @@
     "SoftCreate POS:src/tanstack/VentasStack.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/tanstack/VentasStack.jsx",
-      "sha256": "c13a66468f8a0ed49b8a553f97e68598cef764f8cad433af6afc34b17fe6e993",
-      "size": 28047
+      "sha256": "271ea61d738a6c1b410b832087badabe38101a59614841204d3ea2379675b81b",
+      "size": 30688
     },
     "SoftCreate POS:src/utils/abonoCreditoLogic.js": {
       "sistema": "SoftCreate POS",
@@ -1959,8 +1959,8 @@
     "SoftCreate POS:src/utils/CreatePdf.jsx": {
       "sistema": "SoftCreate POS",
       "relPath": "src/utils/CreatePdf.jsx",
-      "sha256": "d713b6b2cd783274d001fe862030a56c4187ccb99cb88e1e549cd7345cb1e4b8",
-      "size": 7951
+      "sha256": "7f1818101833a17513899f7af278752b1db0921b05da2be3d4902244a0a95121",
+      "size": 3551
     },
     "SoftCreate POS:src/utils/dataEstatica.jsx": {
       "sistema": "SoftCreate POS",
@@ -1971,8 +1971,8 @@
     "SoftCreate POS:src/utils/escposTicket.js": {
       "sistema": "SoftCreate POS",
       "relPath": "src/utils/escposTicket.js",
-      "sha256": "4952a9aead269bd9bf37f0ce3c669e4bfd0aa6a599d9f0ce886cb8b6a66c46ec",
-      "size": 16810
+      "sha256": "f8a017d2f27827c5a37c826337e3fe08f1bdd0c0da298f0c4327c96fb0cca8e1",
+      "size": 14906
     },
     "SoftCreate POS:src/utils/facturaCorreoHelper.js": {
       "sistema": "SoftCreate POS",
@@ -2027,6 +2027,12 @@
       "relPath": "src/utils/ticketMovimientoHelper.js",
       "sha256": "2b74e6cd33497a53930993cd9cfd9317344ec1451c48c3fb407207eceb3032f9",
       "size": 7378
+    },
+    "SoftCreate POS:src/utils/ventaCreditoLogic.js": {
+      "sistema": "SoftCreate POS",
+      "relPath": "src/utils/ventaCreditoLogic.js",
+      "sha256": "3aee985dfd724faf4a53d548806df17b7481c87d4a6f0e8d6fbdca5ad80e5364",
+      "size": 6561
     },
     "SoftCreate POS:supabase/migrations/003_facturas_noviembre_2026.sql": {
       "sistema": "SoftCreate POS",

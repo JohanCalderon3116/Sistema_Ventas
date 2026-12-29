@@ -73,9 +73,7 @@ export const NotificacionesSistema = ({ estadoSuscripcion }) => {
           $tieneAlertas={notificaciones.length > 0}
         >
           <Icon icon="lucide:bell" width="19" height="19" />
-          {notificaciones.length > 0 && (
-            <Badge>{notificaciones.length}</Badge>
-          )}
+          {notificaciones.length > 0 && <Badge>{notificaciones.length}</Badge>}
         </CampanaBtn>
 
         {abierto && (
@@ -96,7 +94,11 @@ export const NotificacionesSistema = ({ estadoSuscripcion }) => {
                 {notificaciones.map((item) => (
                   <NotificacionItem key={item.id}>
                     <div className="titulo-row">
-                      <Icon icon="lucide:alert-triangle" width="17" height="17" />
+                      <Icon
+                        icon="lucide:alert-triangle"
+                        width="17"
+                        height="17"
+                      />
                       <strong>{item.titulo}</strong>
                     </div>
                     <p>{item.mensaje}</p>
@@ -130,9 +132,7 @@ export const NotificacionesSistema = ({ estadoSuscripcion }) => {
               <Icon icon="lucide:x" width="16" height="16" />
             </CerrarMiniBtn>
           </PopupHeader>
-          <PopupTexto>
-            {construirMensajeAviso24h(estadoSuscripcion)}
-          </PopupTexto>
+          <PopupTexto>{construirMensajeAviso24h(estadoSuscripcion)}</PopupTexto>
           <PopupAcciones>
             <Btn1
               titulo="Enviar soporte a Verónica"
@@ -152,7 +152,7 @@ const CampanaWrapper = styled.div`
   position: fixed;
   top: 14px;
   right: 16px;
-  z-index: 1500;
+  z-index: 90;
 `;
 
 const CampanaBtn = styled.button`

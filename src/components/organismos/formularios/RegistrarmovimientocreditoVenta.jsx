@@ -47,100 +47,102 @@ export function RegistrarmovimientocreditoVenta({ onClose }) {
   }
 
   const contenidoModal = (
-    <Container>
-      <Toaster richColors></Toaster>
-      {isPending ? (
-        <ConteinerLoader>
-          <span>
-            <strong>Guardando</strong>
-          </span>
-          <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
-        </ConteinerLoader>
-      ) : (
-        <ModalChristmasCardShell
-          character="kid1"
-          speech="¡Fiado registrado!"
-          topClearance={42}
-        >
-          <div className="sub-contenedor">
-            <div className="headers">
-              <section>
-                <h1>Registrar fiado</h1>
-              </section>
-              <section>
-                <BtnClose funcion={onClose} />
-              </section>
+    <>
+      <Toaster richColors />
+      <Container>
+        {isPending ? (
+          <ConteinerLoader>
+            <span>
+              <strong>Guardando</strong>
+            </span>
+            <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
+          </ConteinerLoader>
+        ) : (
+          <ModalChristmasCardShell
+            character="kid1"
+            speech="¡Fiado registrado!"
+            topClearance={42}
+          >
+            <div className="sub-contenedor">
+              <div className="headers">
+                <section>
+                  <h1>Registrar fiado</h1>
+                </section>
+                <section>
+                  <BtnClose funcion={onClose} />
+                </section>
+              </div>
+              <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+                <section className="form-subcontainer">
+                  <BuscadorList
+                    data={datacreditos}
+                    onSelect={setCreditosItemSelect}
+                    itemSelect={creditosItemSelect}
+                    setBuscador={setBuscadorCreditos}
+                    displayField="nombres"
+                  ></BuscadorList>
+                  <Detalle>
+                    Nombre:{" "}
+                    <strong>
+                      {" "}
+                      {creditosItemSelect?.nombres
+                        ? creditosItemSelect?.nombres
+                        : "-"}{" "}
+                    </strong>
+                  </Detalle>
+                  <Detalle>
+                    Credito máximo aprobado:{" "}
+                    <strong>
+                      {" "}
+                      {creditosItemSelect?.cupo_maximo
+                        ? FormatearNumeroDinero(
+                            creditosItemSelect?.cupo_maximo,
+                            "COP",
+                            "CO",
+                          )
+                        : "-"}{" "}
+                    </strong>
+                  </Detalle>
+                  <Detalle>
+                    Credito disponible:
+                    <strong>
+                      {" "}
+                      {creditosItemSelect?.credito_disponible
+                        ? FormatearNumeroDinero(
+                            creditosItemSelect?.credito_disponible,
+                            "COP",
+                            "CO",
+                          )
+                        : "-"}{" "}
+                    </strong>
+                  </Detalle>
+                  <article>
+                    <InputText icono={<v.iconoflechaderecha />}>
+                      <input
+                        className="form__field"
+                        type="text"
+                        placeholder="Observacion (opcional)"
+                        {...register("observacion")}
+                      />
+                      <label className="form__label">
+                        Observacion (Opcional)
+                      </label>
+                    </InputText>
+                  </article>
+                  <Btn1
+                    disabled={!creditosItemSelect?.nombres}
+                    icono={<v.iconoguardar />}
+                    titulo="Guardar"
+                    bgcolor="#18181B"
+                    color="#FFFFFF"
+                  />
+                </section>
+              </form>
             </div>
-            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-              <section className="form-subcontainer">
-                <BuscadorList
-                  data={datacreditos}
-                  onSelect={setCreditosItemSelect}
-                  itemSelect={creditosItemSelect}
-                  setBuscador={setBuscadorCreditos}
-                  displayField="nombres"
-                ></BuscadorList>
-                <Detalle>
-                  Nombre:{" "}
-                  <strong>
-                    {" "}
-                    {creditosItemSelect?.nombres
-                      ? creditosItemSelect?.nombres
-                      : "-"}{" "}
-                  </strong>
-                </Detalle>
-                <Detalle>
-                  Credito máximo aprobado:{" "}
-                  <strong>
-                    {" "}
-                    {creditosItemSelect?.cupo_maximo
-                      ? FormatearNumeroDinero(
-                          creditosItemSelect?.cupo_maximo,
-                          "COP",
-                          "CO",
-                        )
-                      : "-"}{" "}
-                  </strong>
-                </Detalle>
-                <Detalle>
-                  Credito disponible:
-                  <strong>
-                    {" "}
-                    {creditosItemSelect?.credito_disponible
-                      ? FormatearNumeroDinero(
-                          creditosItemSelect?.credito_disponible,
-                          "COP",
-                          "CO",
-                        )
-                      : "-"}{" "}
-                  </strong>
-                </Detalle>
-                <article>
-                  <InputText icono={<v.iconoflechaderecha />}>
-                    <input
-                      className="form__field"
-                      type="text"
-                      placeholder="Observacion (opcional)"
-                      {...register("observacion")}
-                    />
-                    <label className="form__label">
-                      Observacion (Opcional)
-                    </label>
-                  </InputText>
-                </article>
-                <Btn1
-                  disabled={!creditosItemSelect?.nombres}
-                  icono={<v.iconoguardar />}
-                  titulo="Guardar"
-                  bgcolor="#18181B"
-                  color="#FFFFFF"
-                />
-              </section>
-            </form>
-          </div>
-        </ModalChristmasCardShell>
-      )}
-    </Container>
+          </ModalChristmasCardShell>
+        )}
+      </Container>
+    </>
   );
 
   return typeof document !== "undefined"

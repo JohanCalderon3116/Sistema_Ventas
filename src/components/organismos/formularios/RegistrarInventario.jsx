@@ -77,112 +77,114 @@ export function RegistrarInventario({ onClose }) {
   }
 
   const contenidoModal = (
-    <Container>
+    <>
       <Toaster richColors />
-      {isPending ? (
-        <ConteinerLoader>
-          <span>
-            <strong>Guardando</strong>
-          </span>
-          <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
-        </ConteinerLoader>
-      ) : (
-        <ModalChristmasCardShell
-          character="elf"
-          speech="¡Stock navideño al día!"
-          topClearance={42}
-        >
-          <SubContenedor className="sub-contenedor">
-            <RadioChecks />
-            <div className="headers">
-              <section>
-                <h1>
-                  {tipo === "ingreso"
-                    ? "Registrar entrada"
-                    : "Registrar salida"}
-                </h1>
-              </section>
-              <section>
-                <BtnClose funcion={onClose} />
-              </section>
-            </div>
-            <form className="formulario" onSubmit={handleSubmit(handlesub)}>
-              <section className="form-subcontainer">
-                <BuscadorList
-                  data={dataProductos}
-                  onSelect={selectProductos}
-                  setBuscador={setBuscador}
-                />
-                <InfoRow>
-                  <span>Producto</span>
-                  <strong>{ProductosItemSelect?.nombre || "-"}</strong>
-                </InfoRow>
-                <InfoRow>
-                  <span>Stock actual</span>
-                  <strong className="stock">
-                    {dataStock?.stock ? dataStock.stock : "-"}
-                  </strong>
-                </InfoRow>
-                <ContainerSelector>
-                  <label>Sucursal</label>
-                  <SelectList
-                    data={dataSucursales}
-                    itemSelect={sucursalesItemSelect}
-                    onSelect={selectSucursal}
-                    displayField="nombre"
+      <Container>
+        {isPending ? (
+          <ConteinerLoader>
+            <span>
+              <strong>Guardando</strong>
+            </span>
+            <BeatLoader color={theme.color1 || "#8B5CF6"} size={8} />
+          </ConteinerLoader>
+        ) : (
+          <ModalChristmasCardShell
+            character="elf"
+            speech="¡Stock navideño al día!"
+            topClearance={42}
+          >
+            <SubContenedor className="sub-contenedor">
+              <RadioChecks />
+              <div className="headers">
+                <section>
+                  <h1>
+                    {tipo === "ingreso"
+                      ? "Registrar entrada"
+                      : "Registrar salida"}
+                  </h1>
+                </section>
+                <section>
+                  <BtnClose funcion={onClose} />
+                </section>
+              </div>
+              <form className="formulario" onSubmit={handleSubmit(handlesub)}>
+                <section className="form-subcontainer">
+                  <BuscadorList
+                    data={dataProductos}
+                    onSelect={selectProductos}
+                    setBuscador={setBuscador}
                   />
-                </ContainerSelector>
-                <ContainerSelector>
-                  <label>Almacen</label>
-                  <SelectList
-                    data={dataAlmacenes}
-                    itemSelect={almacenSelelctItem}
-                    onSelect={setAlmacenSelelctItem}
-                    displayField="nombre"
-                  />
-                </ContainerSelector>
-                <article>
-                  <InputText icono={<v.iconoflechaderecha />}>
-                    <input
-                      className="form__field"
-                      type="number"
-                      placeholder="cantidad"
-                      {...register("cantidad", { required: true })}
+                  <InfoRow>
+                    <span>Producto</span>
+                    <strong>{ProductosItemSelect?.nombre || "-"}</strong>
+                  </InfoRow>
+                  <InfoRow>
+                    <span>Stock actual</span>
+                    <strong className="stock">
+                      {dataStock?.stock ? dataStock.stock : "-"}
+                    </strong>
+                  </InfoRow>
+                  <ContainerSelector>
+                    <label>Sucursal</label>
+                    <SelectList
+                      data={dataSucursales}
+                      itemSelect={sucursalesItemSelect}
+                      onSelect={selectSucursal}
+                      displayField="nombre"
                     />
-                    <label className="form__label">Cantidad...</label>
-                    {errors.cantidad?.type === "required" && (
-                      <p>Campo requerido</p>
-                    )}
-                  </InputText>
-                </article>
-                <article>
-                  <InputText icono={<v.iconoflechaderecha />}>
-                    <input
-                      className="form__field"
-                      type="text"
-                      placeholder="detalle"
-                      {...register("detalle")}
+                  </ContainerSelector>
+                  <ContainerSelector>
+                    <label>Almacen</label>
+                    <SelectList
+                      data={dataAlmacenes}
+                      itemSelect={almacenSelelctItem}
+                      onSelect={setAlmacenSelelctItem}
+                      displayField="nombre"
                     />
-                    <label className="form__label">
-                      Detalle (Puede ir en blanco).
-                    </label>
-                  </InputText>
-                </article>
-                <div className="button-container">
-                  <Btn1
-                    disabled={!ProductosItemSelect?.nombre}
-                    icono={<v.iconoguardar />}
-                    titulo="Guardar"
-                    bgcolor="#18181B"
-                    color="#ffffff"
-                  />
-                </div>
-              </section>
-            </form>
-          </SubContenedor>
-        </ModalChristmasCardShell>
-      )}
-    </Container>
+                  </ContainerSelector>
+                  <article>
+                    <InputText icono={<v.iconoflechaderecha />}>
+                      <input
+                        className="form__field"
+                        type="number"
+                        placeholder="cantidad"
+                        {...register("cantidad", { required: true })}
+                      />
+                      <label className="form__label">Cantidad...</label>
+                      {errors.cantidad?.type === "required" && (
+                        <p>Campo requerido</p>
+                      )}
+                    </InputText>
+                  </article>
+                  <article>
+                    <InputText icono={<v.iconoflechaderecha />}>
+                      <input
+                        className="form__field"
+                        type="text"
+                        placeholder="detalle"
+                        {...register("detalle")}
+                      />
+                      <label className="form__label">
+                        Detalle (Puede ir en blanco).
+                      </label>
+                    </InputText>
+                  </article>
+                  <div className="button-container">
+                    <Btn1
+                      disabled={!ProductosItemSelect?.nombre}
+                      icono={<v.iconoguardar />}
+                      titulo="Guardar"
+                      bgcolor="#18181B"
+                      color="#ffffff"
+                    />
+                  </div>
+                </section>
+              </form>
+            </SubContenedor>
+          </ModalChristmasCardShell>
+        )}
+      </Container>
+    </>
   );
 
   return typeof document !== "undefined"

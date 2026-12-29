@@ -1,8 +1,10 @@
-import styled, { useTheme } from "styled-components";
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import styled, { useTheme } from "styled-components";
 import { BeatLoader } from "react-spinners";
 import { Icon } from "@iconify/react";
 import { ModalChristmasCardShell } from "../../christmas";
+import { useBloquearScrollFondo } from "../../hooks/useBloquearScrollFondo";
 import { useCreditosStore } from "../../store/CreditosStore";
 import { useMovimientosCreditosStore } from "../../store/MovimientosCreditosStore";
 import { useObtenerMovimientosCreditoQueryStack } from "../../tanstack/CreditosStack";
@@ -25,6 +27,8 @@ export function HistorialCreditoModal() {
   const { abrirTicketCredito } = useMovimientosCreditosStore();
   const { data, isLoading } = useObtenerMovimientosCreditoQueryStack();
 
+  useBloquearScrollFondo(isHistorialOpen);
+
   if (!isHistorialOpen) return null;
 
   const movimientos = data?.filter((m) => m.tipo_movimiento === tab) ?? [];
@@ -34,92 +38,98 @@ export function HistorialCreditoModal() {
     cerrarHistorial();
   };
 
+  const contenidoModal = (
+    <Overlay onClick={handleClose}>
+      <ModalChristmasCardShell
+        character="snowman"
+        speech="¡Historial al día!"
+        topClearance={46}
+      >
+        <Panel onClick={(e) => e.stopPropagation()}>
+          <CloseButton type="button" onClick={handleClose}>
+            ✕
+          </CloseButton>
+          <Titulo>{creditosItemSelect?.clientes_proveedores?.nombres}</Titulo>
+
+          <Tabs>
+            <TabBtn
+              type="button"
+              $active={tab === "venta"}
+              onClick={() => setTab("venta")}
+            >
+              Ventas
+            </TabBtn>
+            <TabBtn
+              type="button"
+              $active={tab === "abono"}
+              onClick={() => setTab("abono")}
+            >
+              Abonos
+            </TabBtn>
+          </Tabs>
+
+          {isLoading ? (
+            <LoaderContainer>
+              <BeatLoader color={theme.text} size={8} />
+            </LoaderContainer>
+          ) : movimientos.length === 0 ? (
+            <Vacio>
+              No hay {tab === "venta" ? "ventas" : "abonos"} registrados
+            </Vacio>
+          ) : (
+            <Lista>
+              {movimientos.map((m) => (
+                <Item
+                  key={m.id}
+                  $clickable={true}
+                  onClick={() =>
+                    tab === "venta"
+                      ? abrirTicketCredito(m.id_venta)
+                      : setAbonoTicket(m)
+                  }
+                  title={
+                    tab === "venta"
+                      ? "Ver ticket de venta"
+                      : "Ver comprobante de abono"
+                  }
+                >
+                  <Fila>
+                    <FechaTexto>
+                      {formatearFechaHoraExacta(m.fecha_movimiento)}
+                    </FechaTexto>
+                    <ValorTicket>
+                      <strong>{formatMoney(m.valor)}</strong>
+                      <Icon
+                        icon="mdi:receipt-text-outline"
+                        width="16"
+                        height="16"
+                      />
+                    </ValorTicket>
+                  </Fila>
+                  {tab === "abono" && (
+                    <MetodoRow>
+                      <MetodoBadge>
+                        {m.metodo_pago || m.metodos_pago?.nombre || "Efectivo"}
+                      </MetodoBadge>
+                    </MetodoRow>
+                  )}
+                  {m.observacion && m.observacion !== "-" && (
+                    <Observacion>{m.observacion}</Observacion>
+                  )}
+                </Item>
+              ))}
+            </Lista>
+          )}
+        </Panel>
+      </ModalChristmasCardShell>
+    </Overlay>
+  );
+
   return (
     <>
-      <Overlay onClick={handleClose}>
-        <ModalChristmasCardShell
-          character="snowman"
-          speech="¡Historial al día!"
-          topClearance={46}
-        >
-          <Panel onClick={(e) => e.stopPropagation()}>
-            <CloseButton type="button" onClick={handleClose}>
-              ✕
-            </CloseButton>
-            <Titulo>{creditosItemSelect?.clientes_proveedores?.nombres}</Titulo>
-
-            <Tabs>
-              <TabBtn
-                type="button"
-                $active={tab === "venta"}
-                onClick={() => setTab("venta")}
-              >
-                Ventas
-              </TabBtn>
-              <TabBtn
-                type="button"
-                $active={tab === "abono"}
-                onClick={() => setTab("abono")}
-              >
-                Abonos
-              </TabBtn>
-            </Tabs>
-
-            {isLoading ? (
-              <LoaderContainer>
-                <BeatLoader color={theme.text} size={8} />
-              </LoaderContainer>
-            ) : movimientos.length === 0 ? (
-              <Vacio>
-                No hay {tab === "venta" ? "ventas" : "abonos"} registrados
-              </Vacio>
-            ) : (
-              <Lista>
-                {movimientos.map((m) => (
-                  <Item
-                    key={m.id}
-                    $clickable={true}
-                    onClick={() =>
-                      tab === "venta"
-                        ? abrirTicketCredito(m.id_venta)
-                        : setAbonoTicket(m)
-                    }
-                    title={
-                      tab === "venta"
-                        ? "Ver ticket de venta"
-                        : "Ver comprobante de abono"
-                    }
-                  >
-                    <Fila>
-                      <FechaTexto>
-                        {formatearFechaHoraExacta(m.fecha_movimiento)}
-                      </FechaTexto>
-                      <ValorTicket>
-                        <strong>{formatMoney(m.valor)}</strong>
-                        <Icon
-                          icon="mdi:receipt-text-outline"
-                          width="16"
-                          height="16"
-                        />
-                      </ValorTicket>
-                    </Fila>
-                    {tab === "abono" && (
-                      <MetodoRow>
-                        <MetodoBadge>
-                          {m.metodo_pago || m.metodos_pago?.nombre || "Efectivo"}
-                        </MetodoBadge>
-                      </MetodoRow>
-                    )}
-                    {m.observacion && m.observacion !== "-" && (
-                      <Observacion>{m.observacion}</Observacion>
-                    )}
-                  </Item>
-                ))}
-              </Lista>
-            )}
-          </Panel>
-        </ModalChristmasCardShell>
-      </Overlay>
+      {typeof document !== "undefined"
+        ? createPortal(contenidoModal, document.body)
+        : contenidoModal}
       <TicketMovimientoModal
         isOpen={Boolean(abonoTicket)}
         onClose={() => setAbonoTicket(null)}
@@ -135,9 +145,13 @@ const Overlay = styled.div`
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
   z-index: 1000;
 `;
 

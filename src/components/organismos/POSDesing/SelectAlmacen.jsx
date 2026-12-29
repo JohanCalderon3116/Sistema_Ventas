@@ -1,4 +1,6 @@
+import { createPortal } from "react-dom";
 import styled from "styled-components";
+import { useBloquearScrollFondo } from "../../../hooks/useBloquearScrollFondo";
 import { useProductosStore } from "../../../store/ProductosStore";
 import { useVentasStore } from "../../../store/VentasStore";
 import { useStockStore } from "../../../store/StockStore";
@@ -40,7 +42,9 @@ export const SelectAlmacen = () => {
   };
   const maxStock = Math.max(1, ...data.map((i) => i.stock));
 
-  return (
+  useBloquearScrollFondo(true);
+
+  const contenidoModal = (
     <Overlay>
       <ModalChristmasCardShell
         character="elf"
@@ -145,6 +149,10 @@ export const SelectAlmacen = () => {
       </ModalChristmasCardShell>
     </Overlay>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(contenidoModal, document.body)
+    : contenidoModal;
 };
 
 const GREEN = "#10B981";
@@ -181,11 +189,13 @@ const Overlay = styled.div`
   inset: 0;
   background-color: rgba(8, 9, 10, 0.55);
   backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
+  z-index: 1000;
   padding: 16px;
+  box-sizing: border-box;
 `;
 
 const Docket = styled.div`

@@ -1,6 +1,8 @@
-import styled, { keyframes } from "styled-components";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import styled, { keyframes } from "styled-components";
 import { Icon } from "@iconify/react";
+import { useBloquearScrollFondo } from "../../../hooks/useBloquearScrollFondo";
 import { useResumenVentaStore } from "../../../store/ResumenVentaStore";
 import { useEmpresaStore } from "../../../store/EmpresaStore";
 import { FormatearNumeroDinero } from "../../../utils/Conversiones";
@@ -43,11 +45,13 @@ export const PantallaMuestraValoresVenta = () => {
     };
   }, [open, cerrarResumenVenta]);
 
+  useBloquearScrollFondo(open);
+
   if (!open) return null;
   const fmt = (v) =>
     FormatearNumeroDinero(v || 0, dataempresa?.currency, dataempresa?.iso);
 
-  return (
+  const contenidoModal = (
     <Overlay onClick={cerrarResumenVenta}>
       <Container onClick={(e) => e.stopPropagation()}>
         <Contenido>
@@ -88,6 +92,10 @@ export const PantallaMuestraValoresVenta = () => {
       </Container>
     </Overlay>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(contenidoModal, document.body)
+    : contenidoModal;
 };
 
 const Overlay = styled.div`

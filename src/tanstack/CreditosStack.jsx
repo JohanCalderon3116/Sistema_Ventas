@@ -19,7 +19,7 @@ import {
   validarDatosAbonoCredito,
 } from "../utils/abonoCreditoLogic";
 
-export const useMostrarCreditosQueryStack = () => {
+export const useMostrarCreditosQueryStack = ({ enabled = true } = {}) => {
   const { dataempresa } = useEmpresaStore();
   const { mostrarCreditos } = useCreditosStore();
   return useQuery({
@@ -33,21 +33,22 @@ export const useMostrarCreditosQueryStack = () => {
       mostrarCreditos({
         id_empresa: dataempresa?.id,
       }),
-    enabled: !!dataempresa?.id,
+    enabled: Boolean(dataempresa?.id) && Boolean(enabled),
     retry: 1,
   });
 };
-export const useBuscarCreditsoQueryStack = () => {
+
+export const useBuscarCreditsoQueryStack = ({ enabled = true } = {}) => {
   const { buscador: buscadorCreditos, buscarCreditos } = useCreditosStore();
   const { dataempresa } = useEmpresaStore();
   return useQuery({
-    queryKey: ["buscar creditos", buscadorCreditos],
+    queryKey: ["buscar creditos", dataempresa?.id, buscadorCreditos],
     queryFn: () =>
       buscarCreditos({
         id_empresa: dataempresa?.id,
         nombres: buscadorCreditos,
       }),
-    enabled: !!dataempresa?.id,
+    enabled: Boolean(dataempresa?.id) && Boolean(enabled),
     refetchOnWindowFocus: false,
     retry: 1,
   });

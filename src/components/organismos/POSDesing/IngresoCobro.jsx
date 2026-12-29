@@ -1,6 +1,7 @@
 import styled, { useTheme } from "styled-components";
 import { Icon } from "@iconify/react";
 import { InputText } from "../formularios/InputText";
+import { InputText2 } from "../formularios/InputText2";
 import { FormatearNumeroDinero } from "../../../utils/Conversiones";
 import {
   useEffect,
@@ -21,27 +22,40 @@ import {
 import { PanelBuscador } from "./PanelBuscador";
 import { useClientesProveedoresStore } from "../../../store/ClientesProveedoresStore";
 import { useMetodosPagoStore } from "../../../store/MetodosPagoStore";
-import { RegistrarmovimientocreditoVenta } from "../formularios/RegistrarmovimientocreditoVenta";
-import { Linea } from "../../atomos/Linea";
+import { useCreditosStore } from "../../../store/CreditosStore";
 import { useSerealizacionesStore } from "../../../store/SerealizacionesStore";
 import ticket from "../../../reports/TicketVenta";
 import { useProductosStore } from "../../../store/ProductosStore";
 import { useBuscarClientesQueryStack } from "../../../tanstack/ClientesProveedoresStack";
 import { useConfirmarVentasMutationStack } from "../../../tanstack/VentasStack";
+import {
+  useBuscarCreditsoQueryStack,
+  useMostrarCreditosQueryStack,
+} from "../../../tanstack/CreditosStack";
 import { BeatLoader } from "react-spinners";
 import { useMostrarMonedaQueryStack } from "../../../tanstack/MonedaStack";
 import { SelectList } from "../../ui/lists/SelectList";
+import { BuscadorList } from "../../ui/lists/Buscador";
 import { Switch } from "../../ui/toogles/Switch";
 import { useMostrarUsuariosXEmpresaQueryStack } from "../../../tanstack/UsuariosStack";
 import { useMostrarAnticiposPorEmpresaQueryStack } from "../../../tanstack/AnticiposStack";
 import { useImpresorasStore } from "../../../store/ImpresorasStore";
 import { imprimirPdfDirectoQZ } from "../../../utils/qzPrinter";
 import { evaluarClienteFacturaCorreo } from "../../../utils/facturaCorreoHelper";
+import {
+  buscarCreditoPorClienteId,
+  calcularResumenCreditoEnVivo,
+  esClienteGenerico,
+  esCreditoAprobadoValido,
+  esMetodoCredito,
+  extraerClienteDesdeCredito,
+  validarVentaCredito,
+} from "../../../utils/ventaCreditoLogic";
 import { toast } from "sonner";
 
 export const IngresoCobro = forwardRef((props, ref) => {
-  const [openRegistro, setOpenRegistro] = useState(false);
   const [stateBuscadorClientes, setStateBuscadorClientes] = useState(false);
+  const [avisoCreditoCliente, setAvisoCreditoCliente] = useState("");
   const [montoManualEfectivo, setMontoManualEfectivo] = useState("");
   const [recibido, setRecibido] = useState(0);
   const [inputDescuento, setInputDescuento] = useState("");
@@ -129,6 +143,15 @@ export const IngresoCobro = forwardRef((props, ref) => {
   const { dataempresa } = useEmpresaStore();
   const { setBuscador, selectCliPro, cliproItemSelect } =
     useClientesProveedoresStore();
+  const {
+    creditosItemSelect,
+    setCreditosItemSelect,
+    buscador: buscadorCreditos,
+    setBuscador: setBuscadorCreditos,
+    observacionCredito,
+    setObservacionCredito,
+    resetCreditoVenta,
+  } = useCreditosStore();
   const { data: anticiposConSaldo = [] } =
     useMostrarAnticiposPorEmpresaQueryStack({ soloConSaldo: true });
   const saldoAnticipoPorCliente = useMemo(() => {
@@ -143,12 +166,133 @@ export const IngresoCobro = forwardRef((props, ref) => {
     if (!idCliente) return 0;
     return saldoAnticipoPorCliente.get(idCliente) || 0;
   }, [cliproItemSelect, saldoAnticipoPorCliente]);
-  const esCobroCredito =
-    String(tipocobro || "")
-      .trim()
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "") === "credito";
+  const esCobroCredito = esMetodoCredito(tipocobro);
+  const { data: creditosEmpresa = [], isFetched: creditosCargados } =
+    useMostrarCreditosQueryStack({ enabled: esCobroCredito });
+  const { data: creditosBuscados } = useBuscarCreditsoQueryStack({
+    enabled: esCobroCredito,
+  });
+  const creditosEmpresaValidos = useMemo(
+    () =>
+      (creditosEmpresa || []).filter(
+        (item) => esCreditoAprobadoValido(item) && !esClienteGenerico(item),
+      ),
+    [creditosEmpresa],
+  );
+  const listaCreditosSelector = useMemo(() => {
+    const texto = String(buscadorCreditos || "").trim().toLowerCase();
+    if (!texto) {
+      return creditosEmpresaValidos;
+    }
+    if (Array.isArray(creditosBuscados)) {
+      return creditosBuscados.filter(
+        (item) => esCreditoAprobadoValido(item) && !esClienteGenerico(item),
+      );
+    }
+    return creditosEmpresaValidos.filter((item) =>
+      String(item?.nombres || "")
+        .toLowerCase()
+        .includes(texto),
+    );
+  }, [buscadorCreditos, creditosBuscados, creditosEmpresaValidos]);
+  const creditoSeleccionadoActivo = useMemo(() => {
+    if (!esCreditoAprobadoValido(creditosItemSelect)) return null;
+    return (
+      creditosEmpresaValidos.find(
+        (item) => Number(item.id) === Number(creditosItemSelect.id),
+      ) || creditosItemSelect
+    );
+  }, [creditosItemSelect, creditosEmpresaValidos]);
+  const resumenCredito = useMemo(
+    () =>
+      calcularResumenCreditoEnVivo({
+        credito: creditoSeleccionadoActivo,
+        totalAPagar,
+      }),
+    [creditoSeleccionadoActivo, totalAPagar],
+  );
+  const validacionCreditoUI = useMemo(
+    () =>
+      validarVentaCredito({
+        credito: creditoSeleccionadoActivo,
+        cliente: cliproItemSelect,
+        totalAPagar,
+      }),
+    [creditoSeleccionadoActivo, cliproItemSelect, totalAPagar],
+  );
+  useEffect(() => {
+    resetCreditoVenta();
+    setAvisoCreditoCliente("");
+    return () => {
+      resetCreditoVenta();
+      setAvisoCreditoCliente("");
+    };
+  }, [resetCreditoVenta, tipocobro]);
+  useEffect(() => {
+    if (!esCobroCredito || !creditosCargados) {
+      return;
+    }
+    const idClienteLapiz = Number(cliproItemSelect?.id) || 0;
+    const creditoActualStore = useCreditosStore.getState().creditosItemSelect;
+    if (idClienteLapiz <= 0) {
+      setAvisoCreditoCliente("");
+      return;
+    }
+    if (esClienteGenerico(cliproItemSelect)) {
+      if (creditoActualStore !== null) {
+        setCreditosItemSelect(null);
+      }
+      setAvisoCreditoCliente(
+        "El cliente Generico no tiene crédito aprobado. Selecciona un cliente con crédito en Configuración → Créditos.",
+      );
+      return;
+    }
+    const creditoVinculado = buscarCreditoPorClienteId(
+      creditosEmpresaValidos,
+      idClienteLapiz,
+    );
+    if (creditoVinculado) {
+      const mismoRegistro =
+        Number(creditoActualStore?.id) === Number(creditoVinculado.id) &&
+        Number(creditoActualStore?.credito_disponible) ===
+          Number(creditoVinculado.credito_disponible) &&
+        Number(creditoActualStore?.saldo_actual) ===
+          Number(creditoVinculado.saldo_actual) &&
+        Number(creditoActualStore?.cupo_maximo) ===
+          Number(creditoVinculado.cupo_maximo);
+      if (!mismoRegistro) {
+        setCreditosItemSelect(creditoVinculado);
+      }
+      setAvisoCreditoCliente("");
+    } else {
+      if (creditoActualStore !== null) {
+        setCreditosItemSelect(null);
+      }
+      setAvisoCreditoCliente(
+        `${cliproItemSelect?.nombres || "Este cliente"} no tiene crédito aprobado. Regístralo en Configuración → Créditos.`,
+      );
+    }
+  }, [
+    esCobroCredito,
+    creditosCargados,
+    cliproItemSelect,
+    creditosEmpresaValidos,
+    setCreditosItemSelect,
+  ]);
+  const handleSeleccionarCredito = (credito) => {
+    if (!esCreditoAprobadoValido(credito)) {
+      setCreditosItemSelect(null);
+      selectCliPro([]);
+      setAvisoCreditoCliente("");
+      return;
+    }
+    setCreditosItemSelect(credito);
+    const clienteCompleto = extraerClienteDesdeCredito(credito);
+    if (clienteCompleto) {
+      selectCliPro(clienteCompleto);
+    }
+    setAvisoCreditoCliente("");
+  };
   const maximoAnticipoAplicable = useMemo(
     () =>
       redondear(Math.min(anticipoDisponibleCliente, Math.max(0, totalAPagar))),
@@ -329,6 +473,19 @@ export const IngresoCobro = forwardRef((props, ref) => {
           tipo === "Efectivo" ? redondear(monto - vuelto) : redondear(monto),
       }))
       .filter((fp) => fp.monto > 0);
+    const clienteActualTicket =
+      useClientesProveedoresStore.getState().cliproItemSelect;
+    const clienteDesdeCreditoTicket = esCobroCredito
+      ? extraerClienteDesdeCredito(
+          useCreditosStore.getState().creditosItemSelect,
+        )
+      : null;
+    const clienteTicket =
+      clienteActualTicket &&
+      !Array.isArray(clienteActualTicket) &&
+      Number(clienteActualTicket?.id) > 0
+        ? clienteActualTicket
+        : clienteDesdeCreditoTicket || cliproItemSelect;
     return {
       hora: horaFormateada,
       fecha: fechaFormateada,
@@ -342,9 +499,9 @@ export const IngresoCobro = forwardRef((props, ref) => {
       id_empresa: dataempresa?.id,
       nombre_comisionista:
         dataempresa?.id === 7382 ? usuariosItemSelect?.nombres || "-" : null,
-      nombre_cliente: cliproItemSelect?.nombres || "-",
-      cc: cliproItemSelect?.identificador_nacional || "-",
-      direccion_cliente: cliproItemSelect?.direccion || "-",
+      nombre_cliente: clienteTicket?.nombres || "-",
+      cc: clienteTicket?.identificador_nacional || "-",
+      direccion_cliente: clienteTicket?.direccion || "-",
       codigo_producto: ProductosItemSelect?.codigo_barra,
       productos: items,
       tipo_de_pago: tipocobro,
@@ -565,14 +722,6 @@ export const IngresoCobro = forwardRef((props, ref) => {
           </BarraSuperior>
           <Libro>
             <PaginaIzquierda>
-              {openRegistro && (
-                <ContentReg>
-                  <RegistrarmovimientocreditoVenta
-                    onClose={() => setOpenRegistro(!openRegistro)}
-                  ></RegistrarmovimientocreditoVenta>
-                </ContentReg>
-              )}
-
               <section className="cabecera">
                 <section>
                   <span>
@@ -699,119 +848,247 @@ export const IngresoCobro = forwardRef((props, ref) => {
                   </section>
                 )}
               </section>
-              <section className="metodos">
-                {dataMetodosPago?.map((item, index) => {
-                  const mostrar =
-                    (tipocobro === "Mixto" &&
-                      item.nombre !== "Mixto" &&
-                      item.nombre !== "Credito") ||
-                    (tipocobro === item.nombre && item.nombre !== "Mixto");
-                  if (!mostrar) return null;
-                  if (item.nombre === "Efectivo") {
-                    if (tipocobro === "Efectivo") {
-                      return (
-                        <EfectivoContainer key={index}>
-                          <FilaMontos>
-                            <div>
-                              <label className="form__label">
-                                {montoAnticipoAplicado > 0
-                                  ? "Saldo a cobrar hoy"
-                                  : "Total a cobrar"}
-                              </label>
-                              <DisplayEfectivo>
-                                {FormatearNumeroDinero(
-                                  saldoACobrarHoy,
-                                  dataempresa?.currency,
-                                  dataempresa?.iso,
-                                )}
-                              </DisplayEfectivo>
-                            </div>
-                            <div>
-                              <label className="form__label">Recibido</label>
-                              <DisplayEfectivo $vacio={recibido === 0}>
-                                {FormatearNumeroDinero(
-                                  recibido,
-                                  dataempresa?.currency,
-                                  dataempresa?.iso,
-                                )}
-                              </DisplayEfectivo>
-                            </div>
-                          </FilaMontos>
-                          {saldoACobrarHoy === 0 &&
-                          montoAnticipoAplicado > 0 ? (
-                            <Hint>
-                              Venta cubierta 100% con anticipo: presiona Cobrar
-                            </Hint>
-                          ) : (
-                            recibido === 0 && (
-                              <Hint>
-                                Pago exacto: presiona Cobrar directamente
-                              </Hint>
-                            )
-                          )}
-
-                          <ManualRow>
-                            <input
-                              type="number"
-                              placeholder="Otro monto"
-                              value={montoManualEfectivo}
-                              onChange={(e) =>
-                                setMontoManualEfectivo(e.target.value)
-                              }
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  e.nativeEvent?.stopPropagation?.();
-                                  handleAgregarMontoManual();
-                                }
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={handleAgregarMontoManual}
-                            >
-                              Agregar
-                            </button>
-                            <button
-                              type="button"
-                              className="limpiar"
-                              onClick={handleLimpiarEfectivo}
-                            >
-                              Limpiar
-                            </button>
-                          </ManualRow>
-                        </EfectivoContainer>
-                      );
-                    }
-                  }
-                  return (
-                    <InputText
-                      textaling="center"
-                      key={
-                        tipocobro === "Mixto"
-                          ? `${index}-${saldoACobrarHoy === 0 ? "cero" : "mix"}`
-                          : `${index}-${saldoACobrarHoy}`
+              {esCobroCredito ? (
+                <BloqueCredito>
+                  <CreditoHeader>
+                    <span>Cliente con crédito aprobado</span>
+                  </CreditoHeader>
+                  <CreditoBuscadorWrap
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.nativeEvent?.stopPropagation?.();
                       }
+                    }}
+                  >
+                    <BuscadorList
+                      data={listaCreditosSelector}
+                      onSelect={handleSeleccionarCredito}
+                      itemSelect={creditoSeleccionadoActivo}
+                      setBuscador={setBuscadorCreditos}
+                      displayField="nombres"
+                      placeholder="Buscar cliente con crédito"
+                      openOnFocus
+                      syncSelectedToInput
+                      emptyMessage="No se encontraron clientes con crédito aprobado"
+                    />
+                  </CreditoBuscadorWrap>
+
+                  {avisoCreditoCliente && (
+                    <CreditoAviso>
+                      <Icon
+                        icon="lucide:alert-circle"
+                        width="16"
+                        height="16"
+                      />
+                      <span>{avisoCreditoCliente}</span>
+                    </CreditoAviso>
+                  )}
+
+                  {resumenCredito.tieneCredito && (
+                    <CreditoResumenCard
+                      $error={resumenCredito.superaDisponible}
                     >
+                      <CreditoResumenGrid>
+                        <div className="dato">
+                          <span className="etiqueta">Cupo máximo</span>
+                          <strong className="valor">
+                            {FormatearNumeroDinero(
+                              resumenCredito.cupoMaximo,
+                              dataempresa?.currency,
+                              dataempresa?.iso,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="dato">
+                          <span className="etiqueta">Crédito disponible</span>
+                          <strong className="valor">
+                            {FormatearNumeroDinero(
+                              resumenCredito.creditoDisponible,
+                              dataempresa?.currency,
+                              dataempresa?.iso,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="dato">
+                          <span className="etiqueta">Total a fiar</span>
+                          <strong className="valor">
+                            {FormatearNumeroDinero(
+                              resumenCredito.totalAFiar,
+                              dataempresa?.currency,
+                              dataempresa?.iso,
+                            )}
+                          </strong>
+                        </div>
+                        <div className="dato">
+                          <span className="etiqueta">
+                            Disponible después de esta venta
+                          </span>
+                          <strong
+                            className={`valor ${
+                              resumenCredito.superaDisponible
+                                ? "negativo"
+                                : "positivo"
+                            }`}
+                          >
+                            {FormatearNumeroDinero(
+                              resumenCredito.disponibleDespues,
+                              dataempresa?.currency,
+                              dataempresa?.iso,
+                            )}
+                          </strong>
+                        </div>
+                      </CreditoResumenGrid>
+                      {resumenCredito.superaDisponible && (
+                        <CreditoAlertaRoja>
+                          <Icon
+                            icon="lucide:alert-triangle"
+                            width="16"
+                            height="16"
+                          />
+                          <span>El monto supera el crédito disponible</span>
+                        </CreditoAlertaRoja>
+                      )}
+                    </CreditoResumenCard>
+                  )}
+
+                  <CreditoObsWrap>
+                    <label>Observación (opcional)</label>
+                    <InputText2>
                       <input
-                        onChange={(e) =>
-                          handleChangePago(item.nombre, e.target.value)
-                        }
-                        defaultValue={
-                          tipocobro === item.nombre ? saldoACobrarHoy : ""
-                        }
+                        type="text"
                         className="form__field"
-                        type="number"
-                        disabled={
-                          saldoACobrarHoy === 0 || tipocobro !== "Mixto"
+                        placeholder="Observación (opcional)"
+                        value={observacionCredito}
+                        onChange={(e) => setObservacionCredito(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            e.nativeEvent?.stopPropagation?.();
+                          }
+                        }}
+                      />
+                    </InputText2>
+                  </CreditoObsWrap>
+                </BloqueCredito>
+              ) : (
+                <section className="metodos">
+                  {dataMetodosPago?.map((item, index) => {
+                    const mostrar =
+                      (tipocobro === "Mixto" &&
+                        item.nombre !== "Mixto" &&
+                        item.nombre !== "Credito") ||
+                      (tipocobro === item.nombre && item.nombre !== "Mixto");
+                    if (!mostrar) return null;
+                    if (item.nombre === "Efectivo") {
+                      if (tipocobro === "Efectivo") {
+                        return (
+                          <EfectivoContainer key={index}>
+                            <FilaMontos>
+                              <div>
+                                <label className="form__label">
+                                  {montoAnticipoAplicado > 0
+                                    ? "Saldo a cobrar hoy"
+                                    : "Total a cobrar"}
+                                </label>
+                                <DisplayEfectivo>
+                                  {FormatearNumeroDinero(
+                                    saldoACobrarHoy,
+                                    dataempresa?.currency,
+                                    dataempresa?.iso,
+                                  )}
+                                </DisplayEfectivo>
+                              </div>
+                              <div>
+                                <label className="form__label">Recibido</label>
+                                <DisplayEfectivo $vacio={recibido === 0}>
+                                  {FormatearNumeroDinero(
+                                    recibido,
+                                    dataempresa?.currency,
+                                    dataempresa?.iso,
+                                  )}
+                                </DisplayEfectivo>
+                              </div>
+                            </FilaMontos>
+                            {saldoACobrarHoy === 0 &&
+                            montoAnticipoAplicado > 0 ? (
+                              <Hint>
+                                Venta cubierta 100% con anticipo: presiona
+                                Cobrar
+                              </Hint>
+                            ) : (
+                              recibido === 0 && (
+                                <Hint>
+                                  Pago exacto: presiona Cobrar directamente
+                                </Hint>
+                              )
+                            )}
+
+                            <ManualRow>
+                              <input
+                                type="number"
+                                placeholder="Otro monto"
+                                value={montoManualEfectivo}
+                                onChange={(e) =>
+                                  setMontoManualEfectivo(e.target.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    e.nativeEvent?.stopPropagation?.();
+                                    handleAgregarMontoManual();
+                                  }
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={handleAgregarMontoManual}
+                              >
+                                Agregar
+                              </button>
+                              <button
+                                type="button"
+                                className="limpiar"
+                                onClick={handleLimpiarEfectivo}
+                              >
+                                Limpiar
+                              </button>
+                            </ManualRow>
+                          </EfectivoContainer>
+                        );
+                      }
+                    }
+                    return (
+                      <InputText
+                        textaling="center"
+                        key={
+                          tipocobro === "Mixto"
+                            ? `${index}-${saldoACobrarHoy === 0 ? "cero" : "mix"}`
+                            : `${index}-${saldoACobrarHoy}`
                         }
-                      ></input>
-                      <label className="form__label"> {item.nombre} </label>
-                    </InputText>
-                  );
-                })}
-              </section>
+                      >
+                        <input
+                          onChange={(e) =>
+                            handleChangePago(item.nombre, e.target.value)
+                          }
+                          defaultValue={
+                            tipocobro === item.nombre ? saldoACobrarHoy : ""
+                          }
+                          className="form__field"
+                          type="number"
+                          disabled={
+                            saldoACobrarHoy === 0 || tipocobro !== "Mixto"
+                          }
+                        ></input>
+                        <label className="form__label"> {item.nombre} </label>
+                      </InputText>
+                    );
+                  })}
+                </section>
+              )}
 
               {!usaEfectivo && bloqueDescuento}
 
@@ -902,29 +1179,23 @@ export const IngresoCobro = forwardRef((props, ref) => {
               </section>
 
               <section className="acciones">
-                {tipocobro === "Credito" ? (
-                  <>
-                    <Btn1
-                      border="2px"
-                      titulo="¿Fiado? Presiona"
-                      bgcolor="#ddd319"
-                      color="#ffffff"
-                      width="100%"
-                      funcion={() => setOpenRegistro(!openRegistro)}
-                    ></Btn1>
-                    <Linea></Linea>
-                    <Btn1
-                      funcion={() => {
-                        if (mutation.isPending) return;
-                        mutation.mutateAsync();
-                      }}
-                      border="2px"
-                      titulo="Cobrar (Enter)"
-                      bgcolor="#0aca21"
-                      color="#ffffff"
-                      width="100%"
-                    ></Btn1>
-                  </>
+                {esCobroCredito ? (
+                  <Btn1
+                    funcion={() => {
+                      if (mutation.isPending || !validacionCreditoUI.valido) {
+                        return;
+                      }
+                      mutation.mutateAsync();
+                    }}
+                    disabled={
+                      !validacionCreditoUI.valido || mutation.isPending
+                    }
+                    border="2px"
+                    titulo="Cobrar a crédito (Enter)"
+                    bgcolor="#0aca21"
+                    color="#ffffff"
+                    width="100%"
+                  ></Btn1>
                 ) : (
                   <Btn1
                     funcion={() => {
@@ -986,6 +1257,14 @@ export const IngresoCobro = forwardRef((props, ref) => {
               setBuscador={setBuscador}
               displayField="nombres"
               renderBadge={(item) => {
+                if (esCobroCredito) {
+                  const creditoItem = buscarCreditoPorClienteId(
+                    creditosEmpresaValidos,
+                    item?.id,
+                  );
+                  if (!creditoItem) return null;
+                  return `Crédito: ${FormatearNumeroDinero(creditoItem.credito_disponible, dataempresa?.currency, dataempresa?.iso)}`;
+                }
                 const saldo =
                   saldoAnticipoPorCliente.get(Number(item?.id)) || 0;
                 if (saldo <= 0) return null;
@@ -1318,8 +1597,131 @@ const EditButton = styled.button`
   }
 `;
 
-const ContentReg = styled.div`
-  color: ${({ theme }) => theme.color3};
+const BloqueCredito = styled.section`
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: ${({ theme }) => theme.bgcards};
+  border: 1px solid ${({ theme }) => theme.color2};
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  z-index: 5;
+`;
+
+const CreditoHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: ${({ theme }) => theme.text};
+`;
+
+const CreditoBuscadorWrap = styled.div`
+  position: relative;
+  z-index: 15;
+  width: 100%;
+`;
+
+const CreditoAviso = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: ${({ theme }) => (theme.body === "#050505" ? "#fcd34d" : "#92400e")};
+  background-color: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+
+  svg {
+    flex-shrink: 0;
+  }
+`;
+
+const CreditoResumenCard = styled.div`
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: ${({ theme }) => theme.bg2};
+  border: 1px solid
+    ${({ $error, theme }) =>
+      $error ? "rgba(239, 68, 68, 0.55)" : theme.color2};
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const CreditoResumenGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
+
+  .dato {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .etiqueta {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: ${({ theme }) => theme.colorSubtitle};
+  }
+
+  .valor {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: ${({ theme }) => theme.text};
+  }
+
+  .valor.positivo {
+    color: #10b981;
+  }
+
+  .valor.negativo {
+    color: #ef4444;
+  }
+`;
+
+const CreditoAlertaRoja = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+
+  svg {
+    flex-shrink: 0;
+  }
+`;
+
+const CreditoObsWrap = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+
+  label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colorSubtitle};
+  }
 `;
 
 const ConteinerLoader = styled.div`

@@ -10,6 +10,7 @@ import {
   useUsuariosStore,
 } from "../index";
 import { toast } from "sonner";
+import { useCreditosStore } from "./CreditosStore";
 
 const initialState = {
   items: [],
@@ -33,8 +34,10 @@ export const useVentasStore = create((set, get) => ({
   resetState: () => {
     const { selectCliPro } = useClientesProveedoresStore.getState();
     const { setUsuariosItemSelect } = useUsuariosStore.getState();
+    const { resetCreditoVenta } = useCreditosStore.getState();
     selectCliPro([]);
     setUsuariosItemSelect([]);
+    resetCreditoVenta();
     set(initialState);
   },
   setStatePantallaCobro: (p) =>

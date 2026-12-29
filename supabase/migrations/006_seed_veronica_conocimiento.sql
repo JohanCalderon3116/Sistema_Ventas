@@ -8,48 +8,41 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate POS$sys$,
   $mod$POS - Venta a Crédito / Fiado$mod$,
   $rt$/pos$rt$,
-  $tit$Cómo hacer una venta a Crédito / Fiado paso a paso (sin que quede cliente null ni deuda sin cargar)$tit$,
-  $res$Flujo exacto y obligatorio para fiar o vender a crédito en SoftCreate POS. Requiere tener al cliente creado y con cupo de crédito asignado antes, seleccionar al cliente en el lápiz azul, registrar el fiado en el botón amarillo '¿Fiado? Presiona' -> Guardar (con mouse, NO Enter), y por último presionar el botón verde 'Cobrar (Enter)'.$res$,
-  ARRAY[$kw$credito$kw$, $kw$fiado$kw$, $kw$fiar$kw$, $kw$venta a credito$kw$, $kw$hacer un credito$kw$, $kw$hacer fiado$kw$, $kw$fiado presiona$kw$, $kw$lapiz$kw$, $kw$cliente null$kw$, $kw$confirmar venta$kw$, $kw$cobrar credito$kw$, $kw$registrar fiado$kw$, $kw$pantalla cobro$kw$, $kw$estoy aca que hago$kw$, $kw$venta armada$kw$, $kw$ya tengo la venta$kw$, $kw$deuda cliente$kw$, $kw$anotar fiado$kw$, $kw$cobrar enter$kw$]::text[],
+  $tit$Cómo hacer una venta a Crédito / Fiado en 1 solo paso$tit$,
+  $res$Flujo simplificado en 1 solo paso para vender a crédito en SoftCreate POS. Requiere tener al cliente creado y con cupo en Configuración → Créditos. Al entrar a Vender → Credito, eliges al cliente directamente en el buscador de crédito (se sincroniza solo con el lápiz Cliente y habilita Factura por correo si tiene email), revisas su cupo disponible en vivo y cobras con un solo botón 'Cobrar a crédito (Enter)'.$res$,
+  ARRAY[$kw$credito$kw$, $kw$fiado$kw$, $kw$fiar$kw$, $kw$venta a credito$kw$, $kw$hacer un credito$kw$, $kw$hacer fiado$kw$, $kw$lapiz$kw$, $kw$cliente null$kw$, $kw$confirmar venta$kw$, $kw$cobrar credito$kw$, $kw$cobrar a credito$kw$, $kw$pantalla cobro$kw$, $kw$estoy aca que hago$kw$, $kw$venta armada$kw$, $kw$ya tengo la venta$kw$, $kw$deuda cliente$kw$, $kw$anotar fiado$kw$, $kw$cupo disponible$kw$]::text[],
   $pre$ANTES de cobrar una venta a crédito DEBEN cumplirse 2 prerrequisitos obligatorios:
 1) El cliente DEBE estar creado en *Configuración → Clientes* (`/configuracion/clientes`).
-2) Ese cliente DEBE tener un cupo de crédito creado en *Configuración → Créditos* (`/configuracion/creditos`). Si no tiene crédito creado allí, NO aparecerá en el buscador de *Registrar fiado*.
+2) Ese cliente DEBE tener un cupo de crédito creado en *Configuración → Créditos* (`/configuracion/creditos`). Si no tiene crédito creado allí, NO aparecerá en el buscador de crédito.
 3) La caja debe estar abierta y los productos ya agregados al carrito en *Vender* (`/pos`).$pre$,
   $diag$OBLIGATORIO preguntar antes de mandar al usuario directo a cobrar (a menos que ya lo haya confirmado):
 1) ¿Ya tienes creado a ese cliente en *Configuración → Clientes*?
 2) ¿Ya le creaste su cupo de crédito en *Configuración → Créditos*?
 3) Si el usuario dice 'estoy aquí / ya tengo la venta armada' sin mandar foto, pídele si puede enviar una captura/foto de su pantalla para decirle exacto dónde dar clic.
-Si respondió que NO tiene cliente o NO tiene crédito, primero enséñale a crear el cliente (slug `pos-clientes-proveedores`), luego a crear el crédito (slug `pos-creditos-gestion`), y después ya los pasos de volver a la venta y cobrar el fiado.$diag$,
-  $pas$FLUJO COMPLETO 100% EXACTO PARA VENTA A CRÉDITO / FIADO:
+Si respondió que NO tiene cliente o NO tiene crédito, primero enséñale a crear el cliente (slug `pos-clientes-proveedores`), luego a crear el crédito (slug `pos-creditos-gestion`), y después ya los pasos de volver a la venta y cobrar a crédito.$diag$,
+  $pas$FLUJO SIMPLIFICADO EN 1 SOLO PASO PARA VENTA A CRÉDITO / FIADO:
 FASE A — Verificar prerrequisitos (si aún no los tiene):
   • Si NO tiene cliente creado: ir al menú izquierdo → *Configuración* → *Clientes* → botón *Nuevo* → llenar los 5 campos obligatorios (*Nombre*, *Dirección*, *Telefono*, *Email*, *C.C*; *NIT* es opcional) → clic en *Guardar*.
   • Si NO tiene crédito/cupo creado: ir a *Configuración* → *Créditos* → botón *Nuevo* → abrir la lista *Clientes:* y elegir al cliente real (¡ojo que por defecto viene seleccionado el primero, normalmente 'Generico'!) → escribir el *Cupo Maximo* → si ya debía algo antes, encender *¿Crédito antiguo?* y escribir cuánto debe en *Debe...*; si es nuevo dejarlo apagado → clic en *Guardar*.
 FASE B — Volver a la venta armada en *Vender* (`/pos`):
-  1. Con los productos ya en el carrito, en el panel derecho de métodos de pago haz clic en el botón *Credito* (en celular/tablet toca primero el botón verde *Cobrar* abajo para desplegar los métodos de pago y luego *Credito*). Se abrirá la pantalla de cobro con la etiqueta fucsia/morada *Credito* arriba a la derecha.
-  2. *(Solo si vas a aplicar descuento)* Hazlo ANTES de registrar el fiado: escribe el descuento en *Descuentos: (% / $)* y presiona el botón verde *Guardar*. Nunca apliques descuento después de guardar el fiado porque quedaría descuadrada la deuda.
-  3. *Asignar al cliente en la factura/venta (para que no quede Cliente vacío/null):* En la parte superior donde dice *Cliente*, haz clic en el *ícono del lápiz azul celeste* (`✏️`) al lado de *Cliente*. Se abre el buscador (*Buscar...*), escribe el nombre del cliente y haz clic sobre su nombre para seleccionarlo. Verifica que su nombre aparezca escrito al lado del lápiz.
-  4. *Cargar la deuda al crédito (OBLIGATORIO):* Haz clic en el *botón amarillo* que dice *¿Fiado? Presiona* (está justo encima del botón verde *Cobrar (Enter)*).
-  5. Se abre la ventana *Registrar fiado*:
-     • Haz clic en el buscador *...buscar*, escribe el nombre del cliente y **haz clic en su nombre de la lista** (solo salen clientes con crédito creado en *Configuración → Créditos*).
-     • Revisa que aparezcan su *Nombre*, *Credito máximo aprobado* y *Credito disponible*.
-     • *(Opcional)* Escribe una nota en *Observacion (Opcional)*.
-     • Haz clic **con el mouse** en el botón verde *Guardar* (⚠️ NO presiones la tecla Enter en este paso).
-     • Espera el mensaje verde *'🎉 ¡Registro guardado correctamente! ✨'* y que la ventana *Registrar fiado* se cierre sola.
-  6. *Paso final — Cobrar la venta:* Ahora sí, de vuelta en la pantalla de cobro, haz clic en el *botón verde* *Cobrar (Enter)* (o presiona Enter) para confirmar la venta, generar el comprobante y ver el aviso *¡Cobro Exitoso!*.$pas$,
-  $jb$[{"campo":"Tipo de comprobante (botones arriba, ej. Factura / Notas / Ticket)","tipo":"botones","obligatorio":true,"valor_defecto":"Comprobante por defecto","nota":"Puedes cambiar entre Factura/Notas/Ticket antes de cobrar."},{"campo":"Cliente + botón lápiz azul celeste (✏️)","tipo":"buscador emergente","obligatorio":true,"valor_defecto":"Vacío (null)","nota":"OBLIGATORIO darle clic al lápiz y elegir al cliente para que la venta y el ticket NO queden sin cliente (null)."},{"campo":"Descuentos: (% / $) + botón Guardar","tipo":"texto + botón","obligatorio":false,"valor_defecto":"0","nota":"Si aplica descuento, guardarlo ANTES de presionar '¿Fiado? Presiona'."},{"campo":"Botón amarillo '¿Fiado? Presiona'","tipo":"botón acción","obligatorio":true,"valor_defecto":"N/A","nota":"Abre el modal 'Registrar fiado' para cargar el valor al cupo del cliente."},{"campo":"Buscador '...buscar' (en Registrar fiado)","tipo":"lista buscable","obligatorio":true,"valor_defecto":"Ninguno","nota":"Solo muestra clientes con crédito ya creado en Configuración → Créditos. El botón Guardar sigue deshabilitado hasta elegirlo."},{"campo":"Observacion (Opcional) (en Registrar fiado)","tipo":"texto","obligatorio":false,"valor_defecto":"Vacío","nota":"Nota opcional sobre el fiado."},{"campo":"Botón verde 'Guardar' (en Registrar fiado)","tipo":"botón submit","obligatorio":true,"valor_defecto":"Deshabilitado sin cliente","nota":"Hacer clic con el mouse (NO usar tecla Enter)."},{"campo":"Botón verde 'Cobrar (Enter)'","tipo":"botón confirmación final","obligatorio":true,"valor_defecto":"Activo","nota":"Se presiona DE ÚLTIMO, después de haber elegido cliente en el lápiz Y haber guardado el fiado."}]$jb$::jsonb,
-  $tr$⚠️ TRAMPAS CRÍTICAS DEL SISTEMA (siempre advertir al usuario):
-1. *Dar clic directo a 'Cobrar (Enter)' sin usar el lápiz ni '¿Fiado? Presiona':* El sistema NO bloquea el cobro porque Restante aparece en $0. Si le das Cobrar directo, la venta queda marcada como Credito pero con Cliente NULL (vacío) y **NO se le carga la deuda al crédito del cliente**.
-2. *Son DOS selectores de cliente separados:* Elegir al cliente en el lápiz azul SOLO pone su nombre en la venta/ticket; elegirlo dentro de *Registrar fiado* SOLO carga la deuda al crédito. Hay que elegirlo en AMBOS sitios.
-3. *NO presionar la tecla Enter dentro del buscador de clientes ni dentro de 'Registrar fiado':* La pantalla de cobro tiene un atajo global en la tecla Enter y podría disparar *Cobrar* antes de guardar el fiado. Usa clic del mouse en *Guardar*.
-4. *Aplicar descuento después de guardar el fiado:* El fiado registra el valor total que había en ese instante. Si aplicas descuento después, la deuda y la venta quedan con valores distintos.
-5. *No aparece el cliente en 'Registrar fiado':* Significa que ese cliente aún no tiene un cupo creado en *Configuración → Créditos*.
-6. *No aparece el botón amarillo '¿Fiado? Presiona':* Solo aparece cuando el método de pago elegido se llama exactamente *Credito* (sin tilde). Además, *Credito* no está disponible dentro de *Mixto*.
-7. *Dentro de la pantalla de cobro NO existen botones para cambiar de método de pago ni existe ningún botón llamado 'Pagar':* Si ya ves la etiqueta rosada/fucsia *Credito* arriba a la derecha o el botón amarillo *¿Fiado? Presiona* abajo, YA estás 100% dentro de un cobro a *Crédito / Fiado*. Si querías cobrar de contado (Efectivo/Nequi), debes hacer clic en *Volver* (abajo a la derecha) y elegir otro método en el panel derecho del POS.
-8. *Cuidado con hacer clic dos veces en '¿Fiado? Presiona' → 'Guardar':* Si lo guardas dos veces en la misma venta, se duplica el cargo en el crédito del cliente.
-9. *Si dice Credito disponible: '-'*: Cuando el disponible es exactamente $0, el sistema muestra un guion '-' (no tiene cupo disponible).$tr$,
+  1. Con los productos ya en el carrito, en el panel derecho de métodos de pago haz clic en el botón *Credito* (en celular/tablet toca primero el botón verde *Cobrar* abajo para desplegar los métodos de pago y luego *Credito*). Se abrirá la pantalla de cobro con la etiqueta *Credito* arriba.
+  2. *Seleccionar cliente con crédito aprobado:* En el bloque de crédito escribe y selecciona al cliente en *Buscar cliente con crédito* (también puedes seleccionarlo desde el *lápiz azul* junto a *Cliente* y se vincula automáticamente si tiene crédito aprobado).
+     • Al elegirlo, el sistema lo sincroniza automáticamente con *Cliente* (para que salga con nombre, C.C. y dirección en la factura/PDF) y habilita *Factura por correo* si tiene email válido.
+     • Verás al instante su *Cupo máximo*, *Crédito disponible*, *Total a fiar* y *Disponible después de esta venta*.
+  3. *(Opcional)* Si vas a aplicar descuento, escríbelo en *Descuentos: (% / $)* y presiona *Guardar*; el resumen de crédito disponible se actualiza en vivo.
+  4. *(Opcional)* Escribe una nota en *Observación (opcional)*.
+  5. *Paso final en 1 clic:* Haz clic en el botón verde *Cobrar a crédito (Enter)* (o presiona Enter). El sistema valida el cupo, confirma la venta, registra el movimiento de crédito, actualiza el saldo del cliente y genera el comprobante (o lo envía al correo) automáticamente en un solo paso.$pas$,
+  $jb$[{"campo":"Tipo de comprobante (botones arriba, ej. Factura / Notas / Ticket)","tipo":"botones","obligatorio":true,"valor_defecto":"Comprobante por defecto","nota":"Puedes cambiar entre Factura/Notas/Ticket antes de cobrar."},{"campo":"Buscar cliente con crédito / Cliente + lápiz azul celeste (✏️)","tipo":"buscador sincronizado","obligatorio":true,"valor_defecto":"Sin seleccionar","nota":"Sincronización bidireccional: elegirlo en el buscador de crédito lo asigna automáticamente a Cliente y habilita Factura por correo si tiene email válido; elegirlo en el lápiz vincula su crédito si está aprobado."},{"campo":"Descuentos: (% / $) + botón Guardar","tipo":"texto + botón","obligatorio":false,"valor_defecto":"0","nota":"Actualiza en vivo el Total a fiar y el Disponible después de esta venta."},{"campo":"Observación (opcional)","tipo":"texto","obligatorio":false,"valor_defecto":"Vacío","nota":"Nota opcional del movimiento de crédito; presionar Enter dentro del campo no dispara cobro."},{"campo":"Botón verde 'Cobrar a crédito (Enter)'","tipo":"botón confirmación final","obligatorio":true,"valor_defecto":"Deshabilitado sin cliente o sin cupo","nota":"Registra la venta y carga la deuda al crédito en un solo paso atómico."}]$jb$::jsonb,
+  $tr$⚠️ VALIDACIONES Y AVISOS IMPORTANTES:
+1. *Botón 'Cobrar a crédito (Enter)' deshabilitado o bloqueado:* Se habilita únicamente cuando seleccionas un cliente real (no *Generico*) con crédito aprobado y con cupo disponible suficiente para cubrir el total a fiar.
+2. *Aviso de cliente sin crédito aprobado:* Si elegiste un cliente desde el lápiz que no tiene cupo creado, el sistema avisa que debes registrarlo primero en *Configuración → Créditos*.
+3. *Alerta roja 'El monto supera el crédito disponible':* El total de la venta excede el cupo disponible del cliente; puedes aplicar descuento, reducir ítems o recibir un abono primero.
+4. *Cancelar/Volver sin cobrar:* Si eliges un cliente y cierras la pantalla de cobro sin pulsar *Cobrar a crédito (Enter)*, no se registra ninguna deuda ni movimiento en el crédito.
+5. *Dentro de la pantalla de cobro NO existen botones para cambiar de método de pago ni existe botón 'Pagar':* Si querías cobrar de contado (Efectivo/Nequi), haz clic en *Volver* (abajo a la derecha) y elige otro método en el panel derecho del POS.
+6. *Credito no está disponible dentro de Mixto:* Si el cliente paga una parte hoy y fía el resto, cobra la venta a crédito y luego registra un *Abonar Crédito* por el valor que pagó.$tr$,
   $faq$• *¿Si ya estoy en la pantalla de cobro de Credito y no he creado al cliente, pierdo la venta?* Puedes dar clic en *Volver* (abajo a la derecha con flecha izquierda) — tu venta sigue armada en el carrito mientras vas a *Configuración → Clientes* y *Configuración → Créditos* (⚠️ ojo: NO cierres sesión ni recargues la página completa porque al recargar o iniciar se limpian ventas pendientes incompletas).
-• *¿Puedo pagar una parte en efectivo y fiar el resto con Mixto?* No directamente desde *Mixto*, porque el sistema excluye *Credito* de la pantalla de *Mixto*. Tendrías que fiar la venta completa y luego registrar un *Abonar Crédito* en efectivo por el valor que pagó.
-• *¿Qué hago si ya presioné Cobrar por error sin registrar el fiado?* El cobro ya se guardó sin cargar la deuda; puedes registrar la diferencia o pedir soporte a Johan Calderón (3116025328) si necesitas corregir la venta en BD.$faq$,
+• *¿Tengo que elegir al cliente dos veces?* No, al elegirlo en el buscador de crédito queda asignado automáticamente en *Cliente* (lápiz), en la factura/PDF y en *Factura por correo*.
+• *¿Puedo pagar una parte en efectivo y fiar el resto con Mixto?* No directamente desde *Mixto*, porque el sistema excluye *Credito* de *Mixto*. Fía la venta completa y luego registra un *Abonar Crédito* por el valor que pagó.$faq$,
   NULL,
   NULL,
   10,
@@ -179,7 +172,7 @@ VER HISTORIAL DE VENTAS FIADAS Y ABONOS (Y REIMPRIMIR TICKET/COMPROBANTE PDF):
 4. En *Abonos*: haz clic en cualquier abono (tooltip *'Ver comprobante de abono'*) para abrir el comprobante detallado con **fecha y hora exacta**, cliente, método de pago, monto abonado, datos vigentes del crédito (*Crédito máx. aprobado* y *Saldo actual*), observación y botón *Imprimir PDF* (PC).$pas$,
   $jb$[{"campo":"Clientes:","tipo":"lista desplegable (SelectList)","obligatorio":true,"valor_defecto":"Primer cliente de la lista (usualmente Generico)","nota":"¡Siempre cambiar manualmente al cliente deseado!"},{"campo":"Cupo Maximo","tipo":"número","obligatorio":true,"valor_defecto":"","nota":"Monto máximo permitido a crédito."},{"campo":"¿Crédito antiguo?","tipo":"switch (ON/OFF)","obligatorio":false,"valor_defecto":"OFF (apagado)","nota":"Si se enciende, muestra el campo 'Debe...'. Al EDITAR un crédito con deuda, DEBES encenderlo para no borrar el saldo."},{"campo":"Debe... (visible si ¿Crédito antiguo? = ON)","tipo":"número","obligatorio":true,"valor_defecto":"0","nota":"Deuda actual del cliente; descuenta del Crédito Disponible."}]$jb$::jsonb,
   $tr$• ⚠️ *TRAMPA GRAVE AL EDITAR UN CRÉDITO:* Al abrir *Editar crédito*, el switch *¿Crédito antiguo?* siempre arranca APAGADO. Si cambias el *Cupo Maximo* y das *Guardar* sin prender *¿Crédito antiguo?*, el sistema guarda `saldo_actual = 0` y **borra la deuda que llevaba el cliente**! Siempre enciende *¿Crédito antiguo?* al editar si tiene saldo pendiente.
-• *No se pueden registrar abonos aquí:* Los abonos a crédito NO se hacen en *Configuración → Créditos*, sino en *Vender* (`/pos`) con el botón inferior *Abonar Crédito* (solo en PC y solo en Efectivo).
+• *No se pueden registrar abonos aquí:* Los abonos a crédito NO se hacen en *Configuración → Créditos*, sino en *Vender* (`/pos`) con el botón inferior *Abonar Crédito* (solo en PC).
 • *El desplegable 'Clientes:' NO oculta clientes que ya tienen crédito:* Si el cliente ya tiene un registro en la tabla, edita ese registro en lugar de crear uno duplicado.
 • *Error conocido al eliminar crédito:* El botón rojo de basurero en la tabla de Créditos actualmente tiene un fallo técnico interno en el sistema; si necesitas eliminar un crédito, comunícate con Johan Calderón (3116025328).
 • *Reimprimir PDF desde historial solo funciona en PC:* En celular o tablet (< 1024px) sale el aviso de que la impresión PDF solo está disponible desde computador.$tr$,
@@ -342,7 +335,7 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $tr$• *Escribir el descuento y darle directo a 'Cobrar (Enter)' sin dar clic en 'Guardar':* Si no presionas *Guardar* en el bloque de descuento, el sistema lo ignora y cobra el precio completo.
 • *Mezclar `%` y `$`:* Muestra error *'No mezcles % y $ en el mismo descuento'*.
 • *Descuento mayor al total o > 100%:* El sistema lo bloquea con mensaje rojo.
-• *En ventas a Crédito/Fiado:* SIEMPRE guarda el descuento ANTES de presionar *¿Fiado? Presiona*.$tr$,
+• *En ventas a Crédito/Fiado:* Al guardar el descuento, el total a fiar y el crédito disponible después de la venta se recalculan automáticamente antes de pulsar *Cobrar a crédito (Enter)*.$tr$,
   $faq$• *¿Se puede hacer un descuento del 100% ($0)?* Sí, escribe `100` o `100%` y dale *Guardar*. Al cobrar queda registrado un movimiento de $0 con el detalle del descuento.
 • *¿El descuento sale en el ticket y en Movimientos de Caja?* Sí, aparece en el ticket (Subtotal, Descuento y Total) y queda anotado en la descripción del movimiento de caja.$faq$,
   NULL,
@@ -1207,7 +1200,7 @@ INSERT INTO public.veronica_conocimiento_sistema (
 5. Haz clic en el botón verde *Guardar*. Quedará disponible de inmediato en el panel derecho del POS.$pas$,
   $jb$[{"campo":"+imagen(opcional)","tipo":"archivo imagen","obligatorio":false,"valor_defecto":"'-'","nota":"Ícono que se verá en el botón del POS."},{"campo":"Metodo de pago","tipo":"texto","obligatorio":true,"valor_defecto":"","nota":"Obligatorio ('Campo requerido')."}]$jb$::jsonb,
   $tr$• *No se pueden editar ni eliminar métodos default:* *Efectivo*, *Mixto* y *Credito* son obligatorios del sistema y lanzan error si intentas editarlos o borrarlos.
-• *Importante con 'Credito':* El botón amarillo *¿Fiado? Presiona* del POS solo se activa con el método llamado exactamente *Credito* (sin tilde).$tr$,
+• *Importante con 'Credito':* El flujo integrado de crédito en la pantalla de cobro se activa automáticamente al elegir *Credito* (con o sin tilde).$tr$,
   $faq$• *¿Si creo 'Nequi' me sirve en Pago Mixto?* Sí, todos los métodos que crees aparecen automáticamente también dentro de *Mixto* (el único excluido de Mixto es *Credito*).$faq$,
   NULL,
   NULL,
@@ -1362,19 +1355,18 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate POS$sys$,
   $mod$Impresoras, Ticket y Serialización de Comprobantes$mod$,
   $rt$/configuracion/impresoras$rt$,
-  $tit$Cómo configurar y solucionar problemas de impresión de tickets$tit$,
-  $res$Guía sobre la generación y ajuste de tickets térmicos en SoftCreate POS para formato 80mm con soporte de logos y métodos de pago.$res$,
-  ARRAY[$kw$ticket$kw$, $kw$impresora$kw$, $kw$80mm$kw$, $kw$pdfmake$kw$, $kw$escpos$kw$, $kw$comprobante$kw$]::text[],
-  $pre$Tener configurada una impresora térmica de 80mm conectada al sistema o agente de impresión.$pre$,
-  $diag$¿El ticket sale cortado, el logo no aparece o los montos mixtos no se alinean correctamente?$diag$,
+  $tit$Cómo configurar y solucionar problemas con tickets y comprobantes$tit$,
+  $res$Guía sobre la generación de tickets térmicos en PDF y ESC/POS, manejo de logotipos, anchos de página, descuentos y formatos de impresión.$res$,
+  ARRAY[$kw$ticket$kw$, $kw$impresion$kw$, $kw$pdf$kw$, $kw$escpos$kw$, $kw$logo$kw$, $kw$recibo$kw$, $kw$caja$kw$]::text[],
+  $pre$Tener configurada una impresora térmica o navegador compatible con la vista previa de impresión.$pre$,
+  $diag$¿El ticket sale cortado, no muestra el logo o presenta problemas en los montos o descuentos?$diag$,
   $pas$1. Ir a Configuración > Impresoras.
-2. Seleccionar el tipo de conexión y ancho de papel (80mm recomendado).
-3. Realizar una impresión de prueba para validar márgenes y fuentes.
-4. Comprobar que los pagos mixtos, anticipos y descuentos se reflejen correctamente en el comprobante.$pas$,
+2. Seleccionar el tipo de formato y ancho de papel adecuado.
+3. Asegurarse de que las URLs de los logos sean válidas o convertibles a base64.
+4. Realizar una impresión de prueba para verificar alineación y fuentes.$pas$,
   $jb$[]$jb$::jsonb,
-  $tr$Si el logo es muy pesado o de formato incompatible, el sistema lo omitirá automáticamente para evitar fallos en la generación del PDF.$tr$,
-  $faq$P: ¿Qué hacer si la impresora no corta el papel?
-R: Verifique que el comando de corte esté habilitado en la configuración de la impresora o el controlador ESC/POS.$faq$,
+  $tr$Imágenes muy pesadas pueden fallar al cargarse en el generador de PDF del ticket; usar URLs válidas y optimizadas.$tr$,
+  $faq$¿Qué hago si mi impresora térmica no imprime los acentos o caracteres especiales? Verificar que la página de códigos ESC/POS esté configurada correctamente (ej. CP858).$faq$,
   NULL,
   NULL,
   8,
@@ -1587,7 +1579,7 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $pre$$pre$,
   $diag$¿Qué mensaje exacto te aparece en pantalla? Si puedes, mándame una foto o captura de tu pantalla para ver exactamente qué está pasando y guiarte paso a paso.$diag$,
   $pas$DIAGNÓSTICO RÁPIDO DE LOS PROBLEMAS MÁS FRECUENTES:
-1. *'Al cobrar en Credito la venta queda sin cliente o no suma la deuda':* Faltó seleccionar al cliente en el *lápiz azul* junto a *Cliente* Y/O faltó presionar el botón amarillo *¿Fiado? Presiona* → elegir cliente → *Guardar* (con mouse) ANTES de dar *Cobrar (Enter)*.
+1. *'No me deja cobrar en Credito / botón deshabilitado':* Debes seleccionar un cliente real (no *Generico*) con crédito aprobado en *Configuración → Créditos* y verificar que el total no supere su *Crédito disponible*.
 2. *'No aparece el botón de cobrar en el celular':* El botón verde *Cobrar* está abajo al lado del total; al tocarlo despliega los métodos de pago.
 3. *'No encuentro Abonar Crédito en el celular':* Ese botón solo existe en la barra inferior de computador (escritorio >= 1200px).
 4. *'Al cobrar no sale el ticket / no imprime nada':* Ve a *Configuración → Impresoras* y verifica que *Imprimir directo* esté **APAGADO (OFF)**.

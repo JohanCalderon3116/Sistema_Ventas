@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { Icon } from "@iconify/react";
 import { Toaster, toast } from "sonner";
 import { ModalChristmasCardShell } from "../../christmas";
+import { useBloquearScrollFondo } from "../../hooks/useBloquearScrollFondo";
 import { useEmpresaStore } from "../../store/EmpresaStore";
 import { FormatearNumeroDinero } from "../../utils/Conversiones";
 import { construirDatosComprobanteMovimiento } from "../../utils/ticketMovimientoHelper";
@@ -32,6 +34,8 @@ export const TicketMovimientoModal = ({
 }) => {
   const { dataempresa } = useEmpresaStore();
   const [generandoPdf, setGenerandoPdf] = useState(false);
+
+  useBloquearScrollFondo(Boolean(isOpen && movimiento));
 
   if (!isOpen || !movimiento) return null;
 
@@ -72,174 +76,190 @@ export const TicketMovimientoModal = ({
     }
   };
 
-  return (
-    <Overlay onClick={onClose}>
+  const contenidoModal = (
+    <>
       <Toaster richColors position="top-center" />
-      <ModalChristmasCardShell
-        character="robot"
-        speech="¡Comprobante listo!"
-        topClearance={46}
-      >
-        <Ticket onClick={(e) => e.stopPropagation()}>
-          <CloseButton type="button" onClick={onClose}>
-            ✕
-          </CloseButton>
+      <Overlay onClick={onClose}>
+        <ModalChristmasCardShell
+          character="robot"
+          speech="¡Comprobante listo!"
+          topClearance={46}
+        >
+          <Ticket onClick={(e) => e.stopPropagation()}>
+            <CloseButton type="button" onClick={onClose}>
+              ✕
+            </CloseButton>
 
-          {datos.logo && (
-            <LogoBox>
-              <img src={datos.logo} alt="logo" />
-            </LogoBox>
-          )}
+            {datos.logo && (
+              <LogoBox>
+                <img src={datos.logo} alt="logo" />
+              </LogoBox>
+            )}
 
-          <EmpresaNombre>{datos.nombre_empresa}</EmpresaNombre>
-          <EmpresaInfo>
-            {datos.direccion_empresa ? `${datos.direccion_empresa} - ` : ""}
-            {datos.pais}
-          </EmpresaInfo>
+            <EmpresaNombre>{datos.nombre_empresa}</EmpresaNombre>
+            <EmpresaInfo>
+              {datos.direccion_empresa ? `${datos.direccion_empresa} - ` : ""}
+              {datos.pais}
+            </EmpresaInfo>
 
-          <ComprobanteBox>
-            <strong>{datos.titulo}</strong>
-            <span>{datos.subtitulo}</span>
-          </ComprobanteBox>
+            <ComprobanteBox>
+              <strong>{datos.titulo}</strong>
+              <span>{datos.subtitulo}</span>
+            </ComprobanteBox>
 
-          <Divider $dashed />
+            <Divider $dashed />
 
-          <InfoRow>
-            <span>FECHA Y HORA</span>
-            <span>{datos.fecha_hora}</span>
-          </InfoRow>
+            <InfoRow>
+              <span>FECHA Y HORA</span>
+              <span>{datos.fecha_hora}</span>
+            </InfoRow>
 
-          {datos.categoria === "caja" && (
-            <>
-              <InfoRow>
-                <span>CAJERO / USUARIO</span>
-                <span>{datos.usuario}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>SUCURSAL</span>
-                <span>{datos.sucursal}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>CAJA</span>
-                <span>{datos.caja}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>MÉTODO DE PAGO</span>
-                <span>{datos.metodo_pago}</span>
-              </InfoRow>
-            </>
-          )}
-
-          {datos.categoria === "anticipo" && (
-            <>
-              <InfoRow>
-                <span>CLIENTE</span>
-                <span>{datos.cliente}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>CAJERO / USUARIO</span>
-                <span>{datos.usuario}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>MÉTODO DE PAGO</span>
-                <span>{datos.metodo_pago}</span>
-              </InfoRow>
-            </>
-          )}
-
-          {datos.categoria === "abono_credito" && (
-            <>
-              <InfoRow>
-                <span>CLIENTE</span>
-                <span>{datos.cliente}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>MÉTODO DE PAGO</span>
-                <span>{datos.metodo_pago}</span>
-              </InfoRow>
-            </>
-          )}
-
-          <Divider $dashed />
-
-          <TotalBlock>
-            <SectionLabel>{datos.etiquetaMonto}</SectionLabel>
-            <MontoDestacado>{formatoDinero(datos.monto)}</MontoDestacado>
-          </TotalBlock>
-
-          {datos.categoria === "anticipo" && (
-            <>
-              <Divider $dashed />
-              <InfoRow>
-                <span>SALDO ANTERIOR</span>
-                <span>{formatoDinero(datos.saldo_anterior)}</span>
-              </InfoRow>
-              <InfoRow>
-                <span>SALDO NUEVO</span>
-                <strong>{formatoDinero(datos.saldo_nuevo)}</strong>
-              </InfoRow>
-            </>
-          )}
-
-          {datos.categoria === "abono_credito" &&
-            (datos.credito_maximo_aprobado !== null ||
-              datos.saldo_actual !== null) && (
+            {datos.categoria === "caja" && (
               <>
-                <Divider $dashed />
-                <SectionLabel>DATOS VIGENTES DEL CRÉDITO</SectionLabel>
-                {datos.credito_maximo_aprobado !== null && (
-                  <InfoRow>
-                    <span>CRÉDITO MÁX. APROBADO</span>
-                    <span>{formatoDinero(datos.credito_maximo_aprobado)}</span>
-                  </InfoRow>
-                )}
-                {datos.saldo_actual !== null && (
-                  <InfoRow>
-                    <span>SALDO ACTUAL</span>
-                    <strong>{formatoDinero(datos.saldo_actual)}</strong>
-                  </InfoRow>
-                )}
+                <InfoRow>
+                  <span>CAJERO / USUARIO</span>
+                  <span>{datos.usuario}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>SUCURSAL</span>
+                  <span>{datos.sucursal}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>CAJA</span>
+                  <span>{datos.caja}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>MÉTODO DE PAGO</span>
+                  <span>{datos.metodo_pago}</span>
+                </InfoRow>
               </>
             )}
 
-          <Divider $dashed />
+            {datos.categoria === "anticipo" && (
+              <>
+                <InfoRow>
+                  <span>CLIENTE</span>
+                  <span>{datos.cliente}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>CAJERO / USUARIO</span>
+                  <span>{datos.usuario}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>MÉTODO DE PAGO</span>
+                  <span>{datos.metodo_pago}</span>
+                </InfoRow>
+              </>
+            )}
 
-          <SectionLabel>
-            {datos.categoria === "caja"
-              ? "DESCRIPCIÓN / MOTIVO"
-              : "OBSERVACIÓN / MOTIVO"}
-          </SectionLabel>
-          <DetalleTexto>
-            {datos.categoria === "caja" ? datos.descripcion : datos.observacion}
-          </DetalleTexto>
+            {datos.categoria === "abono_credito" && (
+              <>
+                <InfoRow>
+                  <span>CLIENTE</span>
+                  <span>{datos.cliente}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>MÉTODO DE PAGO</span>
+                  <span>{datos.metodo_pago}</span>
+                </InfoRow>
+              </>
+            )}
 
-          <Divider $dashed />
+            <Divider $dashed />
 
-          <PiePagina>{datos.pie_pagina}</PiePagina>
+            <TotalBlock>
+              <SectionLabel>{datos.etiquetaMonto}</SectionLabel>
+              <MontoDestacado>{formatoDinero(datos.monto)}</MontoDestacado>
+            </TotalBlock>
 
-          <PdfButtonContainer>
-            <PdfButton
-              type="button"
-              onClick={handleGenerarPdf}
-              disabled={generandoPdf}
-            >
-              <Icon icon="mdi:file-pdf-box" width="18" height="18" />
-              <span>{generandoPdf ? "Generando PDF..." : "Imprimir PDF"}</span>
-            </PdfButton>
-          </PdfButtonContainer>
-        </Ticket>
-      </ModalChristmasCardShell>
-    </Overlay>
+            {datos.categoria === "anticipo" && (
+              <>
+                <Divider $dashed />
+                <InfoRow>
+                  <span>SALDO ANTERIOR</span>
+                  <span>{formatoDinero(datos.saldo_anterior)}</span>
+                </InfoRow>
+                <InfoRow>
+                  <span>SALDO NUEVO</span>
+                  <strong>{formatoDinero(datos.saldo_nuevo)}</strong>
+                </InfoRow>
+              </>
+            )}
+
+            {datos.categoria === "abono_credito" &&
+              (datos.credito_maximo_aprobado !== null ||
+                datos.saldo_actual !== null) && (
+                <>
+                  <Divider $dashed />
+                  <SectionLabel>DATOS VIGENTES DEL CRÉDITO</SectionLabel>
+                  {datos.credito_maximo_aprobado !== null && (
+                    <InfoRow>
+                      <span>CRÉDITO MÁX. APROBADO</span>
+                      <span>
+                        {formatoDinero(datos.credito_maximo_aprobado)}
+                      </span>
+                    </InfoRow>
+                  )}
+                  {datos.saldo_actual !== null && (
+                    <InfoRow>
+                      <span>SALDO ACTUAL</span>
+                      <strong>{formatoDinero(datos.saldo_actual)}</strong>
+                    </InfoRow>
+                  )}
+                </>
+              )}
+
+            <Divider $dashed />
+
+            <SectionLabel>
+              {datos.categoria === "caja"
+                ? "DESCRIPCIÓN / MOTIVO"
+                : "OBSERVACIÓN / MOTIVO"}
+            </SectionLabel>
+            <DetalleTexto>
+              {datos.categoria === "caja"
+                ? datos.descripcion
+                : datos.observacion}
+            </DetalleTexto>
+
+            <Divider $dashed />
+
+            <PiePagina>{datos.pie_pagina}</PiePagina>
+
+            <PdfButtonContainer>
+              <PdfButton
+                type="button"
+                onClick={handleGenerarPdf}
+                disabled={generandoPdf}
+              >
+                <Icon icon="mdi:file-pdf-box" width="18" height="18" />
+                <span>
+                  {generandoPdf ? "Generando PDF..." : "Imprimir PDF"}
+                </span>
+              </PdfButton>
+            </PdfButtonContainer>
+          </Ticket>
+        </ModalChristmasCardShell>
+      </Overlay>
+    </>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(contenidoModal, document.body)
+    : contenidoModal;
 };
 
 const Overlay = styled.div`
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
   z-index: 1050;
 `;
 

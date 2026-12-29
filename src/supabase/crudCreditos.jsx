@@ -16,7 +16,12 @@ export async function MostrarCreditos(p) {
       `
       *,
       clientes_proveedores!inner (
+        id,
         nombres,
+        identificador_nacional,
+        direccion,
+        email,
+        telefono,
         tipo,
         id_empresa
       )
@@ -28,11 +33,12 @@ export async function MostrarCreditos(p) {
   if (error) {
     throw new Error(error.message);
   }
-  return data.map((item) => ({
+  return (data || []).map((item) => ({
     ...item,
     nombres: item.clientes_proveedores?.nombres || "Sin nombre",
   }));
 }
+
 export async function BuscarCreditos(p) {
   const { data, error } = await supabase
     .from(table)
@@ -40,7 +46,12 @@ export async function BuscarCreditos(p) {
       `
       *,
       clientes_proveedores!inner (
+        id,
         nombres,
+        identificador_nacional,
+        direccion,
+        email,
+        telefono,
         tipo,
         id_empresa
       )
@@ -48,16 +59,48 @@ export async function BuscarCreditos(p) {
     )
     .eq("clientes_proveedores.tipo", "cliente")
     .eq("clientes_proveedores.id_empresa", p.id_empresa)
-    .ilike("clientes_proveedores.nombres", "%" + p.nombres + "%");
+    .ilike("clientes_proveedores.nombres", "%" + (p.nombres || "") + "%");
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data.map((item) => ({
+  return (data || []).map((item) => ({
     ...item,
     nombres: item.clientes_proveedores?.nombres || "Sin nombre",
   }));
+}
+
+export async function ObtenerCreditoPorId(id) {
+  const { data, error } = await supabase
+    .from(table)
+    .select(
+      `
+      id,
+      id_cliente,
+      cupo_maximo,
+      saldo_actual,
+      credito_disponible,
+      estado,
+      clientes_proveedores (
+        id,
+        nombres,
+        identificador_nacional,
+        direccion,
+        email,
+        telefono,
+        tipo,
+        id_empresa
+      )
+    `,
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
 }
 export async function UpdateCreditos(p) {
   const { error, data } = await supabase

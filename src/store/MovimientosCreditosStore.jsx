@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+  ExisteMovimientoCreditoVenta,
   InsertarMovimientosCreditos,
   ObtenerMovimientosCreditoPorCredito,
 } from "../supabase/crudMovimientosCreditos";
@@ -9,13 +10,13 @@ export const useMovimientosCreditosStore = create((set) => ({
   setStateIngresoCredito: (p) => {
     set({ stateIngresoCredito: p });
   },
-  insertarMovimientosCreditos: async (p) => {
-    await InsertarMovimientosCreditos(p);
-  },
+  existeMovimientoCreditoVenta: async (idVenta) =>
+    await ExisteMovimientoCreditoVenta(idVenta),
+  insertarMovimientosCreditos: async (p) =>
+    await InsertarMovimientosCreditos(p),
   isHistorialOpen: false,
   abrirHistorial: () => set({ isHistorialOpen: true }),
   cerrarHistorial: () => set({ isHistorialOpen: false }),
-
   obtenerMovimientosCredito: async (p) =>
     await ObtenerMovimientosCreditoPorCredito(p),
   isTicketCreditoOpen: false,
