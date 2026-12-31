@@ -296,6 +296,9 @@ await test("1.4", "Comprobante Nequi válido -> APROBADO AUTOMÁTICO", () => {
       fecha_iso: "2026-12-22",
       cuenta_destino: "311 602 5328",
       referencia_unica: "M84729104",
+      nombre_destinatario: "Johan Calderón",
+      es_corresponsal_sin_nombre: false,
+      certeza_porcentaje: 96,
       confianza: "alta",
     },
     facturaPendiente: {
@@ -309,8 +312,94 @@ await test("1.4", "Comprobante Nequi válido -> APROBADO AUTOMÁTICO", () => {
   assert.equal(res.approved, true);
   assert.equal(res.status, "aprobado_auto");
   assert.equal(res.reasons.length, 0);
-  return "Aprobado automático (valor, destino 3116025328, fecha reciente, ref única)";
+  return "Aprobado automático (titular Johan Calderón, certeza 96%, destino 3116025328, fecha reciente, ref única)";
 });
+
+await test(
+  "1.4",
+  "Validación estricta de titular (Carlos Ramirez rechazado), certeza <= 70% rechazada y corresponsal sin nombre aprobado",
+  () => {
+    const otroTitular = evaluatePaymentReceipt({
+      extracted: {
+        es_comprobante_valido: true,
+        imagen_clara: true,
+        tipo_pago: "nequi",
+        valor_cop: 100000,
+        fecha_iso: "2026-12-28",
+        cuenta_destino: "3116025328",
+        referencia_unica: "M88004455",
+        nombre_destinatario: "Carlos Ramirez",
+        es_corresponsal_sin_nombre: false,
+        certeza_porcentaje: 95,
+        confianza: "alta",
+      },
+      facturaPendiente: {
+        numero_factura: "SC-202611-9999",
+        saldo_pendiente_cop: 100000,
+      },
+      nequiDestino: "3116025328",
+      referenciaYaUsada: false,
+      ahora: new Date("2026-12-28T15:00:00-05:00"),
+    });
+    assert.equal(otroTitular.approved, false);
+    assert.ok(
+      otroTitular.reasons.some((r) =>
+        r.includes("Titular distinto detectado en el comprobante: Carlos Ramirez"),
+      ),
+    );
+
+    const certezaBaja = evaluatePaymentReceipt({
+      extracted: {
+        es_comprobante_valido: true,
+        imagen_clara: true,
+        tipo_pago: "nequi",
+        valor_cop: 100000,
+        fecha_iso: "2026-12-28",
+        cuenta_destino: "3116025328",
+        referencia_unica: "M88004456",
+        nombre_destinatario: "Johan Calderon",
+        es_corresponsal_sin_nombre: false,
+        certeza_porcentaje: 70,
+        confianza: "media",
+      },
+      facturaPendiente: {
+        numero_factura: "SC-202611-9999",
+        saldo_pendiente_cop: 100000,
+      },
+      nequiDestino: "3116025328",
+      referenciaYaUsada: false,
+      ahora: new Date("2026-12-28T15:00:00-05:00"),
+    });
+    assert.equal(certezaBaja.approved, false);
+    assert.ok(certezaBaja.reasons.some((r) => r.includes("70%")));
+
+    const corresponsalSinNombre = evaluatePaymentReceipt({
+      extracted: {
+        es_comprobante_valido: true,
+        imagen_clara: true,
+        tipo_pago: "corresponsal",
+        valor_cop: 100000,
+        fecha_iso: "2026-12-28",
+        cuenta_destino: "3116025328",
+        referencia_unica: "CB991122",
+        nombre_destinatario: null,
+        es_corresponsal_sin_nombre: true,
+        certeza_porcentaje: 91,
+        confianza: "alta",
+      },
+      facturaPendiente: {
+        numero_factura: "SC-202611-9999",
+        saldo_pendiente_cop: 100000,
+      },
+      nequiDestino: "3116025328",
+      referenciaYaUsada: false,
+      ahora: new Date("2026-12-28T15:00:00-05:00"),
+    });
+    assert.equal(corresponsalSinNombre.approved, true);
+    assert.equal(corresponsalSinNombre.status, "aprobado_auto");
+    return "Carlos Ramirez bloqueado, certeza <= 70% bloqueada y corresponsal sin nombre aprobado";
+  },
+);
 
 await test(
   "1.4",

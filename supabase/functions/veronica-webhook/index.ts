@@ -18,6 +18,7 @@ import {
   sanitizePdfText,
 } from "../_shared/billing_engine.js";
 import {
+  base64ToUint8Array,
   buildFacturaSoftCreatePdf,
   uint8ArrayToBase64,
 } from "../_shared/factura_pdf.ts";
@@ -63,6 +64,7 @@ import {
   resolverDestinatariosActualizacion,
   resolverDestinatariosMensajePersonalizado,
   runVeronicaTurn,
+  sanitizarSalidaWhatsApp,
 } from "../_shared/veronica_agent.js";
 
 const corsHeaders = {
@@ -354,18 +356,36 @@ async function findEmpresaAndFacturaByQuery(supabase: any, queryRaw: string) {
       null;
 
     if (!matchedEmp && normQ) {
-      const qTokens = normQ.split(" ").filter((t) => t.length >= 3);
+      const genericTokens = new Set([
+        "tienda",
+        "salon",
+        "empresa",
+        "negocio",
+        "comercial",
+        "distribuidora",
+        "bodega",
+        "supermercado",
+        "del",
+        "las",
+        "los",
+        "para",
+        "con",
+      ]);
+      const qTokens = normQ
+        .split(" ")
+        .filter((t) => t.length >= 3 && !genericTokens.has(t));
       if (qTokens.length > 0) {
+        const minRequiredHits = Math.max(1, Math.ceil(qTokens.length / 2));
         let bestScore = 0;
         for (const e of list) {
           const normN = normalizeSearchText(e.nombre);
           const hits = qTokens.filter((t) => normN.includes(t)).length;
-          if (hits > bestScore) {
+          if (hits >= minRequiredHits && hits > bestScore) {
             bestScore = hits;
             matchedEmp = e;
           }
         }
-        if (bestScore === 0) matchedEmp = null;
+        if (bestScore < minRequiredHits) matchedEmp = null;
       }
     }
   }
@@ -1009,6 +1029,7 @@ serve(async (req) => {
           .select("id, direccion, contenido, created_at")
           .eq("id_conversacion", conversacion.id)
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .limit(25);
         const excludeSet = new Set(
           batchedMessageIds.length > 0
@@ -1037,6 +1058,7 @@ serve(async (req) => {
 
       let suscripcion: any = null;
       let ultimaFactura: any = null;
+      let estadoSuscripcion: any = null;
       let engineerPendingCount = 0;
 
       if (isEngineer) {
@@ -1046,23 +1068,28 @@ serve(async (req) => {
           .eq("estado", "pendiente");
         engineerPendingCount = count || 0;
       } else if (empresa?.id) {
-        const [{ data: suscRow }, { data: factRow }] = await Promise.all([
-          supabase
-            .from("empresa_suscripciones")
-            .select("*")
-            .eq("id_empresa", empresa.id)
-            .maybeSingle(),
-          supabase
-            .from("suscripcion_facturas")
-            .select("*")
-            .eq("id_empresa", empresa.id)
-            .neq("estado", "anulada")
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-        ]);
+        const [{ data: suscRow }, { data: factRow }, { data: estadoSuscData }] =
+          await Promise.all([
+            supabase
+              .from("empresa_suscripciones")
+              .select("*")
+              .eq("id_empresa", empresa.id)
+              .maybeSingle(),
+            supabase
+              .from("suscripcion_facturas")
+              .select("*")
+              .eq("id_empresa", empresa.id)
+              .neq("estado", "anulada")
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+            supabase.rpc("obtener_estado_suscripcion_empresa", {
+              _id_empresa: empresa.id,
+            }),
+          ]);
         suscripcion = suscRow || null;
         ultimaFactura = factRow || null;
+        estadoSuscripcion = estadoSuscData || null;
       }
 
       const resendKey = Deno.env.get("RESEND_API_KEY") ?? "";
@@ -1490,6 +1517,8 @@ serve(async (req) => {
         content,
         idMessage,
         metadata,
+        tipoMensaje = "document",
+        providerUsado = "greenapi_outbound_pdf",
       }: {
         empresaId: number | null;
         toPhone: string;
@@ -1497,34 +1526,56 @@ serve(async (req) => {
         content: string;
         idMessage: string | null;
         metadata: Record<string, unknown>;
+        tipoMensaje?: string;
+        providerUsado?: string;
       }) {
         if (dryRunNoDb) return;
         const digits = normalizarTelefonoColombia(toPhone);
         if (!digits) return;
         try {
-          const { data: conv } = await supabase
+          const telE164 = `+${digits}`;
+          const nowIso = new Date().toISOString();
+          let convId: number | null = null;
+          const { data: existingConv } = await supabase
             .from("veronica_conversaciones")
-            .upsert(
-              {
-                telefono_e164: `+${digits}`,
-                id_empresa: empresaId || null,
-                nombre_contacto: contactName || "Cliente",
-                es_ingeniero: false,
-                ultimo_mensaje_at: new Date().toISOString(),
-                updated_at: new Date().toISOString(),
-              },
-              { onConflict: "telefono_e164" },
-            )
             .select("id")
-            .single();
-          if (conv?.id) {
+            .eq("telefono_e164", telE164)
+            .maybeSingle();
+          if (existingConv?.id) {
+            convId = existingConv.id;
+            await supabase
+              .from("veronica_conversaciones")
+              .update({
+                ultimo_mensaje_at: nowIso,
+                updated_at: nowIso,
+              })
+              .eq("id", convId);
+          } else {
+            const { data: conv } = await supabase
+              .from("veronica_conversaciones")
+              .upsert(
+                {
+                  telefono_e164: telE164,
+                  id_empresa: empresaId || null,
+                  nombre_contacto: contactName || "Cliente",
+                  es_ingeniero: false,
+                  ultimo_mensaje_at: nowIso,
+                  updated_at: nowIso,
+                },
+                { onConflict: "telefono_e164" },
+              )
+              .select("id")
+              .single();
+            convId = conv?.id || null;
+          }
+          if (convId) {
             await supabase.from("veronica_mensajes").insert({
-              id_conversacion: conv.id,
+              id_conversacion: convId,
               greenapi_message_id: idMessage || null,
               direccion: "outbound",
-              tipo_mensaje: "document",
+              tipo_mensaje: tipoMensaje,
               contenido: content,
-              provider_usado: "greenapi_outbound_pdf",
+              provider_usado: providerUsado,
               reply_state: "sent",
               metadata,
             });
@@ -1955,21 +2006,35 @@ serve(async (req) => {
             };
           }
         } else {
-          if (!dryRunNoDb && downloaded.bytes) {
-            const ext = mimeType.includes("png")
-              ? "png"
-              : mimeType.includes("pdf")
-                ? "pdf"
+          const ext = mimeType.includes("png")
+            ? "png"
+            : mimeType.includes("pdf")
+              ? "pdf"
+              : mimeType.includes("webp")
+                ? "webp"
                 : "jpg";
+          let imageBytes: Uint8Array | null = downloaded.bytes;
+          if (!imageBytes && imageBase64) {
             try {
-              await supabase.storage
+              imageBytes = base64ToUint8Array(imageBase64);
+            } catch {
+              imageBytes = null;
+            }
+          }
+          const comprobanteStoragePath = `comprobantes/${inbound.fromDigits}_${Date.now()}.${ext}`;
+          let uploadedToStorage = false;
+          if (!dryRunNoDb && imageBytes && imageBytes.byteLength > 0) {
+            try {
+              const { error: upErr } = await supabase.storage
                 .from("facturas-comprobantes")
-                .upload(
-                  `comprobantes/${inbound.fromDigits}_${Date.now()}.${ext}`,
-                  downloaded.bytes,
-                  { contentType: mimeType, upsert: true },
-                );
-            } catch {}
+                .upload(comprobanteStoragePath, imageBytes, {
+                  contentType: mimeType,
+                  upsert: true,
+                });
+              uploadedToStorage = !upErr;
+            } catch {
+              uploadedToStorage = false;
+            }
           }
 
           const facturaPendiente =
@@ -2019,6 +2084,12 @@ serve(async (req) => {
             referenciaYaUsada,
           });
 
+          const titularLabel =
+            evaluation.normalized.nombreDestinatario ||
+            (evaluation.normalized.esCorresponsalSinNombre
+              ? "Corresponsal sin nombre impreso"
+              : "N/A");
+
           if (evaluation.approved && facturaPendiente && empresa) {
             if (!dryRunNoDb) {
               await supabase.from("suscripcion_pagos").insert({
@@ -2030,6 +2101,9 @@ serve(async (req) => {
                 cuenta_destino: evaluation.normalized.cuentaDestino,
                 fecha_comprobante: evaluation.normalized.fechaComprobante,
                 telefono_remitente: `+${inbound.fromDigits}`,
+                comprobante_storage_path: uploadedToStorage
+                  ? comprobanteStoragePath
+                  : null,
                 comprobante_url: inbound.downloadUrl || null,
                 validacion_ia_json: visionRes.extracted || {},
                 estado: "aprobado_auto",
@@ -2048,7 +2122,7 @@ serve(async (req) => {
 
             await greenClient.sendTextMessage({
               toPhone: greenCfg.engineerPhone,
-              message: `✅ Pago validado en automático, Johan 🧾⚡\n• Empresa: ${empresa.nombre}\n• Factura: ${facturaPendiente.numero_factura}\n• Valor: ${formatCOP(evaluation.normalized.montoCop)} COP\n• Método: ${evaluation.normalized.metodo.toUpperCase()} | Ref: ${evaluation.normalized.referenciaUnica}\nYa quedó PAGADA y le envié el PDF sellado al cliente 🚀`,
+              message: `✅ Pago validado en automático, Johan 🧾⚡\n• Empresa: ${empresa.nombre}\n• Factura: ${facturaPendiente.numero_factura}\n• Valor: ${formatCOP(evaluation.normalized.montoCop)} COP\n• Titular: ${titularLabel} | Certeza: ${evaluation.normalized.certezaPorcentaje}%\n• Método: ${evaluation.normalized.metodo.toUpperCase()} | Ref: ${evaluation.normalized.referenciaUnica}\nYa quedó PAGADA y le envié el PDF sellado al cliente 🚀`,
             });
 
             await finishBatch("sent");
@@ -2058,13 +2132,14 @@ serve(async (req) => {
               imageClassifiedAs: "comprobante_pago",
               paymentValidation: "approved_auto",
               evaluation,
-              replyText: paidResult.captionPagado,
+              replyText: sanitizarSalidaWhatsApp(paidResult.captionPagado),
               ...(isSimulatedRequest ? { mockLog } : {}),
             });
           }
 
           const codigo = makeApprovalCode("PAG");
           let pagoId: number | null = null;
+          let signedReceiptUrl = "";
           if (!dryRunNoDb) {
             const { data: pagoRow } = await supabase
               .from("suscripcion_pagos")
@@ -2078,6 +2153,9 @@ serve(async (req) => {
                 fecha_comprobante:
                   evaluation.normalized.fechaComprobante || null,
                 telefono_remitente: `+${inbound.fromDigits}`,
+                comprobante_storage_path: uploadedToStorage
+                  ? comprobanteStoragePath
+                  : null,
                 comprobante_url: inbound.downloadUrl || null,
                 validacion_ia_json: visionRes.extracted || {
                   error: visionRes.error,
@@ -2088,6 +2166,28 @@ serve(async (req) => {
               .select("id")
               .single();
             pagoId = pagoRow?.id || null;
+
+            if (facturaPendiente?.id) {
+              await supabase
+                .from("suscripcion_facturas")
+                .update({
+                  estado: "en_revision",
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", facturaPendiente.id)
+                .in("estado", ["pendiente", "en_revision"]);
+            }
+
+            if (uploadedToStorage) {
+              try {
+                const { data: signed } = await supabase.storage
+                  .from("facturas-comprobantes")
+                  .createSignedUrl(comprobanteStoragePath, 86400);
+                signedReceiptUrl = signed?.signedUrl || "";
+              } catch {
+                signedReceiptUrl = "";
+              }
+            }
 
             await supabase.from("softcreate_admin_approvals").insert({
               codigo,
@@ -2100,7 +2200,10 @@ serve(async (req) => {
               detalles_json: {
                 evaluation,
                 extracted: visionRes.extracted,
-                downloadUrl: inbound.downloadUrl,
+                downloadUrl: inbound.downloadUrl || signedReceiptUrl || null,
+                comprobanteStoragePath: uploadedToStorage
+                  ? comprobanteStoragePath
+                  : null,
               },
               estado: "pendiente",
             });
@@ -2110,39 +2213,96 @@ serve(async (req) => {
             `🔍 Johan — Comprobante para revisión manual [${codigo}] 🧾`,
             `• Empresa: ${empresa?.nombre || "No identificada"} (+${inbound.fromDigits})`,
             `• Factura: ${facturaPendiente ? `${facturaPendiente.numero_factura} (${formatCOP(facturaPendiente.saldo_pendiente_cop)} COP)` : "Sin factura pendiente"}`,
-            `• IA detectó: ${formatCOP(evaluation.normalized.montoCop)} | Destino ${evaluation.normalized.cuentaDestino || "N/A"} | Fecha ${evaluation.normalized.fechaComprobante || "N/A"} | Ref ${evaluation.normalized.referenciaUnica || "N/A"}`,
+            `• IA detectó: ${formatCOP(evaluation.normalized.montoCop)} | Destino ${evaluation.normalized.cuentaDestino || "N/A"} | Titular ${titularLabel} | Certeza ${evaluation.normalized.certezaPorcentaje}% | Fecha ${evaluation.normalized.fechaComprobante || "N/A"} | Ref ${evaluation.normalized.referenciaUnica || "N/A"}`,
             `• Motivo:`,
             ...evaluation.reasons.map((r: string) => `  - ${r}`),
             "",
             `Responde SÍ ${codigo} para aprobar y mandar PDF PAGADO, o NO ${codigo} para rechazar ⚡`,
           ].join("\n");
 
+          const receiptFileName = inbound.fileName || `comprobante_${codigo}.${ext}`;
+          let sentToJohan = false;
           if (inbound.downloadUrl) {
-            await greenClient.sendFileByUrl({
+            const resUrl = await greenClient.sendFileByUrl({
               toPhone: greenCfg.engineerPhone,
               urlFile: inbound.downloadUrl,
-              fileName: inbound.fileName || `comprobante_${codigo}.jpg`,
+              fileName: receiptFileName,
               caption: msgJohan,
             });
-          } else {
+            sentToJohan = Boolean(resUrl.ok);
+          }
+          if (!sentToJohan && signedReceiptUrl) {
+            const resSigned = await greenClient.sendFileByUrl({
+              toPhone: greenCfg.engineerPhone,
+              urlFile: signedReceiptUrl,
+              fileName: receiptFileName,
+              caption: msgJohan,
+            });
+            sentToJohan = Boolean(resSigned.ok);
+          }
+          if (!sentToJohan && imageBytes && imageBytes.byteLength > 0) {
+            const resUpload = await greenClient.sendFileByUpload({
+              toPhone: greenCfg.engineerPhone,
+              fileBytes: imageBytes,
+              mimeType,
+              fileName: receiptFileName,
+              caption: msgJohan,
+            });
+            sentToJohan = Boolean(resUpload.ok);
+          }
+          if (!sentToJohan) {
             await greenClient.sendTextMessage({
               toPhone: greenCfg.engineerPhone,
               message: msgJohan,
             });
           }
 
-          const replyClient = [
-            `📸 ¡Recibí tu comprobante, ${empresa?.nombre || inbound.contactName || "gracias"}!`,
-            `Para proteger tu pago, no pude aprobarlo automáticamente porque detecté lo siguiente:`,
-            ...evaluation.reasons.slice(0, 2).map((r: string) => `• ${r}`),
-            "",
-            `Ya se lo envié al ingeniero Johan Calderón (código ${codigo}) para confirmación manual. Apenas lo valide te enviaremos tu factura con sello PAGADO. Si deseas enviar una foto más nítida también puedes hacerlo por aquí 💜`,
-          ].join("\n");
+          const facturaResumen = facturaPendiente
+            ? ` (factura ${facturaPendiente.numero_factura}, saldo pendiente ${formatCOP(facturaPendiente.saldo_pendiente_cop)} COP)`
+            : "";
+          const montoResumen =
+            evaluation.normalized.montoCop > 0
+              ? ` por ${formatCOP(evaluation.normalized.montoCop)} COP`
+              : "";
+          const replyClient = sanitizarSalidaWhatsApp(
+            [
+              `📸 ¡Recibí tu comprobante${montoResumen}, ${empresa?.nombre || inbound.contactName || "gracias"}!`,
+              `Para proteger tu pago${facturaResumen}, no pude aprobarlo automáticamente porque detecté lo siguiente:`,
+              ...evaluation.reasons.slice(0, 3).map((r: string) => `• ${r}`),
+              "",
+              `Tu factura quedó en revisión manual y ya envié tu comprobante al ingeniero Johan Calderón (código ${codigo}) para verificación. Apenas lo valide te enviaremos tu factura con sello PAGADO. Si deseas enviar una foto más nítida o el comprobante correcto también puedes hacerlo por aquí 💜`,
+            ].join("\n"),
+          );
 
-          await greenClient.sendTextMessage({
+          const clientSendRes = await greenClient.sendTextMessage({
             toPhone: inbound.fromDigits,
             message: replyClient,
           });
+
+          if (!dryRunNoDb && conversacion?.id) {
+            await supabase.from("veronica_mensajes").insert({
+              id_conversacion: conversacion.id,
+              greenapi_message_id: clientSendRes?.idMessage || null,
+              direccion: "outbound",
+              tipo_mensaje: "text",
+              contenido: replyClient,
+              provider_usado: "vision_escalated_to_johan",
+              reply_state: "sent",
+              metadata: {
+                tipo: "comprobante_escalado_revision",
+                codigo,
+                numero_factura: facturaPendiente?.numero_factura || null,
+                saldo_pendiente_cop:
+                  facturaPendiente?.saldo_pendiente_cop ?? null,
+                monto_detectado_cop: evaluation.normalized.montoCop,
+                nombre_destinatario:
+                  evaluation.normalized.nombreDestinatario || null,
+                certeza_porcentaje: evaluation.normalized.certezaPorcentaje,
+                motivos: evaluation.reasons,
+                simulated: isSimulatedRequest,
+              },
+            });
+          }
 
           await finishBatch("sent");
           return json({
@@ -2451,13 +2611,18 @@ serve(async (req) => {
           const pagadas = resumenEmpresas.filter(
             (r: any) => r.facturaActual?.estado === "pagada",
           );
-          const pendientes = resumenEmpresas.filter(
-            (r: any) => r.facturaActual?.estado === "pendiente",
+          const pendientes = resumenEmpresas.filter((r: any) =>
+            ["pendiente", "en_revision"].includes(r.facturaActual?.estado),
           );
           const lineasVigente = resumenEmpresas.map((r: any) => {
             const f = r.facturaActual;
             if (!f) return `• ${r.nombre}: Sin factura`;
-            const icono = f.estado === "pagada" ? "✅ PAGADA" : "⏳ PENDIENTE";
+            const icono =
+              f.estado === "pagada"
+                ? "✅ PAGADA"
+                : f.estado === "en_revision"
+                  ? "🔍 EN REVISIÓN"
+                  : "⏳ PENDIENTE";
             return `• ${r.nombre} (${f.numero}): ${formatCOP(f.totalCop)} COP — ${icono}`;
           });
           const lineasNuevo = resumenEmpresas.map(
@@ -2955,9 +3120,23 @@ serve(async (req) => {
                     aprobadoPor: "johan_calderon",
                   });
                 } else if (approval.telefono_cliente) {
-                  await greenClient.sendTextMessage({
+                  const okMsg = `✅ ¡Tu pago (${approval.codigo}) fue confirmado por el ingeniero Johan Calderón! Gracias por tu pago oportuno 💜`;
+                  const okSendRes = await greenClient.sendTextMessage({
                     toPhone: approval.telefono_cliente,
-                    message: `✅ ¡Tu pago (${approval.codigo}) fue confirmado por el ingeniero Johan Calderón! Gracias por tu pago oportuno 💜`,
+                    message: okMsg,
+                  });
+                  await logOutboundToClientChat({
+                    empresaId: empRow?.id || approval.id_empresa || null,
+                    toPhone: approval.telefono_cliente,
+                    contactName: empRow?.nombre || "Cliente",
+                    content: okMsg,
+                    idMessage: okSendRes?.idMessage || null,
+                    tipoMensaje: "text",
+                    providerUsado: "johan_approval_notice",
+                    metadata: {
+                      tipo: "pago_confirmado_johan",
+                      codigo: approval.codigo,
+                    },
                   });
                 }
                 const detalleEnvio = paidResult
@@ -2981,21 +3160,57 @@ serve(async (req) => {
                     })
                     .eq("id", approval.id_pago);
                 }
+                if (
+                  !dryRunNoDb &&
+                  factRow?.id &&
+                  factRow.estado !== "pagada" &&
+                  Number(factRow.saldo_pendiente_cop ?? factRow.total_cop ?? 0) >
+                    0
+                ) {
+                  await supabase
+                    .from("suscripcion_facturas")
+                    .update({
+                      estado: "pendiente",
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq("id", factRow.id)
+                    .eq("estado", "en_revision");
+                }
                 if (approval.telefono_cliente) {
-                  await greenClient.sendTextMessage({
+                  const detalleFacturaRechazo = factRow
+                    ? ` · factura ${factRow.numero_factura}, saldo pendiente ${formatCOP(factRow.saldo_pendiente_cop ?? factRow.total_cop)} COP`
+                    : "";
+                  const rechazoMsg = [
+                    "⚠️ PAGO NO CONFIRMADO",
+                    "",
+                    `Hola, ${empRow?.nombre || "cliente"}. Validamos tu reporte (${approval.codigo}${detalleFacturaRechazo}) con el ingeniero Johan Calderón y no se logró confirmar el ingreso del pago.`,
+                    "Por este motivo el pago fue rechazado/no confirmado, la factura volvió a estado pendiente y seguirán llegando los avisos y recordatorios hasta que el pago quede confirmado.",
+                    "Si hubo algún error o tienes el comprobante correcto, envíalo aquí o comunícate con Johan Calderón al 3116025328.",
+                  ].join("\n");
+                  const rejSendRes = await greenClient.sendTextMessage({
                     toPhone: approval.telefono_cliente,
-                    message: [
-                      "⚠️ PAGO NO CONFIRMADO",
-                      "",
-                      `Hola, ${empRow?.nombre || "cliente"}. Validamos tu reporte (${approval.codigo}) con el ingeniero Johan Calderón y no se logró confirmar el ingreso del pago.`,
-                      "Por este motivo la factura continúa pendiente y seguirán llegando los avisos y recordatorios hasta que el pago quede confirmado.",
-                      "Si hubo algún error o tienes el comprobante correcto, envíalo aquí o comunícate con Johan Calderón al 3116025328.",
-                    ].join("\n"),
+                    message: rechazoMsg,
+                  });
+                  await logOutboundToClientChat({
+                    empresaId: empRow?.id || approval.id_empresa || null,
+                    toPhone: approval.telefono_cliente,
+                    contactName: empRow?.nombre || "Cliente",
+                    content: rechazoMsg,
+                    idMessage: rejSendRes?.idMessage || null,
+                    tipoMensaje: "text",
+                    providerUsado: "johan_rejection_notice",
+                    metadata: {
+                      tipo: "pago_rechazado_johan",
+                      codigo: approval.codigo,
+                      numero_factura: factRow?.numero_factura || null,
+                      saldo_pendiente_cop:
+                        factRow?.saldo_pendiente_cop ?? null,
+                    },
                   });
                 }
                 return {
                   handled: true,
-                  replyText: `❌ Rechazado ${approval.codigo}, Johan. Ya le avisé al cliente que el pago no se confirmó 🧾`,
+                  replyText: `❌ Rechazado ${approval.codigo}, Johan. Ya revertí la factura a pendiente y le avisé al cliente que el pago no se confirmó 🧾`,
                 };
               }
             }
@@ -4014,21 +4229,30 @@ serve(async (req) => {
 
           if (accion === "quitar") {
             if (!dryRunNoDb) {
-              await supabase
+              const { error: updErr } = await supabase
                 .from("empresa_suscripciones")
                 .update({
                   prorroga_hasta: null,
                   updated_at: new Date().toISOString(),
                 })
                 .eq("id_empresa", empresaObj.id);
+              if (updErr) {
+                return {
+                  ok: false,
+                  error: updErr.message,
+                  mensaje: `⚠️ Johan, no pude quitar la prórroga de *${empresaObj.nombre}* en BD (${updErr.message}).`,
+                };
+              }
             }
+            const resumenQuitar = `✅ Listo Johan, le quité la prórroga a *${empresaObj.nombre}*. Si tiene factura vencida (día 2 o posterior), su POS volverá a bloquearse automáticamente en vivo 🔒`;
             return {
               ok: true,
               accion: "quitar",
               idEmpresa: empresaObj.id,
               empresa: empresaObj.nombre,
               prorrogaHasta: null,
-              resumenTexto: `✅ Listo Johan, le quité la prórroga a *${empresaObj.nombre}*. Si tiene factura vencida (día 2 o posterior), su POS volverá a bloquearse automáticamente en vivo 🔒`,
+              resumenTexto: resumenQuitar,
+              direct_reply: resumenQuitar,
             };
           }
 
@@ -4038,9 +4262,30 @@ serve(async (req) => {
 
           if (/^\d{4}-\d{2}-\d{2}$/.test(rawFecha)) {
             fechaDestino = rawFecha;
+            const explicitYearInMsg = /\b20\d{2}\b/.test(
+              String(inbound.textBody || ""),
+            );
+            if (!explicitYearInMsg && fechaDestino < hoyCo.fechaStr) {
+              const mmDd = fechaDestino.slice(5);
+              let candidato = `${hoyCo.year}-${mmDd}`;
+              if (candidato < hoyCo.fechaStr) {
+                candidato = `${hoyCo.year + 1}-${mmDd}`;
+              }
+              fechaDestino = candidato;
+            }
           } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(rawFecha)) {
             const [dd, mm, yyyy] = rawFecha.split("/");
             fechaDestino = `${yyyy}-${pad2(Number(mm))}-${pad2(Number(dd))}`;
+            const explicitYearInMsg = /\b20\d{2}\b/.test(
+              String(inbound.textBody || ""),
+            );
+            if (!explicitYearInMsg && fechaDestino < hoyCo.fechaStr) {
+              let candidato = `${hoyCo.year}-${pad2(Number(mm))}-${pad2(Number(dd))}`;
+              if (candidato < hoyCo.fechaStr) {
+                candidato = `${hoyCo.year + 1}-${pad2(Number(mm))}-${pad2(Number(dd))}`;
+              }
+              fechaDestino = candidato;
+            }
           } else if (rawFecha) {
             const mesesMap: Record<string, number> = {
               enero: 1,
@@ -4098,24 +4343,41 @@ serve(async (req) => {
               .maybeSingle();
 
             if (existingSusc?.id) {
-              await supabase
+              const { error: updErr } = await supabase
                 .from("empresa_suscripciones")
                 .update({
                   prorroga_hasta: fechaDestino,
                   updated_at: new Date().toISOString(),
                 })
                 .eq("id_empresa", empresaObj.id);
+              if (updErr) {
+                return {
+                  ok: false,
+                  error: updErr.message,
+                  mensaje: `⚠️ Johan, no pude guardar la prórroga de *${empresaObj.nombre}* en BD (${updErr.message}).`,
+                };
+              }
             } else {
-              await supabase.from("empresa_suscripciones").insert({
-                id_empresa: empresaObj.id,
-                plan_actual: "mensual",
-                estado: "pendiente_pago",
-                prorroga_hasta: fechaDestino,
-                updated_at: new Date().toISOString(),
-              });
+              const { error: insErr } = await supabase
+                .from("empresa_suscripciones")
+                .insert({
+                  id_empresa: empresaObj.id,
+                  plan_actual: "mensual",
+                  estado: "pendiente_pago",
+                  prorroga_hasta: fechaDestino,
+                  updated_at: new Date().toISOString(),
+                });
+              if (insErr) {
+                return {
+                  ok: false,
+                  error: insErr.message,
+                  mensaje: `⚠️ Johan, no pude crear la prórroga de *${empresaObj.nombre}* en BD (${insErr.message}).`,
+                };
+              }
             }
           }
 
+          const resumenOtorgar = `✅ Listo Johan, le asigné prórroga a *${empresaObj.nombre}* hasta el *${formatDateOnly(fechaDestino)}*. Su POS se desbloquea automáticamente en vivo sin marcar la factura como pagada, y si al vencer esa fecha sigue pendiente volverá a bloquearse ⚡`;
           return {
             ok: true,
             accion: "otorgar",
@@ -4123,7 +4385,8 @@ serve(async (req) => {
             empresa: empresaObj.nombre,
             prorrogaHasta: fechaDestino,
             desbloqueoInmediato: true,
-            resumenTexto: `✅ Listo Johan, le asigné prórroga a *${empresaObj.nombre}* hasta el *${formatDateOnly(fechaDestino)}*. Su POS se desbloquea automáticamente en vivo sin marcar la factura como pagada, y si al vencer esa fecha sigue pendiente volverá a bloquearse ⚡`,
+            resumenTexto: resumenOtorgar,
+            direct_reply: resumenOtorgar,
           };
         },
 
@@ -5346,6 +5609,17 @@ serve(async (req) => {
               .single();
             pagoId = pagoRow?.id || null;
 
+            if (facturaPend?.id) {
+              await supabase
+                .from("suscripcion_facturas")
+                .update({
+                  estado: "en_revision",
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", facturaPend.id)
+                .in("estado", ["pendiente", "en_revision"]);
+            }
+
             await supabase.from("softcreate_admin_approvals").insert({
               codigo,
               tipo: "pago_efectivo",
@@ -5371,10 +5645,13 @@ serve(async (req) => {
             ].join("\n"),
           });
 
+          const detalleFactEf = facturaPend
+            ? ` para la factura ${facturaPend.numero_factura} (saldo ${formatCOP(facturaPend.saldo_pendiente_cop)} COP)`
+            : "";
           return {
             ok: true,
             codigo,
-            direct_reply: `💵 ¡Gracias! Ya registré tu reporte de pago en efectivo por ${formatCOP(montoCop)} COP (código ${codigo}) y le pregunté al ingeniero Johan Calderón para confirmarlo. Apenas nos confirme te enviaré tu factura con sello PAGADO por este mismo chat 💜`,
+            direct_reply: `💵 ¡Gracias! Ya registré tu reporte de pago en efectivo por ${formatCOP(montoCop)} COP${detalleFactEf} (código ${codigo}). Tu factura quedó en revisión manual y le pregunté al ingeniero Johan Calderón para confirmarlo. Apenas nos confirme te enviaré tu factura con sello PAGADO por este mismo chat 💜`,
           };
         },
 
@@ -5542,6 +5819,7 @@ serve(async (req) => {
         empresa,
         suscripcion,
         ultimaFactura,
+        estadoSuscripcion,
         recentMessages,
         aiRouter,
         aiPaused: Boolean(dbCfg.ai_paused_by_credit_alert),
