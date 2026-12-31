@@ -2571,32 +2571,21 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftBook$sys$,
   $mod$Bot Sofía - Cómo Atiende Clientas por WhatsApp$mod$,
   $rt$/whatsapp$rt$,
-  $tit$Cómo funciona el bot Sofía con clientas: valoración capilar, aprobación de estilistas, contrapropuestas, recordatorios y asesor$tit$,
-  $res$Reglas exactas programadas en Sofía (ai-agent-handler + approval_flow + daily-reconfirmations): servicios externos, Paso 0 de valoración capilar sobreagendable, flujo obligatorio de aprobación por WhatsApp con la estilista, recordatorios adaptativos y derivación a recepción.$res$,
-  ARRAY[$kw$sofia$kw$, $kw$bot sofia$kw$, $kw$valoracion capilar$kw$, $kw$aprobacion estilista$kw$, $kw$contrapropuesta$kw$, $kw$recordatorio 24h$kw$, $kw$recordatorio adaptativo$kw$, $kw$confirmar por whatsapp$kw$, $kw$reprogramar whatsapp$kw$, $kw$duracion$kw$, $kw$servicios externos$kw$, $kw$derivar asesor$kw$, $kw$no responde gracias$kw$, $kw$debounce$kw$]::text[],
-  $pre$Canal de WhatsApp en estado *Activo*, *Agente IA* encendido y chat en modo *Automático*.$pre$,
-  $diag$¿Tienes duda sobre por qué Sofía hizo algo específico con una clienta (valoración capilar, pedir aprobación a la estilista, recordatorios, servicios externos o derivación a asesor)?$diag$,
-  $pas$COMPORTAMIENTOS EXACTOS DE SOFÍA CON CLIENTAS:
-1. *Servicios externos (uñas, cejas, pestañas, depilación):* Si la clienta pide solo un procedimiento configurado en *Procedimientos externos*, Sofía le responde directo el nombre, teléfono y enlace de WhatsApp de esa especialista sin pedir valoración capilar.
-2. *Paso 0 obligatorio (Valoración capilar):* Para procedimientos de cabello, Sofía siempre pregunta si ya se hizo *valoración capilar*.
-   • *Si NO se ha hecho valoración:* le agenda una *Valoración capilar* directo (sin costo, mínimo 30 min, advirtiendo que puede esperar un poco). ⚠️ Por diseño, la valoración **SÍ permite sobreagendamiento** (solo respeta horario del salón y días libres/bloqueos de la estilista) y avisa a la estilista con `⚠️ SOBREAGENDADA`.
-   • *Si SÍ se hizo valoración:* pregunta qué le recomendaron, consulta servicios y disponibilidad real (nunca le dice a la clienta cuánto dura ni a qué hora termina el procedimiento, solo la hora de inicio) y le pide nombre y apellido completos si no están registrados.
-3. *Aprobación obligatoria de la estilista:* Para combos/tratamientos, Sofía NO agenda directo sin permiso — primero le escribe por WhatsApp a la estilista elegida (*Sí*, proponer otro día/hora, o *No puedo*; vence en 24h):
-   • Si la estilista dice *Sí*: se crea la cita como *Agendada* (sin confirmar) y se avisa a la clienta.
-   • Si propone otro día/hora: Sofía le pregunta a la clienta si acepta con ella (*Sí, con ella*) o prefiere otra estilista.
-   • Si dice *No puedo*: Sofía escala automáticamente a la siguiente estilista libre en esa misma hora, o busca otros horarios en los próximos 4 días, o ofrece pasar con asesora / visita presencial.
-4. *Recordatorios adaptativos automáticos:* Para citas en estado *Agendada* con consentimiento WhatsApp: se envía **24h antes** (si agendó con >=24h), **8h antes** (10–24h), **2h antes** (4–10h) o **1h antes** (1–4h). Si agendó con <1h no envía recordatorio extra. La clienta responde `1` / `Sí confirmo` (confirma y avisa a estilista) o `2` / `No puedo asistir` (Sofía pregunta si reprograma o cancela).
-5. *Reprogramar por Sofía:* Cancela la cita vieja (`Cancelada y reagendada`) y crea una cita nueva enlazada para mantener historial limpio y avisar a la(s) estilista(s).
-6. *Pedir asesor:* Cuando una clienta pide asesoría o un humano, Sofía dispara la alerta sonora en SoftBook y escribe al *WhatsApp del asesor*, pero **deja el chat en modo Automático** a propósito hasta que alguien responda o pulse *Tomar chat*.
-7. *Silencio inteligente y espera de 8s:* Agrupa ráfagas de mensajes seguidos durante ~8 segundos (configurable 5–15s en Ajustes) y se queda en silencio cuando la clienta se despide (*'gracias'*, *'chao'*, *'ok'* sin preguntas).$pas$,
+  $tit$Cómo atiende la IA Sofía a las clientas por WhatsApp$tit$,
+  $res$Actualización de las reglas de conversación, manejo de cierres contextuales, rechazos educados y seguridad ante intentos de manipulación de precios o datos de terceros.$res$,
+  ARRAY[$kw$sofia$kw$, $kw$bot$kw$, $kw$whatsapp$kw$, $kw$ia$kw$, $kw$guardarrailes$kw$, $kw$seguridad$kw$]::text[],
+  $pre$Tener configurado el canal de WhatsApp y el asistente virtual en ajustes.$pre$,
+  $diag$¿Por qué el bot respondió de cierta forma a una clienta o rechazó una solicitud?$diag$,
+  $pas$1. El bot analiza el mensaje entrante de la clienta aplicando filtros de seguridad y contexto temporal.
+2. Evalúa si la intención corresponde a consulta de servicios, agendamiento o confirmación.
+3. Si detecta intentos de manipulación de precios o datos de otras clientas, aplica respuestas predefinidas de rechazo.
+4. Procesa la respuesta final limpiando marcas de formato de WhatsApp.$pas$,
   $jb$[]$jb$::jsonb,
-  $tr$• *'Sofía siguió hablando después de pedir asesor':* Es intencional para no dejar tirada a la clienta; se pausa apenas recepción responde desde SoftBook, responde desde el celular físico o hace clic en *Tomar chat*.
-• *'Sofía no respondió a un Gracias o OK':* Es intencional para no alargar despedidas; si la clienta vuelve a preguntar algo, Sofía responde normal.$tr$,
-  $faq$• *¿Sofía adapta el trato si escribe un hombre?* Sí, detecta el nombre y si es masculino usa trato cordial sin palabras como 'linda' o 'preciosa'.
-• *¿Sofía entiende notas de voz?* No escucha el audio; solo ve `[Mensaje de voz]`, por lo que recepción puede escucharlo o Sofía pedirá que escriban los detalles.$faq$,
+  $tr$Intentar alterar precios mediante el chat no funcionará debido a los guardarraíles estrictos.$tr$,
+  $faq$¿Puede el bot cambiar precios o ver agendas de otras personas? No, por estrictas políticas de privacidad y seguridad.$faq$,
   NULL,
   NULL,
-  9,
+  8,
   TRUE,
   NOW()
 )
