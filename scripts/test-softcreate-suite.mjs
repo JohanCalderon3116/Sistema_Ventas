@@ -196,20 +196,46 @@ await test(
 
 await test(
   "1.2",
-  "Explicación transparente peso por peso de una factura",
+  "Explicación transparente peso y centavo por centavo de una factura",
   () => {
     const calc = calcularIndiceConsumoYTarifa({
-      ventasMes: 125,
-      cierresMes: 25,
+      filasCicloTotal: 2100,
+      filasAcumuladasTotal: 6000,
+      kbCicloTotal: 600,
+      mbAcumuladosPropios: 4.5,
+      mbVeronicaProrrateado: 0.5,
+      kbVeronicaProrrateado: 512,
+      filasVeronicaProrrateadas: 200,
       sucursalesTotal: 2,
-      cajasTotal: 2,
+      cajasTotal: 1,
       almacenesTotal: 1,
       usuariosTotal: 4,
+      tablasDetalle: [
+        {
+          tabla: "ventas",
+          filas_ciclo: 1200,
+          filas_acumuladas: 3500,
+          bytes_por_fila: 542.41,
+          kb_ciclo: 400,
+          kb_acumulados: 2800,
+        },
+        {
+          tabla: "detalle_venta",
+          filas_ciclo: 900,
+          filas_acumuladas: 2500,
+          bytes_por_fila: 164.48,
+          kb_ciclo: 200,
+          kb_acumulados: 1808,
+        },
+      ],
     });
 
-    assert.equal(calc.indicePct, 48);
-
-    assert.equal(calc.tarifaMensualCop, 172000);
+    const sumaExacta =
+      Math.round(
+        calc.componentes_suma.reduce((acc, c) => acc + c.valor_cop, 0) * 100,
+      ) / 100;
+    assert.equal(sumaExacta, calc.tarifaMensualCop);
+    assert.equal(calc.tarifaMensualCop, 147100);
 
     const texto = explicarDesgloseTransparente(
       {
@@ -223,10 +249,11 @@ await test(
       },
       "Ferretería Ficticia",
     );
-    assert.ok(texto.includes("Ventas del mes"));
-    assert.ok(texto.includes("48%"));
-    assert.ok(texto.includes("$ 172.000"));
-    return `Índice 48% -> ${formatCOP(calc.tarifaMensualCop)} COP explicado`;
+    assert.ok(texto.includes("Base fija mensual: $ 100.000,00"));
+    assert.ok(texto.includes("ventas:"));
+    assert.ok(texto.includes("Verónica IA"));
+    assert.ok(texto.includes("$ 147.100,00"));
+    return `Suma exacta al centavo -> ${formatCOP(calc.tarifaMensualCop, { incluirCentavos: true })} COP explicado`;
   },
 );
 
@@ -344,7 +371,9 @@ await test(
     assert.equal(otroTitular.approved, false);
     assert.ok(
       otroTitular.reasons.some((r) =>
-        r.includes("Titular distinto detectado en el comprobante: Carlos Ramirez"),
+        r.includes(
+          "Titular distinto detectado en el comprobante: Carlos Ramirez",
+        ),
       ),
     );
 
@@ -713,7 +742,7 @@ await test(
 
 await test(
   "3",
-  "Rango $100.000-$250.000 COP, pisos, techos y pesos exactos (45/30/10/7/4/4)",
+  "Rango $100.000-$200.000 COP, pisos, techos y pesos exactos (42/18/22/8/10)",
   () => {
     const minCase = calcularIndiceConsumoYTarifa({
       ventasMes: 0,
@@ -727,28 +756,37 @@ await test(
     assert.equal(minCase.tarifaMensualCop, 100000);
 
     const maxCase = calcularIndiceConsumoYTarifa({
-      ventasMes: 999,
-      cierresMes: 200,
-      sucursalesTotal: 10,
-      cajasTotal: 10,
-      almacenesTotal: 10,
-      usuariosTotal: 25,
+      filasCicloTotal: 5000,
+      filasAcumuladasTotal: 30000,
+      kbCicloTotal: 2000,
+      mbAcumuladosPropios: 12,
+      mbVeronicaProrrateado: 3,
+      sucursalesTotal: 5,
+      cajasTotal: 5,
+      almacenesTotal: 5,
+      usuariosTotal: 15,
     });
     assert.equal(maxCase.indicePct, 100);
-    assert.equal(maxCase.tarifaMensualCop, 250000);
+    assert.equal(maxCase.tarifaMensualCop, 200000);
 
     const midCase = calcularIndiceConsumoYTarifa({
-      ventasMes: 100,
-      cierresMes: 20,
+      filasCicloTotal: 2100,
+      kbCicloTotal: 600,
+      mbAcumuladosPropios: 4,
+      mbVeronicaProrrateado: 1,
       sucursalesTotal: 1,
       cajasTotal: 1,
       almacenesTotal: 1,
       usuariosTotal: 2,
     });
 
-    assert.equal(midCase.indicePct, 30);
-    assert.equal(midCase.tarifaMensualCop, 145000);
-    return "Piso $100.000, intermedio $145.000 (30%) y techo $250.000 exactos";
+    const sumaMid =
+      Math.round(
+        midCase.componentes_suma.reduce((a, c) => a + c.valor_cop, 0) * 100,
+      ) / 100;
+    assert.equal(sumaMid, midCase.tarifaMensualCop);
+    assert.equal(midCase.tarifaMensualCop, 144200);
+    return "Piso $100.000, intermedio $144.200 (44,2%) y techo $200.000 exactos";
   },
 );
 
@@ -763,8 +801,8 @@ await test(
     assert.equal(s145.totalCop, 783000);
     assert.equal(a145.totalCop, 1450000);
 
-    const a250 = calcularCotizacionPlan(250000, "anual");
-    assert.equal(a250.totalCop, 2500000);
+    const a200 = calcularCotizacionPlan(200000, "anual");
+    assert.equal(a200.totalCop, 2000000);
 
     const cob = calcularCoberturaPlan(
       new Date("2026-12-23T12:00:00-05:00"),
@@ -853,9 +891,15 @@ await test(
     });
     assert.equal(mes2.esMesGratis, false);
     assert.equal(mes2.planFacturado, "anual");
-    assert.equal(mes2.tarifaMensualCalculada, 145000);
-    assert.equal(mes2.totalAPagar, 1450000);
-    return "Mes 1: $0 gratis estudiando consumo -> Mes 2: Plan Anual $1.450.000";
+    assert.ok(
+      mes2.tarifaMensualCalculada >= 100000 &&
+        mes2.tarifaMensualCalculada <= 200000,
+    );
+    assert.equal(
+      mes2.totalAPagar,
+      Math.round(mes2.tarifaMensualCalculada * 10 * 100) / 100,
+    );
+    return `Mes 1: $0 gratis estudiando consumo -> Mes 2: Plan Anual ${formatCOP(mes2.totalAPagar, { incluirCentavos: true })}`;
   },
 );
 
@@ -913,7 +957,7 @@ await test(
     assert.equal(data.facturas.length, 1);
     assert.ok(
       data.facturas[0].tarifaMensualCop >= 100000 &&
-        data.facturas[0].tarifaMensualCop <= 250000,
+        data.facturas[0].tarifaMensualCop <= 200000,
     );
     return `Genericaaa (dry_run): ${formatCOP(data.facturas[0].totalAPagar)} COP · Índice ${data.facturas[0].indiceConsumoPct}%`;
   },

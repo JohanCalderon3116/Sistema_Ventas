@@ -3,6 +3,7 @@ import { SOFTCREATE_LOGO_PNG_BASE64 } from "../enviar-facturas/logo.ts";
 import {
   formatCOP,
   formatDateOnly,
+  formatNumeroEsCo,
   PLANES_SUSCRIPCION,
   sanitizePdfText,
 } from "./billing_engine.js";
@@ -72,7 +73,6 @@ export async function buildFacturaSoftCreatePdf(
   const cDark = rgb(0.07, 0.09, 0.15);
   const cSlate700 = rgb(0.2, 0.25, 0.33);
   const cSlate500 = rgb(0.39, 0.45, 0.55);
-  const cSlate400 = rgb(0.58, 0.64, 0.72);
   const cBorder = rgb(0.88, 0.91, 0.94);
   const cCardBg = rgb(0.97, 0.98, 0.99);
   const cRowAlt = rgb(0.985, 0.99, 0.996);
@@ -104,6 +104,8 @@ export async function buildFacturaSoftCreatePdf(
     (PLANES_SUSCRIPCION as Record<string, any>)[input.planKey || "mensual"] ||
     PLANES_SUSCRIPCION.mensual;
   const nequiDestino = input.nequiDestino || "3116025328";
+  const desglose = input.desglose || {};
+  const correccion = desglose.correccion_factura || null;
 
   page.drawRectangle({
     x: 0,
@@ -131,17 +133,16 @@ export async function buildFacturaSoftCreatePdf(
     },
   );
 
-  const mesFacturado =
-    input.mesFacturado || input.desglose?.mesFacturadoNombre || "";
+  const mesFacturado = input.mesFacturado || desglose.mesFacturadoNombre || "";
   const tituloFacturaPdf = mesFacturado
-    ? `FACTURA — MES DE ${mesFacturado.toUpperCase()}`
+    ? `FACTURA - MES DE ${mesFacturado.toUpperCase()}`
     : "FACTURA DE SUSCRIPCIÓN";
 
   drawRightText(
     tituloFacturaPdf,
     PAGE_W - MARGIN_X,
     PAGE_H - 34,
-    14,
+    13.5,
     fontBold,
     cDark,
   );
@@ -157,14 +158,16 @@ export async function buildFacturaSoftCreatePdf(
   const badgeLabel = isPaid
     ? "PAGADO - PAZ Y SALVO"
     : input.esMesGratis
-      ? "PRIMER MES GRATIS - $ 0 COP"
-      : `PLAN ${planInfo.nombre.toUpperCase()} - PENDIENTE DE PAGO`;
+      ? "PRIMER MES GRATIS - $ 0,00 COP"
+      : correccion?.aplicada
+        ? "CORRECCION FAVORABLE - PENDIENTE DE PAGO"
+        : `PLAN ${planInfo.nombre.toUpperCase()} - PENDIENTE DE PAGO`;
   const badgeBg = isPaid || input.esMesGratis ? cGreenSoft : cBlueSoft;
   const badgeBrd = isPaid || input.esMesGratis ? cGreenBorder : cBlueBorder;
   const badgeFg = isPaid || input.esMesGratis ? cGreen : cBlue;
 
   const pillW =
-    fontBold.widthOfTextAtSize(sanitizePdfText(badgeLabel), 7.6) + 18;
+    fontBold.widthOfTextAtSize(sanitizePdfText(badgeLabel), 7.5) + 18;
   const pillX = PAGE_W - MARGIN_X - pillW;
   const pillY = PAGE_H - 74;
 
@@ -180,7 +183,7 @@ export async function buildFacturaSoftCreatePdf(
   page.drawText(sanitizePdfText(badgeLabel), {
     x: pillX + 9,
     y: pillY + 5,
-    size: 7.6,
+    size: 7.5,
     font: fontBold,
     color: badgeFg,
   });
@@ -192,9 +195,9 @@ export async function buildFacturaSoftCreatePdf(
     color: cBorder,
   });
 
-  let y = PAGE_H - 102;
+  let y = PAGE_H - 100;
 
-  const infoH = 74;
+  const infoH = 72;
   const infoBottom = y - infoH;
   page.drawRectangle({
     x: MARGIN_X,
@@ -211,28 +214,28 @@ export async function buildFacturaSoftCreatePdf(
 
   page.drawText("FACTURAR A:", {
     x: col1X,
-    y: y - 16,
+    y: y - 15,
     size: 7.8,
     font: fontBold,
     color: cBlue,
   });
   page.drawText(sanitizePdfText(input.empresaNombre).slice(0, 38), {
     x: col1X,
-    y: y - 32,
-    size: 11.5,
+    y: y - 31,
+    size: 11.2,
     font: fontBold,
     color: cDark,
   });
   page.drawText(
     `NIT / ID Fiscal: ${sanitizePdfText(input.empresaIdFiscal && input.empresaIdFiscal !== "-" ? input.empresaIdFiscal : "Consumidor Final")}`,
-    { x: col1X, y: y - 47, size: 8.5, font: fontNormal, color: cSlate700 },
+    { x: col1X, y: y - 46, size: 8.4, font: fontNormal, color: cSlate700 },
   );
   page.drawText(
     `Correo: ${sanitizePdfText(input.empresaCorreo || "No registrado")}`,
     {
       x: col1X,
-      y: y - 61,
-      size: 8.3,
+      y: y - 59,
+      size: 8.2,
       font: fontNormal,
       color: cSlate500,
     },
@@ -240,7 +243,7 @@ export async function buildFacturaSoftCreatePdf(
 
   page.drawText("DETALLES DEL CICLO (20 A 20):", {
     x: col2X,
-    y: y - 16,
+    y: y - 15,
     size: 7.8,
     font: fontBold,
     color: cBlue,
@@ -255,27 +258,27 @@ export async function buildFacturaSoftCreatePdf(
     page.drawText(sanitizePdfText(label), {
       x: col2X,
       y: rowY,
-      size: 8.5,
+      size: 8.4,
       font: fontNormal,
       color: cSlate500,
     });
     page.drawText(sanitizePdfText(val), {
       x: col2X + 98,
       y: rowY,
-      size: 8.5,
+      size: 8.4,
       font: fontBold,
       color,
     });
   };
 
   drawDetailRow(
-    y - 31,
+    y - 30,
     mesFacturado ? `Mes (${mesFacturado}):` : "Período facturado:",
     `${formatDateOnly(input.periodoInicio)} al ${formatDateOnly(input.periodoFin)}`,
   );
-  drawDetailRow(y - 46, "Modalidad / Plan:", planInfo.nombre);
+  drawDetailRow(y - 45, "Modalidad / Plan:", planInfo.nombre);
   drawDetailRow(
-    y - 61,
+    y - 59,
     isPaid ? "Estado del pago:" : "Fecha límite:",
     isPaid
       ? `Pagado (${input.fechaPagoStr || input.fechaEmision})`
@@ -285,22 +288,50 @@ export async function buildFacturaSoftCreatePdf(
     isPaid || input.esMesGratis ? cGreen : cDark,
   );
 
-  y = infoBottom - 18;
+  y = infoBottom - 14;
 
-  const desglose = input.desglose || {};
+  if (correccion?.aplicada) {
+    const corrH = 24;
+    page.drawRectangle({
+      x: MARGIN_X,
+      y: y - corrH,
+      width: CONTENT_W,
+      height: corrH,
+      color: cGreenSoft,
+      borderColor: cGreenBorder,
+      borderWidth: 0.9,
+    });
+    page.drawText(
+      sanitizePdfText(
+        `CORRECCION FAVORABLE APLICADA: Antes ${formatCOP(correccion.total_anterior_cop, { incluirCentavos: true })} COP -> Ahora ${formatCOP(correccion.total_nuevo_cop, { incluirCentavos: true })} COP (Ahorro: ${formatCOP(correccion.ahorro_cop, { incluirCentavos: true })} COP)`,
+      ),
+      {
+        x: MARGIN_X + 10,
+        y: y - 15.5,
+        size: 8.2,
+        font: fontBold,
+        color: cGreen,
+      },
+    );
+    y -= corrH + 12;
+  }
+
+  const componentesSuma = Array.isArray(desglose.componentes_suma)
+    ? desglose.componentes_suma
+    : [];
   const indicadores = Array.isArray(desglose.indicadores)
     ? desglose.indicadores
     : [];
   const indicePct = desglose.indicePct ?? 0;
   const esTransicionLegacy =
     desglose.metodo_calculo === "transicion_dic20_legacy" ||
-    indicadores.length === 0;
+    (componentesSuma.length === 0 && indicadores.length === 0);
 
   if (esTransicionLegacy) {
     page.drawText("RESUMEN DE ACTIVIDAD FACTURADA EN EL CORTE DEL 20/12/2026", {
       x: MARGIN_X,
       y,
-      size: 9.5,
+      size: 9.2,
       font: fontBold,
       color: cDark,
     });
@@ -333,24 +364,24 @@ export async function buildFacturaSoftCreatePdf(
       color: cSlate700,
     });
     page.drawText(
-      "Nota: Desde el 21/12/2026 ya rige el nuevo Índice de Consumo ($ 100.000 - $ 250.000 COP) para Diciembre 2026.",
+      "Nota: Desde el 21/12/2026 ya rige el nuevo rango de $ 100.000 a $ 200.000 COP por consumo real en BD.",
       { x: MARGIN_X + 12, y: y - 52, size: 8, font: fontBold, color: cBlue },
     );
-    y -= legacyH + 18;
-  } else {
+    y -= legacyH + 16;
+  } else if (componentesSuma.length > 0) {
     page.drawText(
-      "TRANSPARENCIA DE COBRO: ÍNDICE DE CONSUMO DEL PERÍODO (0% A 100%)",
+      "TRANSPARENCIA DE COBRO: CONSUMO REAL EN BD Y SUMA EXACTA ($ 100.000 - $ 200.000 COP)",
       {
         x: MARGIN_X,
         y,
-        size: 9.5,
+        size: 8.8,
         font: fontBold,
         color: cDark,
       },
     );
-    y -= 8;
+    y -= 7;
 
-    const thH = 21;
+    const thH = 20;
     page.drawRectangle({
       x: MARGIN_X,
       y: y - thH,
@@ -358,101 +389,83 @@ export async function buildFacturaSoftCreatePdf(
       height: thH,
       color: cDark,
     });
-    page.drawText("INDICADOR", {
-      x: MARGIN_X + 10,
-      y: y - 14,
-      size: 7.8,
+    page.drawText("COMPONENTE", {
+      x: MARGIN_X + 9,
+      y: y - 13.5,
+      size: 7.6,
       font: fontBold,
       color: cWhite,
     });
-    page.drawText("USO MEDIDO", {
-      x: MARGIN_X + 165,
-      y: y - 14,
-      size: 7.8,
-      font: fontBold,
-      color: cWhite,
-    });
-    page.drawText("ESTÁNDAR (100%)", {
-      x: MARGIN_X + 278,
-      y: y - 14,
-      size: 7.8,
+    page.drawText("CONSUMO MEDIDO EN BD", {
+      x: MARGIN_X + 178,
+      y: y - 13.5,
+      size: 7.6,
       font: fontBold,
       color: cWhite,
     });
     page.drawText("PESO", {
-      x: MARGIN_X + 402,
-      y: y - 14,
-      size: 7.8,
+      x: MARGIN_X + 388,
+      y: y - 13.5,
+      size: 7.6,
       font: fontBold,
       color: cWhite,
     });
     drawRightText(
-      "APORTE",
-      MARGIN_X + CONTENT_W - 10,
-      y - 14,
-      7.8,
+      "VALOR (COP)",
+      MARGIN_X + CONTENT_W - 9,
+      y - 13.5,
+      7.6,
       fontBold,
       cWhite,
     );
     y -= thH;
 
-    const indRowH = 20;
-    indicadores.forEach((ind: any, idx: number) => {
-      const rBottom = y - indRowH;
+    const rowH = 19;
+    componentesSuma.forEach((comp: any, idx: number) => {
+      const rBottom = y - rowH;
       page.drawRectangle({
         x: MARGIN_X,
         y: rBottom,
         width: CONTENT_W,
-        height: indRowH,
+        height: rowH,
         color: idx % 2 === 1 ? cRowAlt : cWhite,
         borderColor: cBorder,
         borderWidth: 0.5,
       });
-      const usoTexto =
-        ind.baseIncluida > 0
-          ? `${ind.valorTotal} total (${ind.valorMedido} extra)`
-          : `${ind.valorMedido} en el ciclo`;
-      const estTexto = `${ind.estandar} ${ind.unidad || ""}`;
-      page.drawText(sanitizePdfText(ind.label), {
-        x: MARGIN_X + 10,
+      const prefijo = idx === 0 ? "" : "+ ";
+      page.drawText(sanitizePdfText(`${prefijo}${comp.label}`).slice(0, 34), {
+        x: MARGIN_X + 9,
         y: rBottom + 6,
-        size: 8.3,
+        size: 8.0,
         font: fontBold,
         color: cDark,
       });
-      page.drawText(sanitizePdfText(usoTexto), {
-        x: MARGIN_X + 165,
+      page.drawText(sanitizePdfText(comp.consumo_texto || "").slice(0, 44), {
+        x: MARGIN_X + 178,
         y: rBottom + 6,
-        size: 8.2,
+        size: 7.8,
         font: fontNormal,
         color: cSlate700,
       });
-      page.drawText(sanitizePdfText(estTexto), {
-        x: MARGIN_X + 278,
+      page.drawText(comp.peso_pct > 0 ? `${comp.peso_pct}%` : "Fijo", {
+        x: MARGIN_X + 390,
         y: rBottom + 6,
-        size: 8,
+        size: 7.9,
         font: fontNormal,
         color: cSlate500,
       });
-      page.drawText(`${ind.pesoPct}%`, {
-        x: MARGIN_X + 404,
-        y: rBottom + 6,
-        size: 8.2,
-        font: fontNormal,
-        color: cSlate700,
-      });
       drawRightText(
-        `${ind.aporteIndicePct}%`,
-        MARGIN_X + CONTENT_W - 10,
+        formatCOP(comp.valor_cop, { incluirCentavos: true }),
+        MARGIN_X + CONTENT_W - 9,
         rBottom + 6,
-        8.3,
+        8.2,
         fontBold,
-        cBlue,
+        idx === 0 ? cDark : cBlue,
       );
       y = rBottom;
     });
 
-    const formulaH = 24;
+    const formulaH = 22;
     page.drawRectangle({
       x: MARGIN_X,
       y: y - formulaH,
@@ -464,45 +477,212 @@ export async function buildFacturaSoftCreatePdf(
     });
     page.drawText(
       sanitizePdfText(
-        `Fórmula: Tarifa Mensual (M) = $ 100.000 + ($ 150.000 x ${indicePct}%) = ${formatCOP(input.tarifaMensualCop)} COP`,
+        `Suma exacta al centavo: Tarifa Mensual (M) = ${formatCOP(input.tarifaMensualCop, { incluirCentavos: true })} COP  (Indice ${formatNumeroEsCo(indicePct, 2)}% · Rango $ 100.000 - $ 200.000)`,
       ),
       {
-        x: MARGIN_X + 10,
-        y: y - 15.5,
-        size: 8.4,
+        x: MARGIN_X + 9,
+        y: y - 14.5,
+        size: 8.0,
         font: fontBold,
         color: cDark,
       },
     );
-    y -= formulaH + 18;
+    y -= formulaH;
+
+    const tablasTop = (
+      Array.isArray(desglose.desglose_por_tabla)
+        ? desglose.desglose_por_tabla
+        : []
+    )
+      .filter((t: any) => Number(t.filas_ciclo) > 0)
+      .sort((a: any, b: any) => Number(b.filas_ciclo) - Number(a.filas_ciclo))
+      .slice(0, 4);
+    if (tablasTop.length > 0) {
+      const topH = 19;
+      page.drawRectangle({
+        x: MARGIN_X,
+        y: y - topH,
+        width: CONTENT_W,
+        height: topH,
+        color: cWhite,
+        borderColor: cBorder,
+        borderWidth: 0.6,
+      });
+      const resumenTop = tablasTop
+        .map(
+          (t: any) =>
+            `${t.tabla}: ${formatNumeroEsCo(t.filas_ciclo, 0)} (${formatNumeroEsCo(t.kb_ciclo, 1)} KB)`,
+        )
+        .join(" | ");
+      page.drawText(
+        sanitizePdfText(`Principales tablas del ciclo: ${resumenTop}`).slice(
+          0,
+          106,
+        ),
+        {
+          x: MARGIN_X + 9,
+          y: y - 12.5,
+          size: 7.4,
+          font: fontNormal,
+          color: cSlate500,
+        },
+      );
+      y -= topH;
+    }
+
+    y -= 14;
+  } else {
+    page.drawText(
+      "TRANSPARENCIA DE COBRO: ÍNDICE DE CONSUMO DEL PERÍODO ($ 100.000 - $ 200.000 COP)",
+      {
+        x: MARGIN_X,
+        y,
+        size: 9.0,
+        font: fontBold,
+        color: cDark,
+      },
+    );
+    y -= 8;
+
+    const thH = 20;
+    page.drawRectangle({
+      x: MARGIN_X,
+      y: y - thH,
+      width: CONTENT_W,
+      height: thH,
+      color: cDark,
+    });
+    page.drawText("INDICADOR", {
+      x: MARGIN_X + 10,
+      y: y - 13.5,
+      size: 7.8,
+      font: fontBold,
+      color: cWhite,
+    });
+    page.drawText("USO MEDIDO", {
+      x: MARGIN_X + 185,
+      y: y - 13.5,
+      size: 7.8,
+      font: fontBold,
+      color: cWhite,
+    });
+    page.drawText("PESO", {
+      x: MARGIN_X + 392,
+      y: y - 13.5,
+      size: 7.8,
+      font: fontBold,
+      color: cWhite,
+    });
+    drawRightText(
+      "APORTE",
+      MARGIN_X + CONTENT_W - 10,
+      y - 13.5,
+      7.8,
+      fontBold,
+      cWhite,
+    );
+    y -= thH;
+
+    const indRowH = 19;
+    indicadores.forEach((ind: any, idx: number) => {
+      const rBottom = y - indRowH;
+      page.drawRectangle({
+        x: MARGIN_X,
+        y: rBottom,
+        width: CONTENT_W,
+        height: indRowH,
+        color: idx % 2 === 1 ? cRowAlt : cWhite,
+        borderColor: cBorder,
+        borderWidth: 0.5,
+      });
+      page.drawText(sanitizePdfText(ind.label), {
+        x: MARGIN_X + 10,
+        y: rBottom + 6,
+        size: 8.2,
+        font: fontBold,
+        color: cDark,
+      });
+      page.drawText(
+        sanitizePdfText(
+          ind.consumoTexto || `${ind.valorMedido ?? 0} en el ciclo`,
+        ),
+        {
+          x: MARGIN_X + 185,
+          y: rBottom + 6,
+          size: 8.0,
+          font: fontNormal,
+          color: cSlate700,
+        },
+      );
+      page.drawText(`${ind.pesoPct}%`, {
+        x: MARGIN_X + 394,
+        y: rBottom + 6,
+        size: 8.1,
+        font: fontNormal,
+        color: cSlate700,
+      });
+      drawRightText(
+        formatCOP(ind.aporteCopExacto ?? 0, { incluirCentavos: true }),
+        MARGIN_X + CONTENT_W - 10,
+        rBottom + 6,
+        8.2,
+        fontBold,
+        cBlue,
+      );
+      y = rBottom;
+    });
+
+    const formulaH = 22;
+    page.drawRectangle({
+      x: MARGIN_X,
+      y: y - formulaH,
+      width: CONTENT_W,
+      height: formulaH,
+      color: cCardBg,
+      borderColor: cBorder,
+      borderWidth: 0.8,
+    });
+    page.drawText(
+      sanitizePdfText(
+        `Fórmula: Tarifa Mensual (M) = $ 100.000,00 + ($ 100.000,00 x ${indicePct}%) = ${formatCOP(input.tarifaMensualCop, { incluirCentavos: true })} COP`,
+      ),
+      {
+        x: MARGIN_X + 10,
+        y: y - 14.5,
+        size: 8.2,
+        font: fontBold,
+        color: cDark,
+      },
+    );
+    y -= formulaH + 14;
   }
 
   page.drawText("DETALLE DE LIQUIDACIÓN", {
     x: MARGIN_X,
     y,
-    size: 9.5,
+    size: 9.2,
     font: fontBold,
     color: cDark,
   });
-  y -= 8;
+  y -= 7;
 
   page.drawRectangle({
     x: MARGIN_X,
-    y: y - 22,
+    y: y - 21,
     width: CONTENT_W,
-    height: 22,
+    height: 21,
     color: cDark,
   });
   page.drawText("CONCEPTO", {
     x: MARGIN_X + 12,
-    y: y - 14.5,
+    y: y - 14,
     size: 8,
     font: fontBold,
     color: cWhite,
   });
   page.drawText("COBERTURA", {
     x: MARGIN_X + 325,
-    y: y - 14.5,
+    y: y - 14,
     size: 8,
     font: fontBold,
     color: cWhite,
@@ -510,18 +690,18 @@ export async function buildFacturaSoftCreatePdf(
   drawRightText(
     "VALOR",
     MARGIN_X + CONTENT_W - 12,
-    y - 14.5,
+    y - 14,
     8,
     fontBold,
     cWhite,
   );
-  y -= 22;
+  y -= 21;
 
   const subtotalBruto = input.esMesGratis
     ? input.tarifaMensualCop
     : input.tarifaMensualCop * (planInfo.meses || 1);
 
-  const r1H = 34;
+  const r1H = 32;
   page.drawRectangle({
     x: MARGIN_X,
     y: y - r1H,
@@ -533,19 +713,19 @@ export async function buildFacturaSoftCreatePdf(
   });
   page.drawText("Suscripción SoftCreate POS", {
     x: MARGIN_X + 12,
-    y: y - 14,
-    size: 9.2,
+    y: y - 13,
+    size: 9.1,
     font: fontBold,
     color: cDark,
   });
   page.drawText(
     sanitizePdfText(
-      `Tarifa mensual calculada M = ${formatCOP(input.tarifaMensualCop)} COP (${desglose.nivelFlujo || "Estándar"})`,
+      `Tarifa mensual calculada M = ${formatCOP(input.tarifaMensualCop, { incluirCentavos: true })} COP (${desglose.nivelFlujo || "Estándar"})`,
     ),
     {
       x: MARGIN_X + 12,
-      y: y - 26,
-      size: 7.9,
+      y: y - 25,
+      size: 7.8,
       font: fontNormal,
       color: cSlate500,
     },
@@ -554,24 +734,24 @@ export async function buildFacturaSoftCreatePdf(
     sanitizePdfText(input.esMesGratis ? "1 Mes" : `${planInfo.meses} Mes(es)`),
     {
       x: MARGIN_X + 325,
-      y: y - 20,
-      size: 8.8,
+      y: y - 19,
+      size: 8.6,
       font: fontNormal,
       color: cSlate700,
     },
   );
   drawRightText(
-    `${formatCOP(subtotalBruto)} COP`,
+    `${formatCOP(subtotalBruto, { incluirCentavos: true })} COP`,
     MARGIN_X + CONTENT_W - 12,
-    y - 20,
-    9.4,
+    y - 19,
+    9.2,
     fontBold,
     cDark,
   );
   y -= r1H;
 
   if (input.esMesGratis || Number(input.descuentoCop) > 0) {
-    const r2H = 30;
+    const r2H = 29;
     page.drawRectangle({
       x: MARGIN_X,
       y: y - r2H,
@@ -589,37 +769,37 @@ export async function buildFacturaSoftCreatePdf(
       : `Regla aplicada: ${planInfo.formulaDescripcion}`;
     page.drawText(sanitizePdfText(descTitle), {
       x: MARGIN_X + 12,
-      y: y - 12.5,
-      size: 8.7,
+      y: y - 12,
+      size: 8.5,
       font: fontBold,
       color: cGreen,
     });
     page.drawText(sanitizePdfText(descSub), {
       x: MARGIN_X + 12,
-      y: y - 23.5,
-      size: 7.7,
+      y: y - 23,
+      size: 7.6,
       font: fontNormal,
       color: cGreen,
     });
     page.drawText(input.esMesGratis ? "Cortesía" : `-${input.descuentoPct}%`, {
       x: MARGIN_X + 325,
-      y: y - 18,
-      size: 8.6,
+      y: y - 17.5,
+      size: 8.5,
       font: fontBold,
       color: cGreen,
     });
     drawRightText(
-      `- ${formatCOP(input.descuentoCop)} COP`,
+      `- ${formatCOP(input.descuentoCop, { incluirCentavos: true })} COP`,
       MARGIN_X + CONTENT_W - 12,
-      y - 18,
-      9.4,
+      y - 17.5,
+      9.2,
       fontBold,
       cGreen,
     );
     y -= r2H;
   }
 
-  const totH = 36;
+  const totH = 35;
   page.drawRectangle({
     x: MARGIN_X,
     y: y - totH,
@@ -631,29 +811,29 @@ export async function buildFacturaSoftCreatePdf(
   });
   page.drawText(
     isPaid
-      ? "TOTAL PAGADO (SALDO PENDIENTE $ 0 COP):"
+      ? "TOTAL PAGADO (SALDO PENDIENTE $ 0,00 COP):"
       : input.esMesGratis
         ? "TOTAL A PAGAR ESTE MES (PRIMER MES GRATIS):"
         : "TOTAL A PAGAR:",
     {
       x: MARGIN_X + 12,
-      y: y - 22.5,
-      size: 10,
+      y: y - 22,
+      size: 9.8,
       font: fontBold,
       color: isPaid || input.esMesGratis ? cGreen : cDark,
     },
   );
   drawRightText(
-    `${formatCOP(input.totalCop)} COP`,
+    `${formatCOP(input.totalCop, { incluirCentavos: true })} COP`,
     MARGIN_X + CONTENT_W - 12,
-    y - 23.5,
-    13.5,
+    y - 22.5,
+    13.0,
     fontBold,
     isPaid || input.esMesGratis ? cGreen : cBlue,
   );
-  y -= totH + 16;
+  y -= totH + 14;
 
-  const boxH = 74;
+  const boxH = 82;
   page.drawRectangle({
     x: MARGIN_X,
     y: y - boxH,
@@ -668,7 +848,7 @@ export async function buildFacturaSoftCreatePdf(
     page.drawText("COMPROBANTE DE PAGO CONFIRMADO", {
       x: MARGIN_X + 14,
       y: y - 18,
-      size: 9.5,
+      size: 9.4,
       font: fontBold,
       color: cGreen,
     });
@@ -679,7 +859,7 @@ export async function buildFacturaSoftCreatePdf(
       {
         x: MARGIN_X + 14,
         y: y - 35,
-        size: 8.6,
+        size: 8.5,
         font: fontNormal,
         color: cDark,
       },
@@ -691,20 +871,20 @@ export async function buildFacturaSoftCreatePdf(
       {
         x: MARGIN_X + 14,
         y: y - 50,
-        size: 8.6,
+        size: 8.5,
         font: fontNormal,
         color: cDark,
       },
     );
     page.drawText(
       "Gracias por tu pago oportuno. No recibirás más recordatorios para este período.",
-      { x: MARGIN_X + 14, y: y - 64, size: 8.2, font: fontBold, color: cGreen },
+      { x: MARGIN_X + 14, y: y - 66, size: 8.1, font: fontBold, color: cGreen },
     );
   } else if (input.esMesGratis) {
     page.drawText("¡DISFRUTA TU PRIMER MES GRATIS EN SOFTCREATE POS!", {
       x: MARGIN_X + 14,
       y: y - 18,
-      size: 9.5,
+      size: 9.4,
       font: fontBold,
       color: cGreen,
     });
@@ -713,7 +893,7 @@ export async function buildFacturaSoftCreatePdf(
       {
         x: MARGIN_X + 14,
         y: y - 35,
-        size: 8.5,
+        size: 8.4,
         font: fontNormal,
         color: cDark,
       },
@@ -723,7 +903,7 @@ export async function buildFacturaSoftCreatePdf(
       {
         x: MARGIN_X + 14,
         y: y - 50,
-        size: 8.5,
+        size: 8.4,
         font: fontNormal,
         color: cDark,
       },
@@ -732,43 +912,59 @@ export async function buildFacturaSoftCreatePdf(
       "- Escríbele a Verónica (Vero) al WhatsApp 316 351 1784 para resolver dudas o elegir tu plan.",
       {
         x: MARGIN_X + 14,
-        y: y - 64,
-        size: 8.3,
+        y: y - 66,
+        size: 8.2,
         font: fontNormal,
         color: cSlate700,
       },
     );
   } else {
+    const pesoEntero = Math.ceil(Number(input.totalCop || 0));
     page.drawText("MEDIOS DE PAGO Y VALIDACIÓN AUTOMÁTICA CON VERÓNICA", {
       x: MARGIN_X + 14,
-      y: y - 18,
-      size: 9.2,
+      y: y - 17,
+      size: 9.0,
       font: fontBold,
       color: cDark,
     });
-    page.drawText(`- Nequi / Corresponsal: ${nequiDestino}`, {
-      x: MARGIN_X + 14,
-      y: y - 34,
-      size: 8.8,
-      font: fontBold,
-      color: cSlate700,
-    });
     page.drawText(
-      "- Efectivo: Entrega personal (avisa por WhatsApp para confirmación)",
+      `- Nequi / Corresponsal Bancolombia (Depósito a Nequi): ${nequiDestino} (Titular: Johan Calderón)`,
       {
         x: MARGIN_X + 14,
-        y: y - 48,
-        size: 8.6,
+        y: y - 32,
+        size: 8.4,
+        font: fontBold,
+        color: cSlate700,
+      },
+    );
+    page.drawText(
+      "- Efectivo: Entrega personal (avisa por WhatsApp para confirmación manual)",
+      {
+        x: MARGIN_X + 14,
+        y: y - 46,
+        size: 8.3,
         font: fontNormal,
         color: cSlate700,
+      },
+    );
+    page.drawText(
+      sanitizePdfText(
+        `- Redondeo bancario: si tu canal no admite centavos, transfiere ${formatCOP(pesoEntero)} COP (se salda en $ 0).`,
+      ),
+      {
+        x: MARGIN_X + 14,
+        y: y - 60,
+        size: 8.0,
+        font: fontNormal,
+        color: cBlue,
       },
     );
     page.drawText(
       "Envía tu comprobante al WhatsApp de Verónica (316 351 1784) para recibir esta factura con sello PAGADO.",
       {
         x: MARGIN_X + 14,
-        y: y - 63,
-        size: 8.1,
+        y: y - 73,
+        size: 7.9,
         font: fontNormal,
         color: cSlate500,
       },

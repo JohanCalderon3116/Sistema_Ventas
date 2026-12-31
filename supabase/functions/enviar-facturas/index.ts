@@ -149,23 +149,33 @@ serve(async (req) => {
       empresasQuery = empresasQuery.eq("id", soloEmpresaId);
     }
 
-    const [resEmpresas, resSucursales, resSusc, resFacturasCiclo] =
-      await Promise.all([
-        empresasQuery,
-        supabase
-          .from("sucursales")
-          .select(
-            "id, id_empresa, caja(id, fecha_creacion), almacenes(id), asignacion_sucursal(id_usuario, usuarios(id, telefono))",
-          ),
-        supabase.from("empresa_suscripciones").select("*"),
-        supabase
-          .from("suscripcion_facturas")
-          .select("*")
-          .eq("periodo_clave", ventana.periodoClave)
-          .neq("estado", "anulada"),
-      ]);
+    const [
+      resEmpresas,
+      resSucursales,
+      resSusc,
+      resFacturasCiclo,
+      resMetricasBd,
+    ] = await Promise.all([
+      empresasQuery,
+      supabase
+        .from("sucursales")
+        .select(
+          "id, id_empresa, caja(id, fecha_creacion), almacenes(id), asignacion_sucursal(id_usuario, usuarios(id, telefono))",
+        ),
+      supabase.from("empresa_suscripciones").select("*"),
+      supabase
+        .from("suscripcion_facturas")
+        .select("*")
+        .eq("periodo_clave", ventana.periodoClave)
+        .neq("estado", "anulada"),
+      supabase.rpc("obtener_metricas_consumo_bd_ciclo", {
+        _fecha_inicio: ventana.periodoInicio,
+        _fecha_fin: ventana.periodoFin,
+      }),
+    ]);
 
     if (resEmpresas.error) throw resEmpresas.error;
+    const metricasBd = !resMetricasBd.error ? resMetricasBd.data : null;
 
     const empresasRaw = (resEmpresas.data || []).filter((e: any) => {
       if (!e?.correo || !String(e.correo).trim().includes("@")) return false;
@@ -284,6 +294,7 @@ serve(async (req) => {
       ventasAll: ventasSinteticas,
       sucursalesAll: sucursalesConCierres,
       suscripcionesMap,
+      metricasBd,
       fechaReferencia: fechaSimulada,
     });
 
@@ -327,8 +338,7 @@ serve(async (req) => {
       const suscEmp = suscripcionesMap.get(emp.id) || null;
       const tieneProrrogaVigente = Boolean(
         suscEmp?.prorroga_hasta &&
-          String(suscEmp.prorroga_hasta).slice(0, 10) >=
-            ventana.fechaHoyColombia,
+        String(suscEmp.prorroga_hasta).slice(0, 10) >= ventana.fechaHoyColombia,
       );
 
       if (
@@ -506,8 +516,8 @@ serve(async (req) => {
           : tipoEvento === "aviso_limite_dia_1"
             ? `⚠️ Últimas 24 horas: Fecha límite de pago hoy día 1 — Mes ${mesSubj} (${numeroFactura}) | ${empFactura.nombre}`
             : empFactura.esMesGratis
-              ? `Factura ${mesSubj} SoftCreate POS — ¡Primer Mes Gratis! ($ 0 COP) | ${empFactura.nombre}`
-              : `Factura ${mesSubj} SoftCreate POS (${formatCOP(empFactura.totalAPagar)} COP) | ${empFactura.nombre}`;
+              ? `Factura ${mesSubj} SoftCreate POS — ¡Primer Mes Gratis! ($ 0,00 COP) | ${empFactura.nombre}`
+              : `Factura ${mesSubj} SoftCreate POS (${formatCOP(empFactura.totalAPagar, { incluirCentavos: true })} COP) | ${empFactura.nombre}`;
 
       if (!omitirCorreo && !dryRun && resendKey) {
         const resEmail = await fetch("https://api.resend.com/emails", {

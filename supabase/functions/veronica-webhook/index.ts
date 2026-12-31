@@ -15,6 +15,7 @@ import {
   normalizarTelefonoColombia,
   obtenerFechaColombia,
   PLANES_SUSCRIPCION,
+  round2,
   sanitizePdfText,
 } from "../_shared/billing_engine.js";
 import {
@@ -534,26 +535,38 @@ async function computeLiveCompanyBilling(
   const inicioTs = `${ciclo.periodoInicio} 00:00:00`;
   const finTs = `${ciclo.periodoFin} 23:59:59`;
 
-  const [resSucursales, resSusc, resVentasCount] = await Promise.all([
-    supabase
-      .from("sucursales")
-      .select(
-        "id, id_empresa, caja(id, fecha_creacion), almacenes(id), asignacion_sucursal(id_usuario, usuarios(id, telefono))",
-      )
-      .eq("id_empresa", empresa.id),
-    supabase
-      .from("empresa_suscripciones")
-      .select("*")
-      .eq("id_empresa", empresa.id)
-      .maybeSingle(),
-    supabase
-      .from("ventas")
-      .select("id", { count: "exact", head: true })
-      .eq("id_empresa", empresa.id)
-      .neq("estado", "pendiente")
-      .gte("fecha", inicioTs)
-      .lte("fecha", finTs),
-  ]);
+  const [resSucursales, resSusc, resVentasCount, resMetricasBd] =
+    await Promise.all([
+      supabase
+        .from("sucursales")
+        .select(
+          "id, id_empresa, caja(id, fecha_creacion), almacenes(id), asignacion_sucursal(id_usuario, usuarios(id, telefono))",
+        )
+        .eq("id_empresa", empresa.id),
+      supabase
+        .from("empresa_suscripciones")
+        .select("*")
+        .eq("id_empresa", empresa.id)
+        .maybeSingle(),
+      supabase
+        .from("ventas")
+        .select("id", { count: "exact", head: true })
+        .eq("id_empresa", empresa.id)
+        .neq("estado", "pendiente")
+        .gte("fecha", inicioTs)
+        .lte("fecha", finTs),
+      supabase.rpc("obtener_metricas_consumo_bd_ciclo", {
+        _fecha_inicio: ciclo.periodoInicio,
+        _fecha_fin: ciclo.periodoFin,
+      }),
+    ]);
+
+  const metricasBd = !resMetricasBd.error ? resMetricasBd.data : null;
+  const empBd = Array.isArray(metricasBd?.empresas)
+    ? metricasBd.empresas.find(
+        (x: any) => Number(x.id_empresa) === Number(empresa.id),
+      ) || null
+    : null;
 
   const sucs = resSucursales.data || [];
   const cajas = sucs.flatMap((s: any) => (Array.isArray(s.caja) ? s.caja : []));
@@ -611,6 +624,7 @@ async function computeLiveCompanyBilling(
     ventasAll: ventasSint,
     sucursalesAll: sucsWithCierres,
     suscripcionesMap: map,
+    metricasBd,
     fechaReferencia: new Date(),
   });
 
@@ -622,6 +636,11 @@ async function computeLiveCompanyBilling(
       cajasTotal: Math.max(1, cajas.length),
       almacenesTotal: Math.max(1, almacenes.length),
       usuariosTotal: Math.max(1, userIds.size),
+      metricasBdEmpresa: empBd,
+      veronicaCompartida: metricasBd?.veronica_compartida || null,
+      costosOperacion: metricasBd?.costos_operacion || null,
+      empresasActivasCount: Number(metricasBd?.empresas_activas_count || 4),
+      bdTotalMb: Number(metricasBd?.bd_total_mb || 0),
     });
     return {
       computed: {
@@ -1222,7 +1241,10 @@ serve(async (req) => {
         rawInboundText = "",
       ): boolean {
         if (!hasSubstantiveChangeDetailInMessage(rawToolText)) return false;
-        if (rawInboundText && !hasSubstantiveChangeDetailInMessage(rawInboundText)) {
+        if (
+          rawInboundText &&
+          !hasSubstantiveChangeDetailInMessage(rawInboundText)
+        ) {
           return false;
         }
         return true;
@@ -1348,7 +1370,9 @@ serve(async (req) => {
         let articulos = articulosRaw
           .filter((a: any) => a && a.titulo && a.pasos_detallados)
           .map((a: any) => {
-            const sysNorm = normalizeSistemaCambio(a.sistema || cambios[0]?.sistema);
+            const sysNorm = normalizeSistemaCambio(
+              a.sistema || cambios[0]?.sistema,
+            );
             const kbSys =
               sysNorm === "General" ? "SoftCreate General" : sysNorm;
             const prefix = kbSys === "SoftBook" ? "softbook-" : "pos-";
@@ -2077,11 +2101,29 @@ serve(async (req) => {
             referenciaYaUsada = Boolean(dupPago);
           }
 
+          let toleranciaRedondeoCop = 100;
+          try {
+            const { data: costosRow } = await supabase
+              .from("softcreate_costos_operacion")
+              .select("tolerancia_redondeo_pago_cop")
+              .eq("id", 1)
+              .maybeSingle();
+            if (
+              costosRow?.tolerancia_redondeo_pago_cop !== undefined &&
+              costosRow?.tolerancia_redondeo_pago_cop !== null
+            ) {
+              toleranciaRedondeoCop = Number(
+                costosRow.tolerancia_redondeo_pago_cop,
+              );
+            }
+          } catch {}
+
           const evaluation = evaluatePaymentReceipt({
             extracted: visionRes.extracted,
             facturaPendiente,
             nequiDestino: greenCfg.nequiDestino,
             referenciaYaUsada,
+            toleranciaRedondeoCop,
           });
 
           const titularLabel =
@@ -2220,7 +2262,8 @@ serve(async (req) => {
             `Responde SÍ ${codigo} para aprobar y mandar PDF PAGADO, o NO ${codigo} para rechazar ⚡`,
           ].join("\n");
 
-          const receiptFileName = inbound.fileName || `comprobante_${codigo}.${ext}`;
+          const receiptFileName =
+            inbound.fileName || `comprobante_${codigo}.${ext}`;
           let sentToJohan = false;
           if (inbound.downloadUrl) {
             const resUrl = await greenClient.sendFileByUrl({
@@ -3164,8 +3207,9 @@ serve(async (req) => {
                   !dryRunNoDb &&
                   factRow?.id &&
                   factRow.estado !== "pagada" &&
-                  Number(factRow.saldo_pendiente_cop ?? factRow.total_cop ?? 0) >
-                    0
+                  Number(
+                    factRow.saldo_pendiente_cop ?? factRow.total_cop ?? 0,
+                  ) > 0
                 ) {
                   await supabase
                     .from("suscripcion_facturas")
@@ -3203,8 +3247,7 @@ serve(async (req) => {
                       tipo: "pago_rechazado_johan",
                       codigo: approval.codigo,
                       numero_factura: factRow?.numero_factura || null,
-                      saldo_pendiente_cop:
-                        factRow?.saldo_pendiente_cop ?? null,
+                      saldo_pendiente_cop: factRow?.saldo_pendiente_cop ?? null,
                     },
                   });
                 }
@@ -4208,7 +4251,8 @@ serve(async (req) => {
             return {
               ok: false,
               error: "FALTA_EMPRESA",
-              mensaje: "Indica el nombre o ID de la empresa para gestionar el plazo.",
+              mensaje:
+                "Indica el nombre o ID de la empresa para gestionar el plazo.",
             };
           }
 
@@ -4587,7 +4631,10 @@ serve(async (req) => {
             ? actualizacionPendiente.cambios
             : [];
           const resumenCambios = listaCambios
-            .map((c: any, idx: number) => `${idx + 1}. [${c.sistema}] *${c.titulo}*`)
+            .map(
+              (c: any, idx: number) =>
+                `${idx + 1}. [${c.sistema}] *${c.titulo}*`,
+            )
             .join("\n");
           const johanYaOrdenoAvisar =
             hasExplicitUpdateNotifyOrder(inbound.textBody) ||
@@ -4691,10 +4738,7 @@ serve(async (req) => {
                 .select("*")
                 .eq("id", Number(args.id_actualizacion_opcional))
                 .maybeSingle();
-              if (
-                byId &&
-                (soloVistaPrevia || byId.estado !== "notificada")
-              ) {
+              if (byId && (soloVistaPrevia || byId.estado !== "notificada")) {
                 actualizacion = byId;
               }
             } else {
@@ -4790,7 +4834,9 @@ serve(async (req) => {
             Array.isArray(payload?.mock_avisos_ya_enviados)
           ) {
             for (const t of payload.mock_avisos_ya_enviados) {
-              const last10 = String(t || "").replace(/\D/g, "").slice(-10);
+              const last10 = String(t || "")
+                .replace(/\D/g, "")
+                .slice(-10);
               if (last10.length === 10) yaEnviadosSet.add(last10);
             }
           }
@@ -5046,7 +5092,7 @@ serve(async (req) => {
           if (audienciaInferidaDelTurno === "numeros_empresa") {
             const hasSpecificTarget = Boolean(
               String(args?.nombre_empresa_o_persona || "").trim() ||
-                String(args?.telefono_directo || "").trim(),
+              String(args?.telefono_directo || "").trim(),
             );
             if (audienciaFinal === "empresa_especifica" && hasSpecificTarget) {
               subAlcanceFinal = "numero_empresa";
@@ -5087,8 +5133,8 @@ serve(async (req) => {
 
           const telInlineFallback =
             audienciaFinal === "persona_o_telefono" && !args?.telefono_directo
-              ? (String(inbound.textBody || "").match(/\b(3\d{9})\b/) || [])[1] ||
-                ""
+              ? (String(inbound.textBody || "").match(/\b(3\d{9})\b/) ||
+                  [])[1] || ""
               : "";
 
           const resolved = resolverDestinatariosMensajePersonalizado({
@@ -5244,6 +5290,321 @@ serve(async (req) => {
           };
         },
 
+        async enviarFacturasCorregidasAdmin(args: any = {}) {
+          if (!isEngineer) {
+            return {
+              ok: false,
+              blocked: true,
+              error: "SOLO_ADMIN",
+              mensaje:
+                "Herramienta exclusiva del administrador Johan Calderón.",
+            };
+          }
+
+          const rawModo = String(args?.modo || "previsualizar")
+            .trim()
+            .toLowerCase();
+          const normInboundCorr = normalizeSearchText(inbound.textBody);
+          const pidioPreviewExplicito =
+            /\b(previsual|vista\s+previa|sin\s+enviar|antes\s+de\s+enviar|no\s+envies|todavia\s+no|solo\s+muestra|muestrame|revisar\s+antes)\b/.test(
+              normInboundCorr,
+            );
+          const dioOrdenEnviarCorr =
+            /\b(envia|enviales|enviar|manda|mandales|mandar|despacha|despachalas|procede|confirmo|si|dale|de\s+una|adelante|hazlo)\b/.test(
+              normInboundCorr,
+            );
+          const modo =
+            rawModo === "enviar" && !pidioPreviewExplicito && dioOrdenEnviarCorr
+              ? "enviar"
+              : "previsualizar";
+          const filtroEmpresaId =
+            args?.id_empresa_opcional !== undefined &&
+            args?.id_empresa_opcional !== null
+              ? Number(args.id_empresa_opcional)
+              : isSimulatedRequest && payload?.mock_empresa_id
+                ? Number(payload.mock_empresa_id)
+                : null;
+
+          let queryFacts = supabase
+            .from("suscripcion_facturas")
+            .select("*")
+            .eq("estado", "pendiente")
+            .order("id_empresa", { ascending: true });
+          if (filtroEmpresaId) {
+            queryFacts = queryFacts.eq("id_empresa", filtroEmpresaId);
+          }
+
+          const { data: factsPend, error: factsErr } = await queryFacts;
+          if (factsErr) {
+            return {
+              ok: false,
+              error: factsErr.message,
+              mensaje: `Error consultando facturas pendientes: ${factsErr.message}`,
+            };
+          }
+
+          const candidatas = (factsPend || []).filter((f: any) => {
+            const corr = f?.desglose_json?.correccion_factura;
+            return (
+              corr && corr.aplicada === true && corr.enviada_al_cliente !== true
+            );
+          });
+
+          if (candidatas.length === 0) {
+            return {
+              ok: true,
+              modo,
+              totalPendientes: 0,
+              clientesContactados: 0,
+              facturas: [],
+              direct_reply:
+                "✅ Johan, no hay facturas pendientes con corrección sin enviar en BD (todas ya fueron enviadas o pagadas).",
+            };
+          }
+
+          const empIds = Array.from(
+            new Set(candidatas.map((f: any) => Number(f.id_empresa))),
+          );
+          const { data: emps } = await supabase
+            .from("empresa")
+            .select("id, nombre, correo, id_fiscal, telefono_celular")
+            .in("id", empIds);
+          const empMap = new Map(
+            (emps || []).map((e: any) => [Number(e.id), e]),
+          );
+
+          const listaPreview = await Promise.all(
+            candidatas.map(async (f: any) => {
+              const empObj: any = empMap.get(Number(f.id_empresa)) || {
+                id: f.id_empresa,
+                nombre: `Empresa ${f.id_empresa}`,
+                correo: "",
+                id_fiscal: "Consumidor Final",
+                telefono_celular: "",
+              };
+              const corr = f.desglose_json?.correccion_factura || {};
+              const antes = round2(corr.total_anterior_cop ?? f.total_cop);
+              const ahora = round2(corr.total_nuevo_cop ?? f.total_cop);
+              const ahorro = round2(
+                corr.ahorro_cop ?? Math.max(0, antes - ahora),
+              );
+              const telefono = await resolveEmpresaPhone(supabase, empObj);
+              return {
+                idEmpresa: Number(empObj.id),
+                empresa: empObj.nombre,
+                correo: empObj.correo || "",
+                telefono,
+                numeroFactura: f.numero_factura,
+                antes,
+                ahora,
+                ahorro,
+                empresaObj: empObj,
+                facturaObj: f,
+              };
+            }),
+          );
+
+          if (modo !== "enviar") {
+            const lineas = listaPreview.map(
+              (item) =>
+                `• *${item.empresa}* (${item.numeroFactura}): antes ${formatCOP(item.antes, { incluirCentavos: true })} → ahora *${formatCOP(item.ahora, { incluirCentavos: true })} COP* (ahorro ${formatCOP(item.ahorro, { incluirCentavos: true })})`,
+            );
+            const directPreview = [
+              `🧾 *Vista previa de facturas corregidas pendientes (${listaPreview.length})* ⚡`,
+              "",
+              ...lineas,
+              "",
+              "🔒 *0 envíos realizados todavía.* ¿Confirmas que les envíe ahora su factura corregida (WhatsApp con PDF + correo) avisando que es una corrección favorable?",
+            ].join("\n");
+            return {
+              ok: true,
+              modo: "previsualizar",
+              totalPendientes: listaPreview.length,
+              clientesContactados: 0,
+              facturas: listaPreview.map(
+                ({ empresaObj: _e, facturaObj: _f, ...rest }) => rest,
+              ),
+              direct_reply: directPreview,
+            };
+          }
+
+          const resultados: any[] = [];
+          let enviadosWhatsapp = 0;
+          let enviadosCorreo = 0;
+          const logoPublicUrl = getSoftCreateLogoPublicUrl(supabase);
+
+          for (let i = 0; i < listaPreview.length; i++) {
+            const item = listaPreview[i];
+            const { empresaObj, facturaObj } = item;
+            const mesFacturado =
+              facturaObj.mes_facturado ||
+              facturaObj.desglose_json?.mesFacturadoNombre ||
+              facturaObj.periodo_clave;
+            const totalNuevo = Number(
+              facturaObj.saldo_pendiente_cop ?? facturaObj.total_cop,
+            );
+
+            const pdfBytes = await buildFacturaSoftCreatePdf({
+              numeroFactura: facturaObj.numero_factura,
+              empresaNombre: empresaObj.nombre,
+              empresaCorreo: empresaObj.correo || "",
+              empresaIdFiscal: empresaObj.id_fiscal || "Consumidor Final",
+              fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
+              diasAntiguedad: 30,
+              esMesGratis: Boolean(facturaObj.es_mes_gratis),
+              planKey: facturaObj.plan || "mensual",
+              mesFacturado,
+              periodoInicio: facturaObj.periodo_inicio,
+              periodoFin: facturaObj.periodo_fin,
+              fechaEmision: formatDateOnly(facturaObj.fecha_emision),
+              fechaVencimiento: facturaObj.fecha_vencimiento,
+              tarifaMensualCop: Number(facturaObj.tarifa_mensual_cop),
+              descuentoPct: Number(facturaObj.descuento_pct || 0),
+              descuentoCop: Number(facturaObj.descuento_cop || 0),
+              totalCop: totalNuevo,
+              desglose: facturaObj.desglose_json || {},
+              pagado: false,
+              nequiDestino: greenCfg.nequiDestino,
+            });
+
+            const safeNom = sanitizePdfText(empresaObj.nombre)
+              .replace(/[^a-zA-Z0-9_-]/g, "_")
+              .replace(/_+/g, "_");
+            const fileName = `Factura_Corregida_${facturaObj.numero_factura}_${safeNom}.pdf`;
+            const storagePath = `facturas/${facturaObj.periodo_clave}/${fileName}`;
+
+            const empPayload = {
+              nombre: empresaObj.nombre,
+              mesFacturado,
+              fechaCreacionStr: formatDateOnly(facturaObj.fecha_emision),
+              periodoInicio: facturaObj.periodo_inicio,
+              periodoFin: facturaObj.periodo_fin,
+              planFacturado: facturaObj.plan || "mensual",
+              tarifaMensualCalculada: Number(facturaObj.tarifa_mensual_cop),
+              descuentoPct: Number(facturaObj.descuento_pct || 0),
+              descuentoCop: Number(facturaObj.descuento_cop || 0),
+              totalAPagar: totalNuevo,
+              esMesGratis: Boolean(facturaObj.es_mes_gratis),
+              desglose: facturaObj.desglose_json || {},
+              indiceConsumoPct: facturaObj.desglose_json?.indicePct ?? 0,
+              nivelFlujo:
+                facturaObj.desglose_json?.nivelFlujo || "Flujo Comercial",
+            };
+
+            const captionCorr = construirMensajeWhatsappFacturacion({
+              emp: empPayload,
+              numeroFactura: facturaObj.numero_factura,
+              tipoEvento: "correccion_favorable",
+              nequiDestino: greenCfg.nequiDestino,
+            });
+
+            const waRes = await sendPdfToWhatsAppWithFallback({
+              toPhone: item.telefono,
+              pdfBytes,
+              fileName,
+              storagePath,
+              caption: captionCorr,
+            });
+            if (waRes.ok) {
+              enviadosWhatsapp++;
+              await logOutboundToClientChat({
+                empresaId: empresaObj.id,
+                toPhone: item.telefono,
+                contactName: empresaObj.nombre,
+                content: `[PDF Factura Corregida ${facturaObj.numero_factura}]\n${captionCorr}`,
+                idMessage: waRes.idMessage,
+                metadata: {
+                  tipo: "factura_corregida_favorable",
+                  numero_factura: facturaObj.numero_factura,
+                  antes_cop: item.antes,
+                  ahora_cop: item.ahora,
+                  ahorro_cop: item.ahorro,
+                  via: waRes.via,
+                },
+              });
+            }
+
+            const mailRes = await sendEmailCopyWithPdf({
+              resendKey,
+              toEmail: empresaObj.correo || "",
+              subject: `✨ Corrección favorable en tu factura ${facturaObj.numero_factura} (${formatCOP(totalNuevo, { incluirCentavos: true })} COP) | ${empresaObj.nombre}`,
+              html: buildFacturaEmailHtml({
+                emp: empPayload,
+                numeroFactura: facturaObj.numero_factura,
+                tipoEvento: "correccion_favorable",
+                logoPublicUrl,
+                nequiDestino: greenCfg.nequiDestino,
+                veronicaPhone: greenCfg.agentPhone,
+              }),
+              fileName,
+              pdfBytes,
+              skipRealSend: skipRealExternalSideEffects,
+            });
+            if (mailRes.sent) enviadosCorreo++;
+
+            if (
+              !dryRunNoDb &&
+              (waRes.ok || mailRes.sent || skipRealExternalSideEffects)
+            ) {
+              const updatedDesglose = {
+                ...(facturaObj.desglose_json || {}),
+                correccion_factura: {
+                  ...(facturaObj.desglose_json?.correccion_factura || {}),
+                  enviada_al_cliente: true,
+                  enviada_at: new Date().toISOString(),
+                },
+              };
+              await supabase
+                .from("suscripcion_facturas")
+                .update({
+                  desglose_json: updatedDesglose,
+                  pdf_storage_path: storagePath,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", facturaObj.id);
+            }
+
+            resultados.push({
+              idEmpresa: item.idEmpresa,
+              empresa: item.empresa,
+              numeroFactura: item.numeroFactura,
+              antes: item.antes,
+              ahora: item.ahora,
+              ahorro: item.ahorro,
+              whatsappEnviado: waRes.ok,
+              whatsappIdMessage: waRes.idMessage,
+              whatsappError: waRes.error,
+              correoEnviado: Boolean(mailRes.sent),
+              correoSimulado: Boolean(mailRes.simulated),
+            });
+
+            if (!skipRealExternalSideEffects && i < listaPreview.length - 1) {
+              await sleepMs(1200);
+            }
+          }
+
+          const lineasRes = resultados.map(
+            (r) =>
+              `• *${r.empresa}* (${r.numeroFactura}): ${formatCOP(r.antes, { incluirCentavos: true })} → *${formatCOP(r.ahora, { incluirCentavos: true })}* (ahorro ${formatCOP(r.ahorro, { incluirCentavos: true })}) | WA: ${r.whatsappEnviado ? "✅" : `⚠️ ${r.whatsappError || "error"}`} | Correo: ${r.correoEnviado ? "✅" : r.correoSimulado ? "🧪 sim" : "—"}`,
+          );
+
+          return {
+            ok:
+              enviadosWhatsapp > 0 ||
+              enviadosCorreo > 0 ||
+              skipRealExternalSideEffects,
+            modo: "enviar",
+            totalProcesadas: resultados.length,
+            enviadosWhatsapp,
+            enviadosCorreo,
+            resultados,
+            direct_reply: [
+              `✅ Listo Johan, envié las facturas corregidas favorables (${resultados.length}) 🚀:`,
+              ...lineasRes,
+            ].join("\n"),
+          };
+        },
+
         async consultarFacturaYDesglose(args: any = {}) {
           const empTarget =
             empresa ||
@@ -5274,6 +5635,10 @@ serve(async (req) => {
             .maybeSingle();
 
           if (factDb) {
+            const explicacionExacta = explicarDesgloseTransparente(
+              factDb,
+              empTarget.nombre,
+            );
             return {
               ok: true,
               factura: {
@@ -5290,11 +5655,11 @@ serve(async (req) => {
                 periodo_fin: factDb.periodo_fin,
                 fecha_vencimiento: factDb.fecha_vencimiento,
                 es_mes_gratis: factDb.es_mes_gratis,
+                componentes_suma: factDb.desglose_json?.componentes_suma || [],
               },
-              explicacion: explicarDesgloseTransparente(
-                factDb,
-                empTarget.nombre,
-              ),
+              explicacion: explicacionExacta,
+              instruccion:
+                "Muestra textualmente al cliente los números reales, el consumo en tablas, la cuota prorrateada de Verónica y la suma línea por línea al centavo de 'explicacion', sin cambiar ni omitir ninguna cifra.",
             };
           }
 
@@ -5315,10 +5680,17 @@ serve(async (req) => {
           return {
             ok: true,
             proyeccionEnVivo: true,
+            factura: {
+              numero_factura: fakeFactura.numero_factura,
+              total_cop: fakeFactura.total_cop,
+              componentes_suma: computed.desglose?.componentes_suma || [],
+            },
             explicacion: explicarDesgloseTransparente(
               fakeFactura,
               empTarget.nombre,
             ),
+            instruccion:
+              "Muestra textualmente al cliente la suma línea por línea al centavo de 'explicacion' sin alterar ninguna cifra.",
           };
         },
 
@@ -5583,7 +5955,7 @@ serve(async (req) => {
         },
 
         async registrarPagoEfectivo(args: any = {}) {
-          const montoCop = Math.round(Number(args?.monto_cop) || 0);
+          const montoCop = round2(Number(args?.monto_cop) || 0);
           const detalle = String(args?.detalle_entrega || "").trim();
           const facturaPend =
             ultimaFactura &&

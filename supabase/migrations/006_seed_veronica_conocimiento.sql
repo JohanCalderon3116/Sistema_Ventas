@@ -1624,20 +1624,24 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate General$sys$,
   $mod$Facturación, Suscripciones, Planes y Pagos SoftCreate$mod$,
   $rt$WhatsApp / Correo$rt$,
-  $tit$Gestión de Estado de Suscripción y Bloqueo en Tiempo Real$tit$,
-  $res$Cómo maneja el sistema la validación de la suscripción activa de la empresa, la sincronización en tiempo real ante pagos o actualizaciones de facturas, y el comportamiento cuando el acceso se encuentra bloqueado.$res$,
-  ARRAY[$kw$suscripcion$kw$, $kw$facturas$kw$, $kw$bloqueo$kw$, $kw$estado$kw$, $kw$empresa$kw$, $kw$tiempo real$kw$]::text[],
+  $tit$Tarifas ($100.000 a $200.000 COP), Desglose Exacto en BD, Pagos y Bloqueo en Tiempo Real$tit$,
+  $res$Rango oficial de tarifas de $100.000,00 a $200.000,00 COP calculado al centavo según el consumo real de todas las tablas de base de datos + cuota prorrateada de Verónica IA, tolerancia bancaria de centavos y bloqueo/reactivación en tiempo real.$res$,
+  ARRAY[$kw$suscripcion$kw$, $kw$facturas$kw$, $kw$tarifa$kw$, $kw$mensualidad$kw$, $kw$desglose$kw$, $kw$bloqueo$kw$, $kw$estado$kw$, $kw$nequi$kw$, $kw$corresponsal$kw$, $kw$planes$kw$, $kw$centavos$kw$, $kw$tiempo real$kw$]::text[],
   $pre$Tener acceso al sistema con una cuenta asociada a una empresa registrada.$pre$,
-  $diag$¿La pantalla indica que la empresa está bloqueada a pesar de haber realizado un pago reciente?$diag$,
-  $pas$1. El sistema verifica periódicamente el estado de la suscripción de la empresa en la base de datos.
-2. Si se registra un cambio o pago en las tablas de facturación o suscripción, el sistema detecta el cambio automáticamente mediante canales en tiempo real (Supabase Realtime).
-3. Si el estado cambia a 'bloqueado', el sistema ajusta la interfaz de manera automática para restringir las operaciones hasta que se regularice la situación.$pas$,
+  $diag$¿Deseas consultar el desglose exacto al centavo de tu factura actual, cotizar un plan con descuento o revisar el estado de bloqueo de tu empresa?$diag$,
+  $pas$1. *Tarifa mensual (rango $100.000,00 a $200.000,00 COP en pesos y centavos reales):* Base fija $100.000,00 + Actividad BD del ciclo (42%, hasta $42.000) + Peso real en KB del ciclo (18%, hasta $18.000) + Almacenamiento acumulado en BD (22%, hasta $22.000) + Cuota prorrateada de tablas compartidas de Verónica IA (8%, hasta $8.000) + Estructura operativa extra (10%, hasta $10.000).
+2. *Transparencia exacta al centavo:* Cuando el cliente pregunte por qué salió ese valor, consultar su factura en BD y mostrar la suma literal de los 6 componentes cuyo total coincide exactamente al centavo.
+3. *Planes con descuento sobre la mensualidad M:* Trimestral -5% (M×3×0.95), Semestral -10% (M×6×0.90) y Anual -16,7% (M×10).
+4. *Pagos y tolerancia bancaria:* Único titular autorizado *Johan Calderón* (*311 602 5328*) por Nequi o Corresponsal Bancolombia (Depósito/Recarga a Nequi). Si el canal no admite centavos, puede pagar redondeando al peso entero (tolerancia hasta $100; cualquier faltante real > $1 se bloquea y escala).
+5. *Bloqueo y reactivación en vivo:* El sistema verifica el estado de suscripción mediante Supabase Realtime y se reactiva al instante sin cerrar sesión al confirmar el pago o asignar una prórroga.$pas$,
   $jb$[]$jb$::jsonb,
-  $tr$Si realizaste un pago y el sistema sigue bloqueado, asegúrate de que el identificador de la empresa sea correcto o espera unos segundos a que la sincronización en tiempo real aplique el cambio.$tr$,
-  $faq$¿Qué pasa si mi suscripción se bloquea mientras estoy usando el POS? El sistema detectará el bloqueo y actualizará el estado de la pantalla para notificarte de inmediato.$faq$,
+  $tr$Nunca digas que el techo es $250.000 (el rango oficial vigente es $100.000,00 a $200.000,00 COP) ni digas que Corresponsal Bancolombia es cuenta de ahorros tradicional.$tr$,
+  $faq$• *¿Qué pasa si mi suscripción se bloquea mientras uso el POS?* El sistema detecta el bloqueo en vivo y muestra la pantalla de servicio suspendido hasta validar el pago o prórroga con Johan Calderón (311 602 5328).
+• *¿El Modo Invitado se bloquea si no se paga?* No. El *Modo Invitado* (id 4364 / empresa de prueba) está exento permanentemente de cobros y bloqueos.
+• *¿Cómo pago si mi factura tiene centavos y Nequi solo acepta pesos enteros?* Redondea al peso entero (por ejemplo, si es $149.791,78 puedes transferir $149.792) y el sistema aprueba y salda tu factura en $0 automáticamente.$faq$,
   NULL,
   NULL,
-  8,
+  9,
   TRUE,
   NOW()
 )

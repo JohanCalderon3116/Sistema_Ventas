@@ -2,6 +2,7 @@ import {
   formatCOP,
   NEQUI_DESTINO_DEFAULT,
   obtenerFechaColombia,
+  round2,
 } from "./billing_engine.js";
 
 const VISION_EXTRACTION_PROMPT = `Eres un auditor contable experto en comprobantes de pago de Colombia (Nequi, corresponsal bancario Bancolombia/Nequi, PSE, transferencias).
@@ -252,6 +253,7 @@ export function evaluatePaymentReceipt({
   referenciaYaUsada = false,
   ahora = new Date(),
   maxDiasAntiguedadComprobante = 20,
+  toleranciaRedondeoCop = 100,
 }) {
   const reasons = [];
   const targetDigits = normalizeDigits(nequiDestino).slice(-10);
@@ -288,7 +290,7 @@ export function evaluatePaymentReceipt({
   ].includes(metodoRaw)
     ? metodoRaw
     : "otro";
-  const montoCop = Math.round(Number(extracted.valor_cop) || 0);
+  const montoCop = round2(Number(extracted.valor_cop) || 0);
   const cuentaDigits = normalizeDigits(extracted.cuenta_destino);
   const fechaStr = String(extracted.fecha_iso || "")
     .trim()
@@ -393,17 +395,26 @@ export function evaluatePaymentReceipt({
   }
 
   const saldoPendiente = facturaPendiente
-    ? Math.round(
+    ? round2(
         Number(
           facturaPendiente.saldo_pendiente_cop ?? facturaPendiente.total_cop,
         ) || 0,
       )
     : 0;
+  const tolerancia = Math.max(0, round2(Number(toleranciaRedondeoCop ?? 100)));
+  const pisoEnteroSaldo = Math.floor(saldoPendiente);
+  const faltanteReal = round2(saldoPendiente - montoCop);
+  const diferenciaAbs = round2(Math.abs(montoCop - saldoPendiente));
+  const montoValidoConRedondeo =
+    montoCop >= pisoEnteroSaldo &&
+    faltanteReal <= 1 &&
+    diferenciaAbs <= tolerancia;
+
   if (montoCop <= 0) {
     reasons.push("No se logró leer el valor pagado en el comprobante.");
-  } else if (facturaPendiente && montoCop !== saldoPendiente) {
+  } else if (facturaPendiente && !montoValidoConRedondeo) {
     reasons.push(
-      `El valor del comprobante (${formatCOP(montoCop)} COP) no coincide con el saldo pendiente de la factura (${formatCOP(saldoPendiente)} COP).`,
+      `El valor del comprobante (${formatCOP(montoCop, { incluirCentavos: true })} COP) no coincide con el saldo pendiente de la factura (${formatCOP(saldoPendiente, { incluirCentavos: true })} COP).`,
     );
   }
 

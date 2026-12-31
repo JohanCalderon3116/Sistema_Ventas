@@ -1,9 +1,11 @@
 export function formatearMontoCop(valor) {
-  const num = Math.round(Number(valor) || 0);
-  const miles = Math.abs(num)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${num < 0 ? "-" : ""}$ ${miles} COP`;
+  const raw = Number(valor) || 0;
+  const totalCentavos = Math.round((Math.abs(raw) + 1e-9) * 100);
+  const pesos = Math.floor(totalCentavos / 100);
+  const centavos = totalCentavos % 100;
+  const miles = pesos.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const sufijo = centavos > 0 ? `,${String(centavos).padStart(2, "0")}` : "";
+  return `${raw < 0 && totalCentavos > 0 ? "-" : ""}$ ${miles}${sufijo} COP`;
 }
 
 export function formatearTelefonoDisplay(telefono) {
@@ -15,16 +17,15 @@ export function formatearTelefonoDisplay(telefono) {
 }
 
 export function construirLinkWhatsappVeronica(estadoSuscripcion) {
-  const digitos = String(
-    estadoSuscripcion?.whatsapp_veronica || "3163511784",
-  )
+  const digitos = String(estadoSuscripcion?.whatsapp_veronica || "3163511784")
     .replace(/\D/g, "")
     .slice(-10);
   const numeroE164 = `57${digitos.length === 10 ? digitos : "3163511784"}`;
   const factura = estadoSuscripcion?.numero_factura || "";
   const empresa = estadoSuscripcion?.nombre_empresa || "";
   const monto = formatearMontoCop(estadoSuscripcion?.saldo_pendiente_cop || 0);
-  const texto = `Hola Verónica, envío mi soporte de pago de la factura ${factura} (${empresa}) por ${monto}`.trim();
+  const texto =
+    `Hola Verónica, envío mi soporte de pago de la factura ${factura} (${empresa}) por ${monto}`.trim();
   return `https://wa.me/${numeroE164}?text=${encodeURIComponent(texto)}`;
 }
 
