@@ -1392,28 +1392,22 @@ export const POS_CONOCIMIENTO = [
     "sistema": "SoftCreate General",
     "modulo": "Facturación, Suscripciones, Planes y Pagos SoftCreate",
     "ruta_app": "WhatsApp / Correo",
-    "titulo": "Tarifas ($100.000 a $200.000 COP), Desglose Exacto en BD, Pagos y Bloqueo en Tiempo Real",
-    "resumen": "Rango oficial de tarifas de $100.000,00 a $200.000,00 COP calculado al centavo según el consumo real de todas las tablas de base de datos + cuota prorrateada de Verónica IA, tolerancia bancaria de centavos y bloqueo/reactivación en tiempo real.",
+    "titulo": "Cómo funciona la Facturación, Suscripciones y Pagos en SoftCreate",
+    "resumen": "Detalle actualizado sobre el motor de cobros, cálculo de consumo, costos operativos y validación automática de comprobantes de pago para SoftCreate POS y SoftBook.",
     "keywords": [
+      "facturacion",
       "suscripcion",
-      "facturas",
-      "tarifa",
-      "mensualidad",
-      "desglose",
-      "bloqueo",
-      "estado",
+      "pagos",
       "nequi",
-      "corresponsal",
-      "planes",
-      "centavos",
-      "tiempo real"
+      "costos",
+      "veronica"
     ],
-    "prerrequisitos": "Tener acceso al sistema con una cuenta asociada a una empresa registrada.",
-    "preguntas_diagnosticas": "¿Deseas consultar el desglose exacto al centavo de tu factura actual, cotizar un plan con descuento o revisar el estado de bloqueo de tu empresa?",
-    "pasos_detallados": "1. *Tarifa mensual (rango $100.000,00 a $200.000,00 COP en pesos y centavos reales):* Base fija $100.000,00 + Actividad BD del ciclo (42%, hasta $42.000) + Peso real en KB del ciclo (18%, hasta $18.000) + Almacenamiento acumulado en BD (22%, hasta $22.000) + Cuota prorrateada de tablas compartidas de Verónica IA (8%, hasta $8.000) + Estructura operativa extra (10%, hasta $10.000).\n2. *Transparencia exacta al centavo:* Cuando el cliente pregunte por qué salió ese valor, consultar su factura en BD y mostrar la suma literal de los 6 componentes cuyo total coincide exactamente al centavo.\n3. *Planes con descuento sobre la mensualidad M:* Trimestral -5% (M×3×0.95), Semestral -10% (M×6×0.90) y Anual -16,7% (M×10).\n4. *Pagos y tolerancia bancaria:* Único titular autorizado *Johan Calderón* (*311 602 5328*) por Nequi o Corresponsal Bancolombia (Depósito/Recarga a Nequi). Si el canal no admite centavos, puede pagar redondeando al peso entero (tolerancia hasta $100; cualquier faltante real > $1 se bloquea y escala).\n5. *Bloqueo y reactivación en vivo:* El sistema verifica el estado de suscripción mediante Supabase Realtime y se reactiva al instante sin cerrar sesión al confirmar el pago o asignar una prórroga.",
+    "prerrequisitos": "Tener una cuenta activa en SoftCreate POS o SoftBook y canal de WhatsApp configurado.",
+    "preguntas_diagnosticas": "¿Por qué mi factura incluye un desglose de consumo o cómo puedo enviar mi comprobante de pago a Verónica?",
+    "pasos_detallados": "1. El sistema genera la factura de manera automática en el ciclo correspondiente.\n2. Recibirás el detalle de tu cobro por correo y/o notificación de Verónica en WhatsApp.\n3. Realiza el pago a través de los medios indicados (como Nequi).\n4. Envía el comprobante de pago por WhatsApp; el sistema lo validará mediante IA de forma automática.",
     "campos_formulario": [],
-    "trampas_y_errores": "Nunca digas que el techo es $250.000 (el rango oficial vigente es $100.000,00 a $200.000,00 COP) ni digas que Corresponsal Bancolombia es cuenta de ahorros tradicional.",
-    "preguntas_frecuentes": "• *¿Qué pasa si mi suscripción se bloquea mientras uso el POS?* El sistema detecta el bloqueo en vivo y muestra la pantalla de servicio suspendido hasta validar el pago o prórroga con Johan Calderón (311 602 5328).\n• *¿El Modo Invitado se bloquea si no se paga?* No. El *Modo Invitado* (id 4364 / empresa de prueba) está exento permanentemente de cobros y bloqueos.\n• *¿Cómo pago si mi factura tiene centavos y Nequi solo acepta pesos enteros?* Redondea al peso entero (por ejemplo, si es $149.791,78 puedes transferir $149.792) y el sistema aprueba y salda tu factura en $0 automáticamente.",
-    "prioridad": 9
+    "trampas_y_errores": "Asegúrate de enviar una imagen clara y legible del comprobante para evitar rechazos automáticos por parte del validador.",
+    "preguntas_frecuentes": "¿Qué pasa si mi comprobante sale borroso? El sistema te pedirá una nueva foto con mejor iluminación.",
+    "prioridad": 8
   }
 ];
