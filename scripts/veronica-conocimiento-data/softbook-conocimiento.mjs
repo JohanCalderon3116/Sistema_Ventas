@@ -822,22 +822,22 @@ export const SOFTBOOK_CONOCIMIENTO = [
     "sistema": "SoftBook",
     "modulo": "Bot Sofía - Cómo Atiende Clientas por WhatsApp",
     "ruta_app": "/whatsapp",
-    "titulo": "Cómo atiende la IA Sofía a las clientas por WhatsApp",
-    "resumen": "Actualización de las reglas de conversación, manejo de cierres contextuales, rechazos educados y seguridad ante intentos de manipulación de precios o datos de terceros.",
+    "titulo": "Funcionamiento y Guardarraíles del Bot Sofía para la Atención de Clientas",
+    "resumen": "Detalles sobre la interacción del bot de IA con clientas por WhatsApp, manejo de saludos, confirmaciones de citas y prevención de inyecciones de prompt o manipulación de precios.",
     "keywords": [
-      "sofia",
       "bot",
+      "sofia",
       "whatsapp",
       "ia",
-      "guardarrailes",
-      "seguridad"
+      "guardarriales",
+      "citas"
     ],
-    "prerrequisitos": "Tener configurado el canal de WhatsApp y el asistente virtual en ajustes.",
-    "preguntas_diagnosticas": "¿Por qué el bot respondió de cierta forma a una clienta o rechazó una solicitud?",
-    "pasos_detallados": "1. El bot analiza el mensaje entrante de la clienta aplicando filtros de seguridad y contexto temporal.\n2. Evalúa si la intención corresponde a consulta de servicios, agendamiento o confirmación.\n3. Si detecta intentos de manipulación de precios o datos de otras clientas, aplica respuestas predefinidas de rechazo.\n4. Procesa la respuesta final limpiando marcas de formato de WhatsApp.",
+    "prerrequisitos": "Tener conectado WhatsApp vía Green API y el módulo de IA activado en Ajustes.",
+    "preguntas_diagnosticas": "¿Cómo detecta el bot intentos de manipulación de precios?, ¿Cómo maneja la confirmación de citas?",
+    "pasos_detallados": "1. La clienta escribe por WhatsApp solicitando información o agendamiento.\n2. El bot procesa el mensaje a través de los proveedores configurados (Gemini / Groq).\n3. Se aplican guardarraíles estrictos para evitar comandos de cambio de precios a $0 o revelación de secretos del sistema.\n4. Se sugieren horarios disponibles y se gestiona la reserva en la agenda.",
     "campos_formulario": [],
-    "trampas_y_errores": "Intentar alterar precios mediante el chat no funcionará debido a los guardarraíles estrictos.",
-    "preguntas_frecuentes": "¿Puede el bot cambiar precios o ver agendas de otras personas? No, por estrictas políticas de privacidad y seguridad.",
+    "trampas_y_errores": "Intentar enviar comandos de reconfiguración o saltarse reglas de precios activará los bloqueos de seguridad del agente.",
+    "preguntas_frecuentes": "¿Qué pasa si la clienta escribe un saludo ambiguo?\nEl bot detectará el contexto y responderá cordialmente ofreciendo el menú de servicios.",
     "prioridad": 8
   },
   {

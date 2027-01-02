@@ -150,59 +150,30 @@ export const POS_CONOCIMIENTO = [
     "sistema": "SoftCreate POS",
     "modulo": "Créditos (Cupos, Historial y Tickets)",
     "ruta_app": "/configuracion/creditos",
-    "titulo": "Cómo crear un crédito (cupo), editarlo sin borrar deuda y ver historial de ventas y abonos",
-    "resumen": "Administración de cupos de crédito en `/configuracion/creditos`, historial de ventas fiadas y abonos, reimpresión de tickets de crédito y advertencias críticas al editar o eliminar.",
+    "titulo": "Gestión de Créditos, Cupos y Validaciones Automáticas",
+    "resumen": "Cómo se administran los créditos de clientes, el control de cupo máximo, saldo actual y el funcionamiento del sistema de protección contra saldos negativos y ajustes de movimientos.",
     "keywords": [
       "creditos",
-      "crear credito",
-      "asignar cupo",
       "cupo maximo",
-      "credito antiguo",
-      "editar credito",
-      "borrar credito",
-      "eliminar credito",
-      "historial credito",
-      "ver ventas a credito",
       "saldo actual",
-      "credito disponible",
-      "debe"
+      "fiados",
+      "abonos",
+      "movimientos de credito"
     ],
-    "prerrequisitos": "El cliente DEBE estar creado previamente en *Configuración → Clientes* (`/configuracion/clientes`). No se pueden crear clientes desde la pantalla de Créditos.",
-    "preguntas_diagnosticas": "¿El cliente ya está creado en *Configuración → Clientes*? ¿Quieres crearle un cupo nuevo, modificar su cupo actual o revisar su historial de ventas y abonos?",
-    "pasos_detallados": "CREAR UN CRÉDITO (ASIGNAR CUPO):\n1. Ve a *Configuración* → tarjeta *Créditos* (`/configuracion/creditos`).\n2. Haz clic en el botón *Nuevo* (arriba a la derecha, ícono `+`).\n3. En la ventana *Registrar nuevo crédito*:\n   • Haz clic en el desplegable *Clientes:* y **selecciona al cliente real** (⚠️ por defecto aparece seleccionado el primer cliente de tu lista, normalmente *Generico*; ¡cámbialo!).\n   • En *Cupo Maximo*, digita el monto máximo que le apruebas fiar (solo números, ej. `500000`).\n   • Switch *¿Crédito antiguo?*:\n     - Déjalo **APAGADO** si el cliente empieza en $0 de deuda.\n     - Enciéndelo (**ON**) solo si el cliente ya te debía dinero desde antes de usar el sistema; aparecerá el campo *Debe...* para escribir esa deuda inicial (el sistema calcula *Crédito Disponible = Cupo Máximo - Debe*).\n4. Haz clic en el botón verde *Guardar*. Verás *'El crédito quedó registrado correctamente 🙌'*.\n\nEDITAR UN CRÉDITO EXISTENTE (¡CUIDADO CON EL SALDO!):\n1. Haz clic en el *lápiz verde* (`✏️`) del cliente en la tabla de Créditos.\n2. ⚠️ **MUY IMPORTANTE:** Si el cliente tiene *Saldo Actual* mayor a $0, **ENCIENDE el switch *¿Crédito antiguo?*** antes de guardar para que aparezca su deuda en *Debe...* y se conserve.\n3. Ajusta el *Cupo Maximo* (o el saldo si hace falta) y clic en *Guardar*.\n\nVER HISTORIAL DE VENTAS FIADAS Y ABONOS (Y REIMPRIMIR TICKET/COMPROBANTE PDF):\n1. En la fila del cliente dentro de *Créditos*, haz clic en el ícono de *recibo/factura* (primer ícono en acciones, tooltip *'Ver ventas a crédito'*).\n2. Se abre el historial con 2 pestañas: *Ventas* (cargos fiados) y *Abonos* (pagos realizados), ambas con filas clicables e ícono de comprobante.\n3. En *Ventas*: haz clic en cualquier fila para abrir el ticket de venta y, desde **computador (PC)**, clic en *Imprimir PDF*.\n4. En *Abonos*: haz clic en cualquier abono (tooltip *'Ver comprobante de abono'*) para abrir el comprobante detallado con **fecha y hora exacta**, cliente, método de pago, monto abonado, datos vigentes del crédito (*Crédito máx. aprobado* y *Saldo actual*), observación y botón *Imprimir PDF* (PC).",
+    "prerrequisitos": "Tener permisos de configuración o caja y clientes registrados en el sistema.",
+    "preguntas_diagnosticas": "¿El sistema rechaza una edición de crédito o abono indicando saldo negativo o superación de cupo?",
+    "pasos_detallados": "1. Dirígete a la sección de Configuración y selecciona la opción de Créditos.\n2. Visualiza el listado de clientes con crédito activo, su cupo máximo y su saldo actual.\n3. Al registrar o editar un crédito, el sistema valida automáticamente que el cupo sea un valor numérico positivo mayor a cero.\n4. Si se modifican o eliminan movimientos de crédito (ventas o abonos), la base de datos ajusta de forma automática y segura el saldo actual y el crédito disponible.",
     "campos_formulario": [
       {
-        "campo": "Clientes:",
-        "tipo": "lista desplegable (SelectList)",
+        "campo": "cupo_maximo",
+        "tipo": "number",
         "obligatorio": true,
-        "valor_defecto": "Primer cliente de la lista (usualmente Generico)",
-        "nota": "¡Siempre cambiar manualmente al cliente deseado!"
-      },
-      {
-        "campo": "Cupo Maximo",
-        "tipo": "número",
-        "obligatorio": true,
-        "valor_defecto": "",
-        "nota": "Monto máximo permitido a crédito."
-      },
-      {
-        "campo": "¿Crédito antiguo?",
-        "tipo": "switch (ON/OFF)",
-        "obligatorio": false,
-        "valor_defecto": "OFF (apagado)",
-        "nota": "Si se enciende, muestra el campo 'Debe...'. Al EDITAR un crédito con deuda, DEBES encenderlo para no borrar el saldo."
-      },
-      {
-        "campo": "Debe... (visible si ¿Crédito antiguo? = ON)",
-        "tipo": "número",
-        "obligatorio": true,
-        "valor_defecto": "0",
-        "nota": "Deuda actual del cliente; descuenta del Crédito Disponible."
+        "descripcion": "Límite máximo de dinero que el cliente puede deber en el establecimiento."
       }
     ],
-    "trampas_y_errores": "• ⚠️ *TRAMPA GRAVE AL EDITAR UN CRÉDITO:* Al abrir *Editar crédito*, el switch *¿Crédito antiguo?* siempre arranca APAGADO. Si cambias el *Cupo Maximo* y das *Guardar* sin prender *¿Crédito antiguo?*, el sistema guarda `saldo_actual = 0` y **borra la deuda que llevaba el cliente**! Siempre enciende *¿Crédito antiguo?* al editar si tiene saldo pendiente.\n• *No se pueden registrar abonos aquí:* Los abonos a crédito NO se hacen en *Configuración → Créditos*, sino en *Vender* (`/pos`) con el botón inferior *Abonar Crédito* (solo en PC).\n• *El desplegable 'Clientes:' NO oculta clientes que ya tienen crédito:* Si el cliente ya tiene un registro en la tabla, edita ese registro en lugar de crear uno duplicado.\n• *Error conocido al eliminar crédito:* El botón rojo de basurero en la tabla de Créditos actualmente tiene un fallo técnico interno en el sistema; si necesitas eliminar un crédito, comunícate con Johan Calderón (3116025328).\n• *Reimprimir PDF desde historial solo funciona en PC:* En celular o tablet (< 1024px) sale el aviso de que la impresión PDF solo está disponible desde computador.",
-    "preguntas_frecuentes": "• *¿Cómo veo cuánto me debe un cliente?* En *Configuración → Créditos*, busca su nombre en *Buscar...* y mira las columnas *Crédito Máximo*, *Crédito Disponible* y *Saldo Actual* (lo que debe).\n• *¿Cómo le recibo un abono a un cliente que me debe?* Ve al menú *Vender* (`/pos`) desde un computador, asegúrate de tener caja abierta y presiona el botón *Abonar Crédito* en la barra inferior.",
-    "prioridad": 9
+    "trampas_y_errores": "El sistema impedirá guardar o ajustar movimientos si el cálculo resultante deja un saldo negativo o excede el cupo máximo autorizado del cliente.",
+    "preguntas_frecuentes": "¿Qué pasa si elimino un abono o una venta a crédito por error? El sistema revierte automáticamente el impacto en el saldo actual del cliente recalculando el cupo disponible.",
+    "prioridad": 8
   },
   {
     "slug": "pos-abono-credito",
@@ -1392,22 +1363,25 @@ export const POS_CONOCIMIENTO = [
     "sistema": "SoftCreate General",
     "modulo": "Facturación, Suscripciones, Planes y Pagos SoftCreate",
     "ruta_app": "WhatsApp / Correo",
-    "titulo": "Cómo funciona la Facturación, Suscripciones y Pagos en SoftCreate",
-    "resumen": "Detalle actualizado sobre el motor de cobros, cálculo de consumo, costos operativos y validación automática de comprobantes de pago para SoftCreate POS y SoftBook.",
+    "titulo": "Cómo usar Facturación, Suscripciones y Pagos en SoftCreate",
+    "resumen": "Actualización del motor de facturación, cálculo de tarifas y validación de pagos mediante comprobantes con asistencia de Verónica.",
     "keywords": [
       "facturacion",
       "suscripcion",
       "pagos",
       "nequi",
-      "costos",
       "veronica"
     ],
-    "prerrequisitos": "Tener una cuenta activa en SoftCreate POS o SoftBook y canal de WhatsApp configurado.",
-    "preguntas_diagnosticas": "¿Por qué mi factura incluye un desglose de consumo o cómo puedo enviar mi comprobante de pago a Verónica?",
-    "pasos_detallados": "1. El sistema genera la factura de manera automática en el ciclo correspondiente.\n2. Recibirás el detalle de tu cobro por correo y/o notificación de Verónica en WhatsApp.\n3. Realiza el pago a través de los medios indicados (como Nequi).\n4. Envía el comprobante de pago por WhatsApp; el sistema lo validará mediante IA de forma automática.",
-    "campos_formulario": [],
-    "trampas_y_errores": "Asegúrate de enviar una imagen clara y legible del comprobante para evitar rechazos automáticos por parte del validador.",
-    "preguntas_frecuentes": "¿Qué pasa si mi comprobante sale borroso? El sistema te pedirá una nueva foto con mejor iluminación.",
+    "prerrequisitos": "Tener una cuenta activa en SoftCreate POS o SoftBook y canales de notificación configurados.",
+    "preguntas_diagnosticas": "¿La factura se generó correctamente? ¿El comprobante de pago enviado a Verónica es legible?",
+    "pasos_detallados": "1. El sistema genera la factura de suscripción en el ciclo correspondiente.\n2. Se envía el correo y la notificación de cobro con los detalles y el enlace a WhatsApp con Verónica.\n3. Adjunta el comprobante de pago en el chat de Verónica para la validación automática o manual.\n4. El estado de la suscripción se actualiza al comprobar el pago.",
+    "campos_formulario": [
+      "Número de factura",
+      "Monto en COP",
+      "Comprobante de pago"
+    ],
+    "trampas_y_errores": "Enviar comprobantes borrosos o cortados hará que el sistema no pueda validar el pago automáticamente.",
+    "preguntas_frecuentes": "¿Qué pasa si me retraso en el pago? El sistema emitirá alertas de aviso y posteriormente suspenderá el servicio temporalmente hasta registrar el pago.",
     "prioridad": 8
   }
 ];

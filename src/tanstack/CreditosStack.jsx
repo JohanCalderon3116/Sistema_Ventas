@@ -100,23 +100,52 @@ export const useInsetarCreditosMutationStack = ({
   const { insertarCredito, updateCreditos } = useCreditosStore();
   const fechaActual = useFormattedDate();
   async function insertar(data) {
+    const cupoMaximo = Number(data?.cupo_maximo);
+    if (!Number.isFinite(cupoMaximo) || cupoMaximo <= 0) {
+      throw new Error("El cupo máximo debe ser mayor a cero");
+    }
+    const tieneSaldoFormulario =
+      data?.saldo_actual !== undefined &&
+      data?.saldo_actual !== null &&
+      String(data.saldo_actual).trim() !== "";
     if (accion === "Editar") {
+      const saldoActualFinal = tieneSaldoFormulario
+        ? Number(data.saldo_actual)
+        : Number(dataSelect?.saldo_actual) || 0;
+      if (!Number.isFinite(saldoActualFinal) || saldoActualFinal < 0) {
+        throw new Error("El saldo pendiente no puede ser negativo");
+      }
+      if (saldoActualFinal > cupoMaximo) {
+        throw new Error(
+          `El cupo máximo no puede ser menor al saldo actual (${saldoActualFinal})`,
+        );
+      }
       const p = {
         id: dataSelect.id,
         id_cliente: clienteSeleccionado?.id,
-        cupo_maximo: data.cupo_maximo,
-        fecha: fechaActual,
-        credito_disponible: data.cupo_maximo - (data.saldo_actual || 0),
-        saldo_actual: data.saldo_actual || 0,
+        cupo_maximo: cupoMaximo,
+        credito_disponible: cupoMaximo - saldoActualFinal,
+        saldo_actual: saldoActualFinal,
       };
       await updateCreditos(p);
     } else {
+      const saldoInicial = tieneSaldoFormulario
+        ? Number(data.saldo_actual)
+        : 0;
+      if (!Number.isFinite(saldoInicial) || saldoInicial < 0) {
+        throw new Error("El saldo pendiente no puede ser negativo");
+      }
+      if (saldoInicial > cupoMaximo) {
+        throw new Error(
+          "El saldo pendiente no puede superar el cupo máximo",
+        );
+      }
       const p = {
         id_cliente: clienteSeleccionado?.id,
-        cupo_maximo: data.cupo_maximo,
+        cupo_maximo: cupoMaximo,
         fecha: fechaActual,
-        credito_disponible: data.cupo_maximo - (data.saldo_actual || 0),
-        saldo_actual: data.saldo_actual || 0,
+        credito_disponible: cupoMaximo - saldoInicial,
+        saldo_actual: saldoInicial,
       };
       await insertarCredito(p);
     }

@@ -109,7 +109,7 @@ export function RegistrarCreditos({
                         className="form__field"
                         type="number"
                         placeholder="Cupo máximo"
-                        defaultValue={dataSelect.cupo_maximo}
+                        defaultValue={dataSelect?.cupo_maximo}
                         {...register("cupo_maximo", { required: true })}
                       />
                       <label className="form__label">Cupo máximo</label>
@@ -119,7 +119,11 @@ export function RegistrarCreditos({
                     </InputText>
                   </article>
                   <span>
-                    <strong>¿Crédito antiguo?</strong>
+                    <strong>
+                      {accion === "Editar"
+                        ? "¿Ajustar saldo pendiente?"
+                        : "¿Crédito antiguo?"}
+                    </strong>
                   </span>
                   <Switch1
                     state={stateCreditos}
@@ -132,7 +136,7 @@ export function RegistrarCreditos({
                           className="form__field"
                           type="number"
                           placeholder="Saldo pendiente"
-                          defaultValue={dataSelect.saldo_actual}
+                          defaultValue={dataSelect?.saldo_actual}
                           {...register("saldo_actual", { required: true })}
                         />
                         <label className="form__label">Saldo pendiente</label>

@@ -198,43 +198,80 @@ function runSupabaseCliSql({ projectRef, sqlFilePath, sqlText, readOnly }) {
   } else {
     rawArgs.push("--yes");
   }
-  if (sqlFilePath) {
-    rawArgs.push("-f", sqlFilePath);
-  } else if (sqlText) {
-    rawArgs.push(sqlText);
+  rawArgs.push("--output", "json");
+  let tmpSqlFile = null;
+  try {
+    if (sqlFilePath) {
+      rawArgs.push("-f", sqlFilePath);
+    } else if (sqlText) {
+      tmpSqlFile = path.join(
+        os.tmpdir(),
+        `veronica_q_${Date.now()}_${Math.floor(Math.random() * 100000)}.sql`,
+      );
+      fs.writeFileSync(tmpSqlFile, sqlText, "utf8");
+      rawArgs.push("-f", tmpSqlFile);
+    }
+    const isWin = process.platform === "win32";
+    const res = isWin
+      ? spawnSync(`npx ${rawArgs.map(quoteWinArg).join(" ")}`, {
+          cwd: ROOT,
+          encoding: "utf8",
+          maxBuffer: 20 * 1024 * 1024,
+          shell: true,
+        })
+      : spawnSync("npx", rawArgs, {
+          cwd: ROOT,
+          encoding: "utf8",
+          maxBuffer: 20 * 1024 * 1024,
+          shell: false,
+        });
+    if (res.status !== 0) {
+      throw new Error(
+        `Supabase CLI falló (${res.status}): ${(res.stderr || res.stdout || "").trim().slice(0, 600)}`,
+      );
+    }
+    return res.stdout || "";
+  } finally {
+    if (tmpSqlFile) {
+      try {
+        fs.unlinkSync(tmpSqlFile);
+      } catch {}
+    }
   }
-  const isWin = process.platform === "win32";
-  const res = isWin
-    ? spawnSync(`npx ${rawArgs.map(quoteWinArg).join(" ")}`, {
-        cwd: ROOT,
-        encoding: "utf8",
-        maxBuffer: 20 * 1024 * 1024,
-        shell: true,
-      })
-    : spawnSync("npx", rawArgs, {
-        cwd: ROOT,
-        encoding: "utf8",
-        maxBuffer: 20 * 1024 * 1024,
-        shell: false,
-      });
-  if (res.status !== 0) {
-    throw new Error(
-      `Supabase CLI falló (${res.status}): ${(res.stderr || res.stdout || "").trim().slice(0, 600)}`,
-    );
-  }
-  return res.stdout || "";
 }
 
 function parseCliRows(stdout) {
-  const start = stdout.indexOf("{");
-  const end = stdout.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) return [];
+  const clean = String(stdout || "")
+    .replace(/\u001b\[[0-9;]*m/g, "")
+    .trim();
+  if (!clean) return [];
   try {
-    const parsed = JSON.parse(stdout.slice(start, end + 1));
-    return Array.isArray(parsed?.rows) ? parsed.rows : [];
-  } catch {
-    return [];
+    const direct = JSON.parse(clean);
+    if (Array.isArray(direct)) return direct;
+    if (Array.isArray(direct?.rows)) return direct.rows;
+  } catch {}
+  const lines = clean.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (!t.startsWith("{") && !t.startsWith("[")) continue;
+    const candidate = lines.slice(i).join("\n");
+    const endIdx = Math.max(candidate.lastIndexOf("}"), candidate.lastIndexOf("]"));
+    if (endIdx <= 0) continue;
+    try {
+      const parsed = JSON.parse(candidate.slice(0, endIdx + 1));
+      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed?.rows)) return parsed.rows;
+    } catch {}
   }
+  const start = clean.indexOf("{");
+  const end = clean.lastIndexOf("}");
+  if (start !== -1 && end > start) {
+    try {
+      const parsed = JSON.parse(clean.slice(start, end + 1));
+      if (Array.isArray(parsed?.rows)) return parsed.rows;
+    } catch {}
+  }
+  return [];
 }
 
 export async function upsertKnowledgeToRemote({
@@ -317,7 +354,10 @@ export async function upsertKnowledgeToRemote({
     total += n;
   }
   if (total === 0) {
-    throw new Error("veronica_conocimiento_sistema quedó vacía tras el sync");
+    const preview = String(countStdout || "").replace(/\s+/g, " ").trim().slice(0, 240);
+    throw new Error(
+      `veronica_conocimiento_sistema quedó vacía tras el sync (salida CLI: ${preview || "vacía"})`,
+    );
   }
   return { mode: "supabase_cli", projectRef, total, counts };
 }

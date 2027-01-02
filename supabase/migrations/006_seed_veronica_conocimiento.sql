@@ -144,43 +144,21 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate POS$sys$,
   $mod$Créditos (Cupos, Historial y Tickets)$mod$,
   $rt$/configuracion/creditos$rt$,
-  $tit$Cómo crear un crédito (cupo), editarlo sin borrar deuda y ver historial de ventas y abonos$tit$,
-  $res$Administración de cupos de crédito en `/configuracion/creditos`, historial de ventas fiadas y abonos, reimpresión de tickets de crédito y advertencias críticas al editar o eliminar.$res$,
-  ARRAY[$kw$creditos$kw$, $kw$crear credito$kw$, $kw$asignar cupo$kw$, $kw$cupo maximo$kw$, $kw$credito antiguo$kw$, $kw$editar credito$kw$, $kw$borrar credito$kw$, $kw$eliminar credito$kw$, $kw$historial credito$kw$, $kw$ver ventas a credito$kw$, $kw$saldo actual$kw$, $kw$credito disponible$kw$, $kw$debe$kw$]::text[],
-  $pre$El cliente DEBE estar creado previamente en *Configuración → Clientes* (`/configuracion/clientes`). No se pueden crear clientes desde la pantalla de Créditos.$pre$,
-  $diag$¿El cliente ya está creado en *Configuración → Clientes*? ¿Quieres crearle un cupo nuevo, modificar su cupo actual o revisar su historial de ventas y abonos?$diag$,
-  $pas$CREAR UN CRÉDITO (ASIGNAR CUPO):
-1. Ve a *Configuración* → tarjeta *Créditos* (`/configuracion/creditos`).
-2. Haz clic en el botón *Nuevo* (arriba a la derecha, ícono `+`).
-3. En la ventana *Registrar nuevo crédito*:
-   • Haz clic en el desplegable *Clientes:* y **selecciona al cliente real** (⚠️ por defecto aparece seleccionado el primer cliente de tu lista, normalmente *Generico*; ¡cámbialo!).
-   • En *Cupo Maximo*, digita el monto máximo que le apruebas fiar (solo números, ej. `500000`).
-   • Switch *¿Crédito antiguo?*:
-     - Déjalo **APAGADO** si el cliente empieza en $0 de deuda.
-     - Enciéndelo (**ON**) solo si el cliente ya te debía dinero desde antes de usar el sistema; aparecerá el campo *Debe...* para escribir esa deuda inicial (el sistema calcula *Crédito Disponible = Cupo Máximo - Debe*).
-4. Haz clic en el botón verde *Guardar*. Verás *'El crédito quedó registrado correctamente 🙌'*.
-
-EDITAR UN CRÉDITO EXISTENTE (¡CUIDADO CON EL SALDO!):
-1. Haz clic en el *lápiz verde* (`✏️`) del cliente en la tabla de Créditos.
-2. ⚠️ **MUY IMPORTANTE:** Si el cliente tiene *Saldo Actual* mayor a $0, **ENCIENDE el switch *¿Crédito antiguo?*** antes de guardar para que aparezca su deuda en *Debe...* y se conserve.
-3. Ajusta el *Cupo Maximo* (o el saldo si hace falta) y clic en *Guardar*.
-
-VER HISTORIAL DE VENTAS FIADAS Y ABONOS (Y REIMPRIMIR TICKET/COMPROBANTE PDF):
-1. En la fila del cliente dentro de *Créditos*, haz clic en el ícono de *recibo/factura* (primer ícono en acciones, tooltip *'Ver ventas a crédito'*).
-2. Se abre el historial con 2 pestañas: *Ventas* (cargos fiados) y *Abonos* (pagos realizados), ambas con filas clicables e ícono de comprobante.
-3. En *Ventas*: haz clic en cualquier fila para abrir el ticket de venta y, desde **computador (PC)**, clic en *Imprimir PDF*.
-4. En *Abonos*: haz clic en cualquier abono (tooltip *'Ver comprobante de abono'*) para abrir el comprobante detallado con **fecha y hora exacta**, cliente, método de pago, monto abonado, datos vigentes del crédito (*Crédito máx. aprobado* y *Saldo actual*), observación y botón *Imprimir PDF* (PC).$pas$,
-  $jb$[{"campo":"Clientes:","tipo":"lista desplegable (SelectList)","obligatorio":true,"valor_defecto":"Primer cliente de la lista (usualmente Generico)","nota":"¡Siempre cambiar manualmente al cliente deseado!"},{"campo":"Cupo Maximo","tipo":"número","obligatorio":true,"valor_defecto":"","nota":"Monto máximo permitido a crédito."},{"campo":"¿Crédito antiguo?","tipo":"switch (ON/OFF)","obligatorio":false,"valor_defecto":"OFF (apagado)","nota":"Si se enciende, muestra el campo 'Debe...'. Al EDITAR un crédito con deuda, DEBES encenderlo para no borrar el saldo."},{"campo":"Debe... (visible si ¿Crédito antiguo? = ON)","tipo":"número","obligatorio":true,"valor_defecto":"0","nota":"Deuda actual del cliente; descuenta del Crédito Disponible."}]$jb$::jsonb,
-  $tr$• ⚠️ *TRAMPA GRAVE AL EDITAR UN CRÉDITO:* Al abrir *Editar crédito*, el switch *¿Crédito antiguo?* siempre arranca APAGADO. Si cambias el *Cupo Maximo* y das *Guardar* sin prender *¿Crédito antiguo?*, el sistema guarda `saldo_actual = 0` y **borra la deuda que llevaba el cliente**! Siempre enciende *¿Crédito antiguo?* al editar si tiene saldo pendiente.
-• *No se pueden registrar abonos aquí:* Los abonos a crédito NO se hacen en *Configuración → Créditos*, sino en *Vender* (`/pos`) con el botón inferior *Abonar Crédito* (solo en PC).
-• *El desplegable 'Clientes:' NO oculta clientes que ya tienen crédito:* Si el cliente ya tiene un registro en la tabla, edita ese registro en lugar de crear uno duplicado.
-• *Error conocido al eliminar crédito:* El botón rojo de basurero en la tabla de Créditos actualmente tiene un fallo técnico interno en el sistema; si necesitas eliminar un crédito, comunícate con Johan Calderón (3116025328).
-• *Reimprimir PDF desde historial solo funciona en PC:* En celular o tablet (< 1024px) sale el aviso de que la impresión PDF solo está disponible desde computador.$tr$,
-  $faq$• *¿Cómo veo cuánto me debe un cliente?* En *Configuración → Créditos*, busca su nombre en *Buscar...* y mira las columnas *Crédito Máximo*, *Crédito Disponible* y *Saldo Actual* (lo que debe).
-• *¿Cómo le recibo un abono a un cliente que me debe?* Ve al menú *Vender* (`/pos`) desde un computador, asegúrate de tener caja abierta y presiona el botón *Abonar Crédito* en la barra inferior.$faq$,
+  $tit$Gestión de Créditos, Cupos y Validaciones Automáticas$tit$,
+  $res$Cómo se administran los créditos de clientes, el control de cupo máximo, saldo actual y el funcionamiento del sistema de protección contra saldos negativos y ajustes de movimientos.$res$,
+  ARRAY[$kw$creditos$kw$, $kw$cupo maximo$kw$, $kw$saldo actual$kw$, $kw$fiados$kw$, $kw$abonos$kw$, $kw$movimientos de credito$kw$]::text[],
+  $pre$Tener permisos de configuración o caja y clientes registrados en el sistema.$pre$,
+  $diag$¿El sistema rechaza una edición de crédito o abono indicando saldo negativo o superación de cupo?$diag$,
+  $pas$1. Dirígete a la sección de Configuración y selecciona la opción de Créditos.
+2. Visualiza el listado de clientes con crédito activo, su cupo máximo y su saldo actual.
+3. Al registrar o editar un crédito, el sistema valida automáticamente que el cupo sea un valor numérico positivo mayor a cero.
+4. Si se modifican o eliminan movimientos de crédito (ventas o abonos), la base de datos ajusta de forma automática y segura el saldo actual y el crédito disponible.$pas$,
+  $jb$[{"campo":"cupo_maximo","tipo":"number","obligatorio":true,"descripcion":"Límite máximo de dinero que el cliente puede deber en el establecimiento."}]$jb$::jsonb,
+  $tr$El sistema impedirá guardar o ajustar movimientos si el cálculo resultante deja un saldo negativo o excede el cupo máximo autorizado del cliente.$tr$,
+  $faq$¿Qué pasa si elimino un abono o una venta a crédito por error? El sistema revierte automáticamente el impacto en el saldo actual del cliente recalculando el cupo disponible.$faq$,
   NULL,
   NULL,
-  9,
+  8,
   TRUE,
   NOW()
 )
@@ -1624,18 +1602,18 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftCreate General$sys$,
   $mod$Facturación, Suscripciones, Planes y Pagos SoftCreate$mod$,
   $rt$WhatsApp / Correo$rt$,
-  $tit$Cómo funciona la Facturación, Suscripciones y Pagos en SoftCreate$tit$,
-  $res$Detalle actualizado sobre el motor de cobros, cálculo de consumo, costos operativos y validación automática de comprobantes de pago para SoftCreate POS y SoftBook.$res$,
-  ARRAY[$kw$facturacion$kw$, $kw$suscripcion$kw$, $kw$pagos$kw$, $kw$nequi$kw$, $kw$costos$kw$, $kw$veronica$kw$]::text[],
-  $pre$Tener una cuenta activa en SoftCreate POS o SoftBook y canal de WhatsApp configurado.$pre$,
-  $diag$¿Por qué mi factura incluye un desglose de consumo o cómo puedo enviar mi comprobante de pago a Verónica?$diag$,
-  $pas$1. El sistema genera la factura de manera automática en el ciclo correspondiente.
-2. Recibirás el detalle de tu cobro por correo y/o notificación de Verónica en WhatsApp.
-3. Realiza el pago a través de los medios indicados (como Nequi).
-4. Envía el comprobante de pago por WhatsApp; el sistema lo validará mediante IA de forma automática.$pas$,
-  $jb$[]$jb$::jsonb,
-  $tr$Asegúrate de enviar una imagen clara y legible del comprobante para evitar rechazos automáticos por parte del validador.$tr$,
-  $faq$¿Qué pasa si mi comprobante sale borroso? El sistema te pedirá una nueva foto con mejor iluminación.$faq$,
+  $tit$Cómo usar Facturación, Suscripciones y Pagos en SoftCreate$tit$,
+  $res$Actualización del motor de facturación, cálculo de tarifas y validación de pagos mediante comprobantes con asistencia de Verónica.$res$,
+  ARRAY[$kw$facturacion$kw$, $kw$suscripcion$kw$, $kw$pagos$kw$, $kw$nequi$kw$, $kw$veronica$kw$]::text[],
+  $pre$Tener una cuenta activa en SoftCreate POS o SoftBook y canales de notificación configurados.$pre$,
+  $diag$¿La factura se generó correctamente? ¿El comprobante de pago enviado a Verónica es legible?$diag$,
+  $pas$1. El sistema genera la factura de suscripción en el ciclo correspondiente.
+2. Se envía el correo y la notificación de cobro con los detalles y el enlace a WhatsApp con Verónica.
+3. Adjunta el comprobante de pago en el chat de Verónica para la validación automática o manual.
+4. El estado de la suscripción se actualiza al comprobar el pago.$pas$,
+  $jb$["Número de factura","Monto en COP","Comprobante de pago"]$jb$::jsonb,
+  $tr$Enviar comprobantes borrosos o cortados hará que el sistema no pueda validar el pago automáticamente.$tr$,
+  $faq$¿Qué pasa si me retraso en el pago? El sistema emitirá alertas de aviso y posteriormente suspenderá el servicio temporalmente hasta registrar el pago.$faq$,
   NULL,
   NULL,
   8,
@@ -2572,18 +2550,19 @@ INSERT INTO public.veronica_conocimiento_sistema (
   $sys$SoftBook$sys$,
   $mod$Bot Sofía - Cómo Atiende Clientas por WhatsApp$mod$,
   $rt$/whatsapp$rt$,
-  $tit$Cómo atiende la IA Sofía a las clientas por WhatsApp$tit$,
-  $res$Actualización de las reglas de conversación, manejo de cierres contextuales, rechazos educados y seguridad ante intentos de manipulación de precios o datos de terceros.$res$,
-  ARRAY[$kw$sofia$kw$, $kw$bot$kw$, $kw$whatsapp$kw$, $kw$ia$kw$, $kw$guardarrailes$kw$, $kw$seguridad$kw$]::text[],
-  $pre$Tener configurado el canal de WhatsApp y el asistente virtual en ajustes.$pre$,
-  $diag$¿Por qué el bot respondió de cierta forma a una clienta o rechazó una solicitud?$diag$,
-  $pas$1. El bot analiza el mensaje entrante de la clienta aplicando filtros de seguridad y contexto temporal.
-2. Evalúa si la intención corresponde a consulta de servicios, agendamiento o confirmación.
-3. Si detecta intentos de manipulación de precios o datos de otras clientas, aplica respuestas predefinidas de rechazo.
-4. Procesa la respuesta final limpiando marcas de formato de WhatsApp.$pas$,
+  $tit$Funcionamiento y Guardarraíles del Bot Sofía para la Atención de Clientas$tit$,
+  $res$Detalles sobre la interacción del bot de IA con clientas por WhatsApp, manejo de saludos, confirmaciones de citas y prevención de inyecciones de prompt o manipulación de precios.$res$,
+  ARRAY[$kw$bot$kw$, $kw$sofia$kw$, $kw$whatsapp$kw$, $kw$ia$kw$, $kw$guardarriales$kw$, $kw$citas$kw$]::text[],
+  $pre$Tener conectado WhatsApp vía Green API y el módulo de IA activado en Ajustes.$pre$,
+  $diag$¿Cómo detecta el bot intentos de manipulación de precios?, ¿Cómo maneja la confirmación de citas?$diag$,
+  $pas$1. La clienta escribe por WhatsApp solicitando información o agendamiento.
+2. El bot procesa el mensaje a través de los proveedores configurados (Gemini / Groq).
+3. Se aplican guardarraíles estrictos para evitar comandos de cambio de precios a $0 o revelación de secretos del sistema.
+4. Se sugieren horarios disponibles y se gestiona la reserva en la agenda.$pas$,
   $jb$[]$jb$::jsonb,
-  $tr$Intentar alterar precios mediante el chat no funcionará debido a los guardarraíles estrictos.$tr$,
-  $faq$¿Puede el bot cambiar precios o ver agendas de otras personas? No, por estrictas políticas de privacidad y seguridad.$faq$,
+  $tr$Intentar enviar comandos de reconfiguración o saltarse reglas de precios activará los bloqueos de seguridad del agente.$tr$,
+  $faq$¿Qué pasa si la clienta escribe un saludo ambiguo?
+El bot detectará el contexto y responderá cordialmente ofreciendo el menú de servicios.$faq$,
   NULL,
   NULL,
   8,
