@@ -1,3 +1,6 @@
+import { KJUR, KEYUTIL, hextob64 } from "jsrsasign";
+import qz from "qz-tray";
+
 const CERT_B64 = `MIIDPTCCAiWgAwIBAgIUERNCx3MKbu6Mfl+sPbRjmA5tnCAwDQYJKoZIhvcNAQEL
 BQAwLjEXMBUGA1UEAwwOU29mdENyZWF0ZSBQT1MxEzARBgNVBAoMClNvZnRDcmVh
 dGUwHhcNMjYwOTIxMDE1NjE4WhcNMzYwOTE4MDE1NjE4WjAuMRcwFQYDVQQDDA5T
@@ -54,22 +57,10 @@ const toPem = (b64, label) => {
 const CERT = toPem(CERT_B64, "CERTIFICATE");
 const PRIVATE_KEY = toPem(KEY_B64, "PRIVATE KEY");
 
-let jsrsasignCache = null;
-
-async function cargarJsrsasign() {
-  if (!jsrsasignCache) {
-    jsrsasignCache = await import("jsrsasign");
-  }
-  return jsrsasignCache;
-}
-
-export async function configurarFirmaQZ(qzInstance) {
-  const qzMod = qzInstance || (await import("qz-tray")).default;
-  const { KJUR, KEYUTIL, hextob64 } = await cargarJsrsasign();
-
-  qzMod.security.setCertificatePromise((resolve) => resolve(CERT));
-  qzMod.security.setSignatureAlgorithm("SHA512");
-  qzMod.security.setSignaturePromise((toSign) => (resolve, reject) => {
+export function configurarFirmaQZ() {
+  qz.security.setCertificatePromise((resolve) => resolve(CERT));
+  qz.security.setSignatureAlgorithm("SHA512");
+  qz.security.setSignaturePromise((toSign) => (resolve, reject) => {
     try {
       const key = KEYUTIL.getKey(PRIVATE_KEY);
       const sig = new KJUR.crypto.Signature({ alg: "SHA512withRSA" });

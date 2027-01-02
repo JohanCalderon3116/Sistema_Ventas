@@ -1,48 +1,22 @@
-let pdfRuntimePromise = null;
-let printJSCache = null;
+import pdfMake from "pdfmake/build/pdfmake";
+import printJS from "print-js";
+import {
+  TICKET_FONTS_DEF,
+  TICKET_FONTS_VFS,
+  TICKET_FONT_NAME,
+} from "./ticketFonts";
 
-const cargarPdfRuntime = () => {
-  if (!pdfRuntimePromise) {
-    pdfRuntimePromise = Promise.all([
-      import("pdfmake/build/pdfmake"),
-      import("./ticketFonts.js"),
-    ])
-      .then(([pdfMakeMod, fontsMod]) => {
-        const pdfMake = pdfMakeMod?.default?.createPdf
-          ? pdfMakeMod.default
-          : pdfMakeMod?.default?.default || pdfMakeMod;
-        const { TICKET_FONTS_DEF, TICKET_FONTS_VFS, TICKET_FONT_NAME } =
-          fontsMod;
+if (typeof pdfMake.addVirtualFileSystem === "function") {
+  pdfMake.addVirtualFileSystem(TICKET_FONTS_VFS);
+} else {
+  pdfMake.vfs = { ...(pdfMake.vfs || {}), ...TICKET_FONTS_VFS };
+}
 
-        if (typeof pdfMake.addVirtualFileSystem === "function") {
-          pdfMake.addVirtualFileSystem(TICKET_FONTS_VFS);
-        } else {
-          pdfMake.vfs = { ...(pdfMake.vfs || {}), ...TICKET_FONTS_VFS };
-        }
-
-        if (typeof pdfMake.addFonts === "function") {
-          pdfMake.addFonts(TICKET_FONTS_DEF);
-        } else {
-          pdfMake.fonts = { ...(pdfMake.fonts || {}), ...TICKET_FONTS_DEF };
-        }
-
-        return { pdfMake, TICKET_FONT_NAME };
-      })
-      .catch((error) => {
-        pdfRuntimePromise = null;
-        throw error;
-      });
-  }
-  return pdfRuntimePromise;
-};
-
-const cargarPrintJS = async () => {
-  if (!printJSCache) {
-    const mod = await import("print-js");
-    printJSCache = mod?.default || mod;
-  }
-  return printJSCache;
-};
+if (typeof pdfMake.addFonts === "function") {
+  pdfMake.addFonts(TICKET_FONTS_DEF);
+} else {
+  pdfMake.fonts = { ...(pdfMake.fonts || {}), ...TICKET_FONTS_DEF };
+}
 
 const ALTO_MAXIMO_HOJA_TERMICA = 595.28;
 
@@ -60,7 +34,7 @@ const clonarNodoPdf = (valor) => {
   return valor;
 };
 
-const medirAltoDocumento = (pdfMake, docDefinition) => {
+const medirAltoDocumento = (docDefinition) => {
   try {
     const docMedicion = clonarNodoPdf(docDefinition);
     const instancia = pdfMake.createPdf(docMedicion);
@@ -75,119 +49,96 @@ const medirAltoDocumento = (pdfMake, docDefinition) => {
 };
 
 const createPdf = async (props, output = "print") => {
-  try {
-    const { pdfMake, TICKET_FONT_NAME } = await cargarPdfRuntime();
-    const {
-      pageSize = {
-        width: 204.09,
-        height: "auto",
-      },
-      pageMargins = [6, 5, 18, 6],
-      pageOrientation = "portrait",
-      defaultStyle = {},
-      info = {},
-      styles = {},
-      content,
-    } = props;
+  return new Promise((resolve, reject) => {
+    try {
+      const {
+        pageSize = {
+          width: 204.09,
+          height: "auto",
+        },
+        pageMargins = [6, 5, 18, 6],
+        pageOrientation = "portrait",
+        defaultStyle = {},
+        info = {},
+        styles = {},
+        content,
+      } = props;
 
-    let pageSizeFinal = pageSize;
-    const defaultStyleFinal = {
-      ...defaultStyle,
-      font: defaultStyle?.font || TICKET_FONT_NAME,
-    };
+      let pageSizeFinal = pageSize;
+      const defaultStyleFinal = {
+        ...defaultStyle,
+        font: defaultStyle?.font || TICKET_FONT_NAME,
+      };
 
-    const docDefinitionBase = {
-      pageSize: pageSizeFinal,
-      pageMargins,
-      pageOrientation,
-      defaultStyle: defaultStyleFinal,
-      info,
-      styles,
-      content,
-    };
+      const docDefinitionBase = {
+        pageSize: pageSizeFinal,
+        pageMargins,
+        pageOrientation,
+        defaultStyle: defaultStyleFinal,
+        info,
+        styles,
+        content,
+      };
 
-    if (
-      pageSize &&
-      typeof pageSize === "object" &&
-      pageSize.height === "auto"
-    ) {
-      const altoTotal = medirAltoDocumento(pdfMake, docDefinitionBase);
-      if (altoTotal > ALTO_MAXIMO_HOJA_TERMICA) {
-        pageSizeFinal = {
-          width: pageSize.width,
-          height: ALTO_MAXIMO_HOJA_TERMICA,
-        };
+      if (
+        pageSize &&
+        typeof pageSize === "object" &&
+        pageSize.height === "auto"
+      ) {
+        const altoTotal = medirAltoDocumento(docDefinitionBase);
+        if (altoTotal > ALTO_MAXIMO_HOJA_TERMICA) {
+          pageSizeFinal = {
+            width: pageSize.width,
+            height: ALTO_MAXIMO_HOJA_TERMICA,
+          };
+        }
       }
-    }
 
-    const docDefinition = {
-      ...docDefinitionBase,
-      pageSize: pageSizeFinal,
-    };
+      const docDefinition = {
+        ...docDefinitionBase,
+        pageSize: pageSizeFinal,
+      };
 
-    if (output === "b64") {
-      return await new Promise((resolve, reject) => {
-        try {
-          const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition);
-          pdfMakeCreatePdf.getBase64((data) => {
-            resolve({
-              success: true,
-              content: data,
-              message: "Archivo generado correctamente",
-            });
+      if (output === "b64") {
+        const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition);
+        pdfMakeCreatePdf.getBase64((data) => {
+          resolve({
+            success: true,
+            content: data,
+            message: "Archivo generado correctamente",
           });
-        } catch (error) {
-          reject({
-            success: false,
+        });
+        return;
+      } else if (output === "print") {
+        const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition);
+        pdfMakeCreatePdf.getBase64((data) => {
+          printJS({
+            printable: data,
+            type: "pdf",
+            base64: true,
+          });
+          resolve({
+            success: true,
             content: null,
-            message: error?.message ?? "No se pude generar el proceso",
+            message: "Documnero enviado a impresion",
           });
-        }
+        });
+
+        return;
+      }
+      reject({
+        success: false,
+        content: null,
+        message: "Debes enviar tipo de salida",
+      });
+    } catch (error) {
+      reject({
+        success: false,
+        content: null,
+        message: error?.message ?? "No se pude generar el proceso",
       });
     }
-
-    if (output === "print") {
-      const printJS = await cargarPrintJS();
-      return await new Promise((resolve, reject) => {
-        try {
-          const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition);
-          pdfMakeCreatePdf.getBase64((data) => {
-            printJS({
-              printable: data,
-              type: "pdf",
-              base64: true,
-            });
-            resolve({
-              success: true,
-              content: null,
-              message: "Documnero enviado a impresion",
-            });
-          });
-        } catch (error) {
-          reject({
-            success: false,
-            content: null,
-            message: error?.message ?? "No se pude generar el proceso",
-          });
-        }
-      });
-    }
-
-    throw {
-      success: false,
-      content: null,
-      message: "Debes enviar tipo de salida",
-    };
-  } catch (error) {
-    if (error && typeof error === "object" && "success" in error) {
-      throw error;
-    }
-    throw {
-      success: false,
-      content: null,
-      message: error?.message ?? "No se pude generar el proceso",
-    };
-  }
+  });
 };
 
 export default createPdf;

@@ -1,26 +1,18 @@
-import { Suspense, lazy, useEffect } from "react";
 import { ThemeProvider } from "styled-components";
-import { AuthContextProvider } from "./context/AuthContext";
-import { Dark, Light } from "./styles/themes";
-import { GlobalStyles } from "./styles/GlobalStyles";
-import { Myroutes } from "./routers/routes";
-import { useUsuariosStore } from "./store/UsuariosStore";
+import {
+  AuthContextProvider,
+  Dark,
+  GlobalStyles,
+  Light,
+  Myroutes,
+  useUsuariosStore,
+} from "./index";
 import { useThemeStore } from "./store/ThemeStore";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { useEffect } from "react";
+import { LimpiezaVentas } from "./hooks/LimpiezaVentas";
 import { AuthGate } from "./hooks/AuthGate";
-import { ChristmasProvider } from "./christmas/context/ChristmasProvider";
-import { ChristmasGlobalLayer } from "./christmas/components/ChristmasGlobalLayer";
-
-const LimpiezaVentas = lazy(() =>
-  import("./hooks/LimpiezaVentas").then((m) => ({ default: m.LimpiezaVentas })),
-);
-
-const ReactQueryDevtools = import.meta.env.DEV
-  ? lazy(() =>
-      import("@tanstack/react-query-devtools").then((m) => ({
-        default: m.ReactQueryDevtools,
-      })),
-    )
-  : null;
+import { ChristmasGlobalLayer, ChristmasProvider } from "./christmas";
 
 function App() {
   const { setTheme, themeStyle } = useThemeStore();
@@ -41,20 +33,12 @@ function App() {
       <ChristmasProvider>
         <AuthContextProvider>
           <GlobalStyles></GlobalStyles>
-          {datausuarios?.id && (
-            <Suspense fallback={null}>
-              <LimpiezaVentas />
-            </Suspense>
-          )}
+          <LimpiezaVentas />
           <ChristmasGlobalLayer />
           <AuthGate>
             <Myroutes></Myroutes>
           </AuthGate>
-          {ReactQueryDevtools && (
-            <Suspense fallback={null}>
-              <ReactQueryDevtools initialIsOpen={true}></ReactQueryDevtools>
-            </Suspense>
-          )}
+          <ReactQueryDevtools initialIsOpen={true}></ReactQueryDevtools>
         </AuthContextProvider>
       </ChristmasProvider>
     </ThemeProvider>

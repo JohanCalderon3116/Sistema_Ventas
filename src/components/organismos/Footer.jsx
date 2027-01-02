@@ -1,7 +1,6 @@
 import styled from "styled-components";
 import { GiPadlock } from "react-icons/gi";
-import { CHRISTMAS_VERSION_LABEL } from "../../christmas/config/christmasCalendar";
-import { useChristmas } from "../../christmas/context/ChristmasContext";
+import { CHRISTMAS_VERSION_LABEL, useChristmas } from "../../christmas";
 
 export function Footer({ isLogin = false }) {
   const { isChristmasActive } = useChristmas();
@@ -10,7 +9,7 @@ export function Footer({ isLogin = false }) {
   return (
     <Container>
       <section className="lock">
-        <GiPadlock aria-hidden="true" />
+        <GiPadlock />
         <span>
           Esta es una página segura de SoftCreate. Si tienes dudas sobre la
           autenticidad del sistema, comunícate con nuestro equipo de soporte a
@@ -33,43 +32,27 @@ export function Footer({ isLogin = false }) {
     </Container>
   );
 }
-
-const isDarkTheme = (theme) =>
-  theme?.text === "#FFFFFF" ||
-  theme?.bgtotal === "#050505" ||
-  theme?.bgtotal === "#000000" ||
-  theme?.bgtotal === "#121216" ||
-  theme?.bgtotal === "#09090B" ||
-  theme?.bgtotal === "#101010";
-
 const Container = styled.div`
   display: flex;
   flex-direction: column;
   font-size: 12.2px;
-  color: ${({ theme }) => (isDarkTheme(theme) ? "#B4B4BE" : "#3F3F46")};
+  color: #91a4b7;
   gap: 5px;
   margin: 10px;
   .lock {
-    border-bottom: 1px solid
-      ${({ theme }) =>
-        isDarkTheme(theme)
-          ? "rgba(255, 255, 255, 0.14)"
-          : "rgba(17, 17, 17, 0.16)"};
+    border-bottom: 1px solid rgba(145, 164, 183, 0.3);
     gap: 5px;
     display: flex;
     align-items: center;
-    padding-bottom: 4px;
   }
   .derechos {
     display: flex;
     justify-content: space-between;
+
     align-items: center;
     .separador {
       width: 1px;
-      background-color: ${({ theme }) =>
-        isDarkTheme(theme)
-          ? "rgba(255, 255, 255, 0.2)"
-          : "rgba(17, 17, 17, 0.2)"};
+      background-color: rgba(145, 164, 183, 0.3);
       margin-top: 4px;
       height: 80%;
       align-items: center;

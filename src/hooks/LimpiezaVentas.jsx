@@ -1,7 +1,9 @@
 import { useEffect } from "react";
-import { useCierreCajaStore } from "../store/CierreCajaStore";
-import { useEliminarVentasIncompletasMutateStack } from "../tanstack/VentasStack";
-import { useMostrarUsuariosQueryStack } from "../tanstack/UsuariosStack";
+import {
+  useCierreCajaStore,
+  useEliminarVentasIncompletasMutateStack,
+  useMostrarUsuariosQueryStack,
+} from "../index";
 
 export function LimpiezaVentas() {
   const { data: datausuarios } = useMostrarUsuariosQueryStack();
